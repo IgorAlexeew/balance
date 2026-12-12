@@ -101,7 +101,7 @@ export function DateTimePicker({
   const time = value.slice(11, 16)
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="nb-date flex min-w-0 items-center gap-2">
       <DatePicker
         {...rest}
         id={id}
@@ -112,7 +112,7 @@ export function DateTimePicker({
       <Input
         type="time"
         aria-label="Время"
-        className="w-28 shrink-0"
+        className="w-36 shrink-0"
         value={time}
         disabled={!date}
         onChange={(e) => onChange(date && e.target.value ? `${date}T${e.target.value}` : value)}

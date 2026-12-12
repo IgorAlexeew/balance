@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   eachDayOfInterval,
   endOfDay,
@@ -15,7 +16,7 @@ import { EVENT_COLORS, type CalendarEventDTO } from '@balance/contracts'
 import { EVENT_COLOR_CLASSES, useEvents } from '@/entities/event'
 import { useTasks } from '@/entities/task'
 import { cn } from '@/shared/lib/cn'
-import { fmtTime, WEEKDAY_SHORT } from '@/shared/lib/format'
+import { fmtTime, fmtDayMonth, WEEKDAY_SHORT } from '@/shared/lib/format'
 import { Card, CardContent } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -40,6 +41,9 @@ export function CalendarMonth({
   onEventClick: (event: CalendarEventDTO) => void
 }) {
   const { start, end, days } = monthGrid(anchor)
+  const [picked, pick] = useState<Date | null>(null)
+  const selected = picked && isSameMonth(picked, anchor) ? picked : anchor
+  const selectedKey = format(selected, 'yyyy-MM-dd')
   const eventsQuery = useEvents(start, end, groupId)
   const tasksQuery = useTasks('todo', groupId)
 
@@ -65,8 +69,13 @@ export function CalendarMonth({
     if (!deadlineByDay.has(key)) deadlineByDay.set(key, task.title)
   }
 
+  const selectedEvents = eventsByDay.get(selectedKey) ?? []
+  const due = (tasksQuery.data ?? []).filter(
+    (t) => t.deadline && format(parseISO(t.deadline), 'yyyy-MM-dd') === selectedKey,
+  )
+
   return (
-    <Card className="rounded-xl border shadow-sm">
+    <Card className="month-paper rounded-xl border shadow-sm">
       <CardContent className="p-2 sm:p-4">
         <div className="grid grid-cols-7">
           {WEEKDAY_SHORT.map((label) => (
@@ -76,7 +85,64 @@ export function CalendarMonth({
           ))}
         </div>
 
-        <div className="grid grid-cols-7">
+        <div className="compact-month">
+          <div className="grid grid-cols-7">
+            {days.map((day) => {
+              const date = format(day, 'yyyy-MM-dd')
+              const hasEvents = eventsByDay.has(date)
+              const hasDeadline = deadlineByDay.has(date)
+              return (
+                <button
+                  type="button"
+                  key={date}
+                  disabled={!isSameMonth(day, anchor)}
+                  onClick={() => pick(day)}
+                  aria-pressed={selectedKey === date}
+                  aria-label={
+                    fmtDayMonth(day.toISOString()) +
+                    (hasEvents ? ', есть события' : '') +
+                    (hasDeadline ? ', есть задачи' : '')
+                  }
+                >
+                  {format(day, 'd')}
+                  <span>
+                    {hasEvents && <i />}
+                    {hasDeadline && <i className="due-mark" />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="day-agenda">
+            <h2>{fmtDayMonth(selected.toISOString())}</h2>
+            <button type="button" onClick={() => onDayClick(selected)}>
+              + Событие
+            </button>
+          </div>
+          {eventsQuery.isLoading || tasksQuery.isLoading ? (
+            <Skeleton className="h-16" />
+          ) : !selectedEvents.length && !due.length ? (
+            <p className="quiet">На этот день планов нет</p>
+          ) : null}
+          {selectedEvents.map((event) => (
+            <button
+              type="button"
+              key={event.id}
+              className="event-line w-full text-left"
+              onClick={() => onEventClick(event)}
+            >
+              <span>{event.title}</span>
+              <b>{event.allDay ? 'Весь день' : fmtTime(event.start)}</b>
+            </button>
+          ))}
+          {due.map((task) => (
+            <div className="day-task" key={task.id}>
+              <b>{fmtTime(task.deadline)}</b> {task.title}
+            </div>
+          ))}
+        </div>
+
+        <div className="month-cells grid grid-cols-7">
           {days.map((day) => {
             const key = format(day, 'yyyy-MM-dd')
             if (eventsQuery.isLoading) {
@@ -99,6 +165,7 @@ export function CalendarMonth({
                 tabIndex={0}
                 onClick={() => onDayClick(day)}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     onDayClick(day)
@@ -112,7 +179,7 @@ export function CalendarMonth({
               >
                 <span
                   className={cn(
-                    'text-xs font-medium',
+                    'text-sm font-extrabold',
                     isToday(day) &&
                       'grid size-6 place-items-center rounded-full bg-primary font-semibold text-primary-foreground',
                   )}
@@ -130,7 +197,7 @@ export function CalendarMonth({
                       onEventClick(ev)
                     }}
                     className={cn(
-                      'w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] leading-tight',
+                      'w-full truncate rounded px-1.5 py-0.5 text-left text-[13px] leading-tight',
                       EVENT_COLOR_CLASSES[ev.color].chip,
                     )}
                   >
@@ -145,7 +212,7 @@ export function CalendarMonth({
                 {deadlineTitle && (
                   <span
                     title={`Задача: ${deadlineTitle}`}
-                    className="w-full truncate rounded border-l-2 border-amber-400 bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                    className="w-full truncate rounded border-l-2 border-rose-400 bg-rose-50 px-1.5 py-0.5 text-[13px] text-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
                   >
                     Задача: {deadlineTitle}
                   </span>
@@ -155,7 +222,7 @@ export function CalendarMonth({
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground">
+        <div className="month-legend mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             {EVENT_COLORS.map((c) => (
               <span key={c} className={cn('size-2 rounded-full', EVENT_COLOR_CLASSES[c].dot)} />
@@ -163,7 +230,7 @@ export function CalendarMonth({
             Событие
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-[2px] bg-amber-400" />
+            <span className="size-2 rounded-[2px] bg-rose-400" />
             Дедлайн задачи
           </span>
         </div>

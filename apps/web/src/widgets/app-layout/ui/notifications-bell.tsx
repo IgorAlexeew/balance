@@ -25,8 +25,8 @@ export function NotificationsBell() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 rounded-xl p-0 sm:w-96">
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+      <PopoverContent align="end" className="w-[min(22rem,94vw)] rounded-xl p-0 sm:w-96">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <div className="text-sm font-semibold">Уведомления</div>
           <div className="flex items-center gap-1">
             <EnableBrowserNotifications />

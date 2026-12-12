@@ -1,12 +1,10 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useSearchParams } from 'react-router'
 import { CheckCircle2, ListTodo, Plus } from 'lucide-react'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
-import { useViewer } from '@/entities/session'
 import { useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
-import { TaskCard } from '@/widgets/task-list'
+import { NotebookList } from '@/widgets/task-list'
 import { useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -41,9 +39,9 @@ const EMPTY_STATES: Record<TaskFilter, { icon: typeof ListTodo; title: string; h
 }
 
 export function TasksPage() {
-  const { data: viewer } = useViewer()
+  const [params, setParams] = useSearchParams()
   const { groupId, group } = useActiveGroup()
-  const [filter, setFilter] = useState<TaskFilter>('all')
+  const filter = TASK_FILTERS.find((f) => f === params.get('filter')) ?? 'all'
   const dialog = useDialogState<TaskDTO>()
   const tasksQuery = useTasks(filter, groupId)
   const tasks = tasksQuery.data ?? []
@@ -62,7 +60,10 @@ export function TasksPage() {
         </Button>
       </div>
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as TaskFilter)}>
+      <Tabs
+        value={filter}
+        onValueChange={(v) => setParams(v === 'all' ? {} : { filter: v }, { replace: true })}
+      >
         <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-auto">
           {TASK_FILTERS.map((f) => (
             <TabsTrigger key={f} value={f}>
@@ -72,7 +73,11 @@ export function TasksPage() {
         </TabsList>
       </Tabs>
 
-      {tasksQuery.isLoading ? (
+      {tasksQuery.isError ? (
+        <Button variant="outline" onClick={() => void tasksQuery.refetch()}>
+          Повторить загрузку задач
+        </Button>
+      ) : tasksQuery.isLoading ? (
         <div className="space-y-2.5">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-20 w-full rounded-xl" />
@@ -93,18 +98,7 @@ export function TasksPage() {
           />
         </Card>
       ) : (
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.04 } } }}
-          className="space-y-2.5"
-        >
-          {tasks.map((t) => (
-            <motion.div key={t.id} variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}>
-              <TaskCard task={t} currentUserId={viewer?.id ?? null} onEdit={dialog.openWith} />
-            </motion.div>
-          ))}
-        </motion.div>
+        <NotebookList key={(groupId ?? 'personal') + filter} tasks={tasks} onEdit={dialog.openWith} />
       )}
 
       <TaskDialog key={dialog.key} open={dialog.open} onOpenChange={dialog.setOpen} task={dialog.target} />

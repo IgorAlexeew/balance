@@ -15,7 +15,7 @@ import type { BudgetSummaryDTO } from '@balance/contracts'
 import { fmtDayMonth, formatMoney, formatMoneyShort } from '@/shared/lib/format'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 
-const PIE_COLORS = ['#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#14b8a6', '#f97316', '#06b6d4', '#84cc16']
+const PIE_COLORS = ['#13577e', '#ee839b', '#5baf8a', '#8dcfea', '#317d9d', '#f7b8c5', '#a0e3c9', '#567389']
 const TOP_CATEGORIES = 7
 
 interface PieDatum {
@@ -114,13 +114,13 @@ export function BudgetCharts({ summary }: { summary: BudgetSummaryDTO }) {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tick={{ fontSize: 11, fill: 'currentColor' }}
+                tick={{ fontSize: 12, fill: 'currentColor' }}
               />
               <YAxis
-                width={52}
+                width={68}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 11, fill: 'currentColor' }}
+                tick={{ fontSize: 12, fill: 'currentColor' }}
                 tickFormatter={(v: number) => formatMoneyShort(v)}
               />
               <Tooltip
@@ -137,9 +137,9 @@ export function BudgetCharts({ summary }: { summary: BudgetSummaryDTO }) {
                 type="monotone"
                 dataKey="expense"
                 name="Расходы"
-                stroke="#f43f5e"
+                stroke="#d45277"
                 strokeWidth={2}
-                fill="#f43f5e33"
+                fill="#d4527733"
               />
             </AreaChart>
           </ResponsiveContainer>

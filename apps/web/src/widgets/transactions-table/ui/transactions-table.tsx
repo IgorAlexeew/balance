@@ -54,72 +54,95 @@ export function TransactionsTable({
             }
           />
         ) : (
-          <div className="max-h-[480px] overflow-auto rounded-b-xl [&>div]:overflow-visible">
-            <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
-              <TableHeader className="sticky top-0 z-10 bg-background [&_th]:bg-background">
-                <TableRow>
-                  <TableHead className="w-20">Дата</TableHead>
-                  <TableHead>Категория</TableHead>
-                  <TableHead className="hidden sm:table-cell">Описание</TableHead>
-                  {showAuthor && <TableHead className="hidden md:table-cell">Кто</TableHead>}
-                  <TableHead className="text-right">Сумма</TableHead>
-                  <TableHead className="w-[72px]" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transactions.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="w-20 text-sm text-muted-foreground">{fmtDate(t.date)}</TableCell>
-                    <TableCell>
-                      <CategoryChip category={t.category} />
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <div className="max-w-48 truncate text-sm text-muted-foreground">
-                        {t.description ?? '—'}
-                      </div>
-                    </TableCell>
-                    {showAuthor && (
-                      <TableCell className="hidden md:table-cell">
-                        <div className="flex items-center gap-2">
-                          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
-                            {initials(t.userName)}
-                          </span>
-                          <span className="max-w-24 truncate text-sm text-muted-foreground">
-                            {t.userName ?? '—'}
-                          </span>
+          <>
+            <ul className="px-4 sm:hidden">
+              {transactions.map((t) => (
+                <li key={t.id} className="mobile-entry">
+                  <button onClick={() => onEdit(t)} aria-label={'Изменить запись «' + t.category + '»'}>
+                    <b>{t.category}</b>
+                    <strong className={t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : ''}>
+                      {t.type === 'income' ? '+' : '−'}
+                      {formatMoney(t.amount)}
+                    </strong>
+                    <small>
+                      {[fmtDate(t.date), t.description, showAuthor ? t.userName : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  </button>
+                  <DeleteTransactionButton transaction={t} />
+                </li>
+              ))}
+            </ul>
+            <div className="hidden sm:block max-h-[480px] overflow-auto rounded-b-xl [&>div]:overflow-visible">
+              <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <TableHeader className="sticky top-0 z-10 bg-background [&_th]:bg-background">
+                  <TableRow>
+                    <TableHead className="w-20">Дата</TableHead>
+                    <TableHead>Категория</TableHead>
+                    <TableHead className="hidden sm:table-cell">Описание</TableHead>
+                    {showAuthor && <TableHead className="hidden md:table-cell">Кто</TableHead>}
+                    <TableHead className="text-right">Сумма</TableHead>
+                    <TableHead className="w-[72px]" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {transactions.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="w-20 text-sm text-muted-foreground">{fmtDate(t.date)}</TableCell>
+                      <TableCell>
+                        <CategoryChip category={t.category} />
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <div className="max-w-48 truncate text-sm text-muted-foreground">
+                          {t.description ?? '—'}
                         </div>
                       </TableCell>
-                    )}
-                    <TableCell className="text-right">
-                      <span
-                        className={cn(
-                          'font-semibold whitespace-nowrap',
-                          t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground',
-                        )}
-                      >
-                        {t.type === 'income' ? '+' : '−'}
-                        {formatMoney(t.amount)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-end gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 text-muted-foreground hover:text-foreground"
-                          aria-label="Редактировать запись"
-                          onClick={() => onEdit(t)}
+                      {showAuthor && (
+                        <TableCell className="hidden md:table-cell">
+                          <div className="flex items-center gap-2">
+                            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                              {initials(t.userName)}
+                            </span>
+                            <span className="max-w-24 truncate text-sm text-muted-foreground">
+                              {t.userName ?? '—'}
+                            </span>
+                          </div>
+                        </TableCell>
+                      )}
+                      <TableCell className="text-right">
+                        <span
+                          className={cn(
+                            'font-semibold whitespace-nowrap',
+                            t.type === 'income'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-foreground',
+                          )}
                         >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <DeleteTransactionButton transaction={t} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                          {t.type === 'income' ? '+' : '−'}
+                          {formatMoney(t.amount)}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground hover:text-foreground"
+                            aria-label="Редактировать запись"
+                            onClick={() => onEdit(t)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <DeleteTransactionButton transaction={t} />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>

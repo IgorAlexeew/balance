@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 690 580 110" preserveAspectRatio="none"><defs><filter id="brushwash" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>
+        <feMorphology in="paint" operator="erode" radius="6" result="core"/>
+        <feComposite in="paint" in2="core" operator="out" result="rim"/>
+        <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13" result="bristles"/>
+        <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints"/>
+        <feComposite in="rim-glints" in2="paint" operator="in" result="glints"/>
+        <feMerge><feMergeNode in="paint"/><feMergeNode in="glints"/></feMerge>
+      </filter></defs><g filter="url(#brushwash)">        <path fill="#f6c0ca" d="M-15 732c34 31 77 24 107 45 17 11 25 24 40 36H-22Z"/>
+        <path fill="#9ed8f1" d="M598 702c-31 3-38 41-66 56-30 17-72 9-108 24l-45 30h222Z"/></g></svg>

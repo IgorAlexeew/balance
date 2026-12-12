@@ -1,0 +1,158 @@
+/* One paper-card rhythm for every subtask state. The paint is clipped by the
+   same SVG path that draws each card, so the corners stay inside its outline. */
+#task-details .subtasks {
+  grid-auto-rows: 1fr;
+  gap: clamp(10px, 2.5cqw, 17px);
+}
+
+#task-details .subtasks > li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+
+#task-details .task-row {
+  --outline-fill: url(#task-later-fill);
+  --outline-stroke: #b7c4c9;
+  --outline-width: clamp(1.4px, .29cqw, 2.2px);
+  --hover-hatch-fill: url(#hover-hatch-gray);
+  --row-hover-ink: #345b71;
+  --row-hover-outline: #91a9b4;
+  --row-edit-ink: #506c7c;
+  min-height: max(70px, 14.8cqw);
+  height: 100%;
+  padding-inline: clamp(12px, 3.1cqw, 22px) clamp(4px, 1.1cqw, 8px);
+  border-radius: clamp(17px, 4.35cqw, 31px);
+  color: var(--row-hover-ink);
+  font-size: clamp(17px, 5.05cqw, 33px);
+  font-weight: 900;
+  letter-spacing: -.03em;
+  line-height: 1.12;
+}
+
+#task-details .task-row > .drawn-outline {
+  filter: drop-shadow(0 1px 1px #17425b0a);
+}
+
+#task-details .task-open {
+  grid-template-columns: clamp(18px, 4.6cqw, 31px) minmax(0, 1fr) max-content;
+  gap: clamp(7px, 1.9cqw, 13px);
+  min-height: 44px;
+  padding-block: clamp(12px, 2.4cqw, 17px);
+}
+
+#task-details .task-copy { min-width: 0; }
+#task-details .task-name { line-height: 1.12; }
+
+#task-details .task-status {
+  margin-top: .19em;
+  font-size: clamp(12px, 3.35cqw, 22px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -.015em;
+  text-decoration: none;
+}
+
+#task-details .minutes {
+  min-width: 0;
+  padding: .15em .1em .15em .15em;
+  color: inherit;
+  opacity: .9;
+  font-size: clamp(12px, 3.4cqw, 22px);
+  font-weight: 850;
+}
+
+#task-details .task-edit {
+  width: clamp(44px, 8cqw, 62px);
+  height: clamp(44px, 8cqw, 62px);
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--row-edit-ink);
+}
+
+#task-details .task-row[data-task-state="running"] {
+  --outline-fill: url(#task-in-progress-fill);
+  --outline-stroke: #135780;
+  --hover-hatch-fill: url(#hover-hatch-running);
+  --row-hover-outline: #135780;
+  --row-hover-ink: #fff;
+  --row-edit-ink: #fff;
+  font-weight: 1000;
+}
+
+#task-details .task-row[data-task-state="paused"] {
+  --outline-fill: #e7f0f2;
+  --outline-stroke: #8daebc;
+  --hover-hatch-fill: url(#hover-hatch);
+  --row-hover-outline: #6f98aa;
+  --row-hover-ink: #315c71;
+  --row-edit-ink: #315c71;
+  font-weight: 950;
+}
+
+#task-details .task-row[data-task-state="next"] {
+  --outline-fill: url(#task-next-fill);
+  --outline-stroke: #b0bac2;
+  --hover-hatch-fill: url(#hover-hatch-next);
+  --row-hover-outline: #90b9ca;
+  --row-hover-ink: var(--blue-ink);
+  --row-edit-ink: var(--blue-ink);
+  font-weight: 1000;
+}
+
+#task-details .task-row[data-task-state="later"] .task-status {
+  color: #506c7c;
+  font-weight: 800;
+}
+
+#task-details .task-row[data-task-state="done"] {
+  --outline-fill: url(#task-done-fill);
+  --outline-stroke: #adc4b7;
+  --hover-hatch-fill: url(#hover-hatch-done);
+  --row-hover-outline: #7ca68e;
+  --row-hover-ink: #1f5740;
+  --row-edit-ink: #3a6d53;
+  font-weight: 900;
+}
+
+#task-details .task-row[data-task-state="done"] .task-state-icon {
+  color: #27985a;
+  stroke-width: 3.4;
+}
+
+#task-details .task-row[data-task-state="done"] .task-status {
+  color: #1f5740;
+  font-weight: 900;
+}
+
+#task-details .task-row[data-invalid] {
+  --outline-fill: url(#invalid-outline-fill);
+  --outline-stroke: #d5838e;
+  --row-hover-ink: var(--ink);
+  --row-edit-ink: var(--ink);
+  color: var(--ink);
+}
+
+#task-details .task-row[data-invalid] .minutes { color: var(--error); opacity: 1; }
+
+/* A little ink follows interaction without covering the white writing area. */
+@media (hover: hover) {
+  #task-details .task-row:not([data-task-state="running"]):has(.task-open:hover) > .drawn-outline > .hatch-paint {
+    opacity: .32;
+  }
+}
+
+/* Keep narrow phones readable: the paper grows with the longest title, and
+   grid-auto-rows gives every sibling the same height instead of truncating it. */
+@container (max-width: 300px) {
+  #task-details .task-row {
+    padding-inline: 10px 3px;
+    font-size: 17px;
+  }
+  #task-details .task-open {
+    grid-template-columns: 18px minmax(0, 1fr) max-content;
+    gap: 6px;
+  }
+  #task-details .task-edit { width: 44px; }
+  #task-details .minutes { font-size: 12px; }
+}

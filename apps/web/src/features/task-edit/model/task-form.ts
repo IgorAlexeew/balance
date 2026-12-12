@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { REMINDER_TYPES, TASK_PRIORITIES } from '@balance/contracts'
+import { stepInputSchema, MAX_STEPS, REMINDER_TYPES, TASK_PRIORITIES } from '@balance/contracts'
 import type { ReminderInput, TaskCreateInput, TaskDTO } from '@balance/contracts'
 import { isoToLocalInput } from '@/shared/lib/format'
 
@@ -15,6 +15,7 @@ export const DEFAULT_TIME: Partial<Record<string, string>> = {
 export const taskFormSchema = z
   .object({
     title: z.string().trim().min(1, 'Введите название задачи').max(200),
+    steps: z.array(stepInputSchema).max(MAX_STEPS),
     description: z.string().max(2000),
     /** yyyy-MM-ddTHH:mm или '' */
     deadline: z.string(),
@@ -52,6 +53,7 @@ export function taskFormDefaults(task: TaskDTO | null): TaskFormValues {
   const r = task?.reminder ?? null
   const type = r?.type ?? NO_REMINDER
   return {
+    steps: [],
     title: task?.title ?? '',
     description: task?.description ?? '',
     deadline: task?.deadline ? isoToLocalInput(task.deadline) : '',
@@ -87,6 +89,7 @@ function toReminderInput(r: TaskFormValues['reminder']): ReminderInput | null {
 
 export function toTaskInput(v: TaskFormValues, groupId: string | null): TaskCreateInput {
   return {
+    ...(v.steps.length ? { steps: v.steps } : {}),
     title: v.title.trim(),
     description: v.description.trim() || null,
     priority: v.priority,

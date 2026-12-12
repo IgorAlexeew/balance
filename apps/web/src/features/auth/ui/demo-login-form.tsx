@@ -19,26 +19,19 @@ export function DemoLoginForm() {
     >
       <FieldGroup className="gap-3">
         <Field>
-          <FieldLabel htmlFor="demo-name">Демо-вход (только для разработки)</FieldLabel>
+          <FieldLabel htmlFor="demo-name">Имя для демо-входа</FieldLabel>
           <Input
             id="demo-name"
-            placeholder="Имя (необязательно)"
+            placeholder="Например, Анна"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={40}
           />
           <FieldDescription className="text-xs">
-            Без имени — демо-аккаунт с заполненными задачами, бюджетом и группой. С именем — пустой аккаунт,
-            удобно проверять семейные группы вдвоём.
+            Оставьте поле пустым, чтобы посмотреть пример с задачами и записями за месяц.
           </FieldDescription>
         </Field>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          className="h-11 w-full"
-          disabled={login.isPending}
-        >
+        <Button type="submit" variant="default" size="lg" className="h-11 w-full" disabled={login.isPending}>
           {login.isPending && <Spinner />}
           Открыть демо
         </Button>

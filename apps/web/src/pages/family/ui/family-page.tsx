@@ -8,6 +8,7 @@ import { JoinGroupCard } from '@/features/family-join'
 import { GroupActions, RegenerateInviteCodeButton } from '@/features/family-membership'
 import { fmtDate, plural } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
+import { Characters } from '@/shared/ui/notebook'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -40,7 +41,7 @@ function GroupCard({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-semibold">{group.name}</span>
+              <span className="break-all font-extrabold text-lg">{group.name}</span>
               {isActive && <Badge>Активна</Badge>}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -94,14 +95,17 @@ export function FamilyPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Семейные группы</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Общие задачи, бюджет и календарь для всей семьи
-        </p>
+      <div className="family-heading">
+        <Characters />
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Семейные группы</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Общие задачи, бюджет и календарь для всей семьи
+          </p>
+        </div>
       </div>
 
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="family-forms grid items-start gap-4 md:grid-cols-2">
         <CreateGroupCard />
         <JoinGroupCard />
       </div>

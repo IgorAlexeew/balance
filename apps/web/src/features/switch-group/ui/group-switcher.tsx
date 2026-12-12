@@ -1,4 +1,4 @@
-import { Plus, User, Users } from 'lucide-react'
+import { ChevronDown, Plus, User, Users } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useActiveGroup } from '@/entities/family-group'
 import { cn } from '@/shared/lib/cn'
@@ -22,13 +22,14 @@ export function GroupSwitcher() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-9 max-w-52 gap-2 font-medium">
           {activeGroup ? <Users className="size-4 text-primary" /> : <User className="size-4 text-primary" />}
-          <span className="truncate">{activeGroup ? activeGroup.name : 'Личные данные'}</span>
+          <span className="truncate">{activeGroup ? activeGroup.name : 'Личное'}</span>
+          <ChevronDown className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         <DropdownMenuItem onClick={() => setActiveGroupId(null)} className={cn(!groupId && 'bg-accent')}>
           <User className="size-4" />
-          Личные данные
+          Личное
         </DropdownMenuItem>
         {groups.map((g) => (
           <DropdownMenuItem

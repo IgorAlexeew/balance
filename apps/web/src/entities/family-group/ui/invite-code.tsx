@@ -22,7 +22,7 @@ export function InviteCode({ code, action }: { code: string; action?: ReactNode 
   return (
     <div className="space-y-1.5">
       <Label className="text-xs text-muted-foreground">Код приглашения</Label>
-      <div className="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2">
         <span className="font-mono text-lg font-semibold tracking-[0.25em] select-all">{code}</span>
         <div className="ml-auto flex shrink-0 items-center">
           {action}

@@ -1,0 +1,25 @@
+/* Only the outward press strokes. Load after demo.css. */
+:root {
+  --ink-press-blue: #0e7caa;
+  --ink-press-pink: #d34f76;
+  --ink-press-green: #287c58;
+  --ink-press-on-blue: #f5b2c7;
+  --ink-press-on-blue-next: #a9e3fa;
+  --ink-press-on-blue-done: #a9e6c6;
+}
+/* Existing paper screen controls. The effect geometry and timing are untouched. */
+.overview-task { --press-ink-color: var(--ink-press-pink); }
+.task-row[data-task-state="done"] { --press-ink-color: var(--ink-press-green); }
+/* Explicit contexts for the newer Today layout. Assign on the surface that owns
+   .control-ink, not on a shared ancestor containing unrelated buttons. */
+[data-ink-context="group-primary"] { --press-ink-color: var(--ink-press-pink); }
+[data-ink-context="group-secondary"] { --press-ink-color: var(--ink-press-blue); }
+[data-ink-context="group-completed"] { --press-ink-color: var(--ink-press-green); }
+[data-ink-context="step-active-on-blue"] { --press-ink-color: var(--ink-press-on-blue); }
+[data-ink-context="step-next-on-blue"],
+[data-ink-context="step-neutral-on-blue"] { --press-ink-color: var(--ink-press-on-blue-next); }
+[data-ink-context="step-done-on-blue"] { --press-ink-color: var(--ink-press-on-blue-done); }
+[data-ink-context="paper-blue"] { --press-ink-color: var(--ink-press-blue); }
+[data-ink-context="paper-pink"] { --press-ink-color: var(--ink-press-pink); }
+[data-ink-context="paper-green"] { --press-ink-color: var(--ink-press-green); }
+/* Existing coral completion control keeps its original #ca4865 override. */

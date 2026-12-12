@@ -27,7 +27,7 @@ function SummaryCard({
   tone: string
 }) {
   return (
-    <Card className="rounded-xl border shadow-sm">
+    <Card className="budget-summary rounded-xl border shadow-sm">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           <Icon className={cn('size-4', tone)} />
@@ -36,7 +36,7 @@ function SummaryCard({
         {value === null ? (
           <Skeleton className="mt-2 h-7 w-28" />
         ) : (
-          <div className={cn('mt-1.5 truncate text-xl font-bold sm:text-2xl', tone)}>{value}</div>
+          <div className={cn('mt-1.5 break-words text-xl font-bold sm:text-2xl', tone)}>{value}</div>
         )}
       </CardContent>
     </Card>
@@ -83,7 +83,7 @@ export function BudgetPage() {
         onToday={() => setMonth(currentMonth())}
       />
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="budget-summary-row grid gap-3 sm:grid-cols-3">
         <SummaryCard
           title="Доходы"
           value={summary ? formatMoney(summary.totalIncome) : null}

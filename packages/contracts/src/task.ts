@@ -9,6 +9,26 @@ const nullableRef = idSchema
   .or(z.literal(''))
   .transform((v) => (v === undefined ? undefined : v || null))
 
+export const MAX_STEPS = 50
+export const stepInputSchema = z.object({
+  title: requiredText(160, 'Подзадача'),
+  minutes: z.number().int().min(1).max(119),
+})
+export type StepInput = z.infer<typeof stepInputSchema>
+export interface StepDTO extends StepInput {
+  id: string
+  elapsedMs: number
+  startedAt: string | null
+  done: boolean
+}
+
+export const stepCommandSchema = z.discriminatedUnion('action', [
+  stepInputSchema.extend({ action: z.literal('add') }),
+  stepInputSchema.extend({ action: z.literal('edit'), id: idSchema }),
+  z.object({ action: z.enum(['start', 'pause', 'reset', 'finish', 'reopen', 'remove']), id: idSchema }),
+])
+export type StepCommand = z.infer<typeof stepCommandSchema>
+
 const taskFields = {
   title: requiredText(200, 'Название'),
   description: optionalText(2000),
@@ -23,6 +43,7 @@ const taskFields = {
 
 export const taskCreateSchema = z.object({
   ...taskFields,
+  steps: z.array(stepInputSchema).max(MAX_STEPS).optional(),
   status: taskFields.status.default('todo'),
   priority: taskFields.priority.default('medium'),
 })
@@ -48,6 +69,7 @@ export const taskListQuerySchema = z.object({
 export type TaskListQuery = z.input<typeof taskListQuerySchema>
 
 export interface TaskDTO {
+  steps: StepDTO[]
   id: string
   title: string
   description: string | null

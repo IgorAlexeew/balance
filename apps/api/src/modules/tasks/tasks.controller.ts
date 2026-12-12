@@ -1,6 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common'
 import type { User } from '@prisma/client'
-import { idSchema, taskCreateSchema, taskListQuerySchema, taskUpdateSchema } from '@balance/contracts'
+import {
+  idSchema,
+  stepCommandSchema,
+  taskCreateSchema,
+  taskListQuerySchema,
+  taskUpdateSchema,
+} from '@balance/contracts'
 import type { z } from 'zod'
 import { CurrentUser } from '../../common/decorators'
 import { ZodPipe } from '../../common/zod.pipe'
@@ -33,6 +39,15 @@ export class TasksController {
     @Body(new ZodPipe(taskUpdateSchema)) input: z.output<typeof taskUpdateSchema>,
   ) {
     return this.tasks.update(user.id, id, input)
+  }
+
+  @Post(':id/steps')
+  changeStep(
+    @CurrentUser() user: User,
+    @Param('id', new ZodPipe(idSchema)) id: string,
+    @Body(new ZodPipe(stepCommandSchema)) input: z.output<typeof stepCommandSchema>,
+  ) {
+    return this.tasks.changeStep(user.id, id, input)
   }
 
   @Delete(':id')
