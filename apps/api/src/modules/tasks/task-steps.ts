@@ -40,7 +40,8 @@ export async function applyStepCommand(
     case 'finish':
       return update({ ...paused(step, now), done: true })
     case 'reopen':
-      return update({ done: false })
+      if (!step.done) return
+      return update({ done: false, elapsedMs: 0, startedAt: null })
     case 'pause':
       return update(paused(step, now))
     case 'reset':

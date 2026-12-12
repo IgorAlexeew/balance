@@ -139,7 +139,14 @@ describe('шаги задачи', () => {
     const done = await a.post(url, { action: 'finish', id: next })
     expect(done.body.status).toBe('done')
     expect(done.body.completedAt).toBeTruthy()
-    expect((await b.post(url, { action: 'reopen', id })).body.completedAt).toBeNull()
+    await db.taskStep.update({ where: { id }, data: { elapsedMs: 3500 } })
+    const reopened = await b.post(url, { action: 'reopen', id })
+    expect(reopened.body.completedAt).toBeNull()
+    expect(reopened.body.steps.find((step: { id: string }) => step.id === id)).toMatchObject({
+      elapsedMs: 0,
+      startedAt: null,
+      done: false,
+    })
     expect((await b.post(url, { action: 'remove', id })).body.steps).toHaveLength(1)
     expect((await b.post(url, { action: 'add', title: 'Выводы', minutes: 5 })).body.status).toBe('todo')
     expect(

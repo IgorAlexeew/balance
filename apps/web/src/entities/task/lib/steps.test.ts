@@ -5,6 +5,7 @@ const base = { id: 'a', title: 'Тест', done: false, minutes: 25, startedAt: 
 
 it('считает от фактического времени, в том числе после сна вкладки', () => {
   const step = { ...base, startedAt: new Date(100).toISOString(), elapsedMs: 40000 }
+  expect(clock(0)).toBe('00:00')
   expect(clock(remainingSeconds(step, 60100))).toBe('23:20')
   expect(remainingSeconds(step, 3e6)).toBe(0)
   expect(remainingSeconds({ ...step, startedAt: null }, 3e6)).toBe(1460)

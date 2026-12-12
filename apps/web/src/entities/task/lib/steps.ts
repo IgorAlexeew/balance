@@ -11,7 +11,7 @@ export function duration(minutes: number) {
 }
 
 export function clock(seconds: number) {
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
 }
 
 /** Keep completed work above the current action. Preserve order within each section. */

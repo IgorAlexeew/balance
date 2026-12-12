@@ -1,7 +1,10 @@
+import { Pocket } from './pocket'
+import { PaintedWash } from '@/shared/ui/paper-ink'
+import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useState } from 'react'
 import { addDays, endOfDay, isSameDay, format, startOfDay, startOfWeek } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import { Plus, CalendarDays, Wallet, Clock3, AlarmClock, Check, ChevronRight } from 'lucide-react'
+import { Plus, CalendarDays, Clock3, AlarmClock, Check, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import type { TaskDTO, TransactionDTO } from '@balance/contracts'
 import { useEvents } from '@/entities/event'
@@ -95,10 +98,12 @@ function MonthBudget({ groupId }: { groupId: string | null }) {
       <div className="aside-title">
         <h2>
           <Link to={routes.budget}>
-            Бюджет <ChevronRight />
+            <BrushLabel>Бюджет</BrushLabel>
+            <Sparks />
           </Link>
         </h2>
         <button onClick={() => dialog.openWith()} aria-label="Добавить операцию">
+          <PaperSurface seed="add-operation" />
           <Plus />
         </button>
       </div>
@@ -106,15 +111,35 @@ function MonthBudget({ groupId }: { groupId: string | null }) {
         <button onClick={() => void summary.refetch()}>Повторить загрузку</button>
       ) : data ? (
         <div className="ledger">
-          <span>Баланс за {format(new Date(), 'LLLL', { locale: ru })}</span>
-          <strong>{formatMoney(data.balance)}</strong>
-          <div>
-            <span>
-              Доходы <b>{formatMoney(data.totalIncome)}</b>
-            </span>
-            <span>
-              Расходы <b>{formatMoney(data.totalExpense)}</b>
-            </span>
+          <Link to={routes.budget} className="wallet-balance">
+            <PaintedWash />
+            <div>
+              <span>Баланс за {format(new Date(), 'LLLL', { locale: ru })}</span>
+              <strong
+                data-digits={
+                  formatMoney(data.balance).length > 12
+                    ? 'long'
+                    : formatMoney(data.balance).length > 9
+                      ? 'medium'
+                      : 'short'
+                }
+              >
+                {formatMoney(data.balance)}
+              </strong>
+            </div>
+            <Pocket />
+          </Link>
+          <div className="book-totals">
+            <div>
+              <PaperSurface seed="income" hover={false} />
+              <span>Доходы</span>
+              <strong>{formatMoney(data.totalIncome)}</strong>
+            </div>
+            <div>
+              <PaperSurface seed="expenses" hover={false} />
+              <span>Расходы</span>
+              <strong>{formatMoney(data.totalExpense)}</strong>
+            </div>
           </div>
         </div>
       ) : (
@@ -123,8 +148,7 @@ function MonthBudget({ groupId }: { groupId: string | null }) {
       {!!tx.data?.length && (
         <details>
           <summary>
-            <Wallet />
-            Последние операции
+            <BrushLabel>Последние операции</BrushLabel>
           </summary>
           {tx.data.slice(0, 6).map((t) => (
             <button className="tx-line" key={t.id} onClick={() => dialog.openWith(t)}>

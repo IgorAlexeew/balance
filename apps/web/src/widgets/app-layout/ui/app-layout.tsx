@@ -1,3 +1,5 @@
+import { PaperInk } from '@/shared/ui/paper-ink'
+import { BrushLabel } from '@/shared/ui/paper-surface'
 import { useState, useEffect, useRef } from 'react'
 import { CalendarDays, Sun, ListTodo, LogOut, Users, Wallet } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -90,8 +92,8 @@ export function AppLayout() {
   useSyncTimezone()
 
   const [ink, setInk] = useState<Ink>(() => {
-    const saved = localStorage.getItem('balance:ink')
-    return saved && Object.hasOwn(inks, saved) ? (saved as Ink) : 'pastel'
+    const saved = localStorage.getItem('balance:ink:paper-v2')
+    return saved && Object.hasOwn(inks, saved) ? (saved as Ink) : 'paper'
   })
   const { pathname } = useLocation()
   const header = useRef<HTMLElement>(null)
@@ -114,6 +116,7 @@ export function AppLayout() {
   }, [pathname])
   return (
     <div className="notebook" data-ink={ink}>
+      <PaperInk />
       <a className="skip" href="#content">
         Перейти к содержимому
       </a>
@@ -125,7 +128,7 @@ export function AppLayout() {
           {NAV_ITEMS.map((item) => (
             <NavLink key={item.to} to={item.to} end>
               <item.icon />
-              <span className="pencil-hover">{item.label}</span>
+              <BrushLabel>{item.label}</BrushLabel>
             </NavLink>
           ))}
         </nav>
@@ -137,7 +140,7 @@ export function AppLayout() {
             ink={ink}
             select={(value) => {
               setInk(value)
-              localStorage.setItem('balance:ink', value)
+              localStorage.setItem('balance:ink:paper-v2', value)
             }}
           />
         </div>

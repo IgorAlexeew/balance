@@ -153,8 +153,8 @@ body {
   pointer-events: none;
   z-index: -1;
   background:
-    url('/notebook/top.svg') top left / 100% 95px no-repeat,
-    url('/notebook/bottom.svg') bottom left/100% 65px no-repeat;
+    url('/notebook/top.png') top left / 100% 95px no-repeat,
+    url('/notebook/bottom.png') bottom left/100% 65px no-repeat;
   opacity: calc(var(--wash) * 0.55);
 }
 [data-slot='dialog-title'],
@@ -265,40 +265,94 @@ body {
   min-height: 44px;
   color: var(--muted-foreground);
 }
-.topline nav a svg {
+.topline nav a svg:not(.brush-mark) {
   display: none;
 }
 .topline nav a[aria-current],
 .topline nav a:hover {
   color: var(--primary);
 }
-.pencil-hover {
-  position: relative;
-}
-.pencil-hover::after {
-  content: '';
+
+.paper-ink {
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 7px;
-  bottom: -6px;
-  background: var(--pink);
-  clip-path: polygon(0 53%, 8% 30%, 34% 15%, 66% 8%, 96% 26%, 100% 54%, 68% 65%, 42% 60%, 8% 100%, 0 92%);
-  transform: scaleX(0) rotate(-1deg);
-  transform-origin: right;
-  transition: transform 190ms ease-out;
   pointer-events: none;
 }
-:is(a, button):focus-visible .pencil-hover::after,
-.topline nav a[aria-current] .pencil-hover::after {
-  transform: scaleX(1) rotate(-1deg);
-  transform-origin: left;
+.paper-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: -1;
+}
+.paper-face {
+  fill: var(--paper, var(--background));
+  stroke: var(--paper-outline, none);
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+.paper-hatch {
+  opacity: 0;
+  fill: var(--hatch, url(#hover-hatch-next));
+  transition: opacity 240ms cubic-bezier(0.24, 0.58, 0.32, 1);
+}
+[data-hatching]:not(:disabled) > .paper-surface > .paper-hatch {
+  opacity: var(--hatch-opacity, 0.6);
+}
+.dark .paper-surface .paper-hatch {
+  --hatch-opacity: 0.18;
+}
+.paper-line {
+  fill: none;
+  stroke: #a6b3b9;
+  stroke-width: 1.1;
+}
+.paper-tab {
+  fill: var(--tab);
+}
+.pencil-hover {
+  position: relative;
+  display: inline-block;
+}
+.pencil-hover > .brush-mark {
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  bottom: -0.13em;
+  width: 100%;
+  height: max(4px, 0.23em);
+  fill: var(--brush-ink, currentColor);
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition:
+    opacity 180ms ease,
+    clip-path 0s linear 180ms;
+}
+:is(a, button, summary):focus-visible .brush-mark,
+.topline nav a[aria-current] .brush-mark {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 80ms linear;
 }
 @media (hover: hover) {
-  :is(a, button):hover .pencil-hover::after {
-    transform: scaleX(1) rotate(-1deg);
-    transform-origin: left;
+  :is(a, button, summary):hover .brush-mark {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transition:
+      clip-path 360ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      opacity 80ms linear;
   }
+}
+.topline nav a {
+  --brush-ink: var(--pink);
+}
+.topline nav .brush-mark {
+  bottom: -0.27em;
+  height: 6px;
 }
 .tools {
   gap: 6px;
@@ -342,14 +396,14 @@ body {
   inset: 0 0 auto;
   height: clamp(110px, 29cqw, 180px);
   border-radius: inherit;
-  background: url('/notebook/top.svg') center top / 100% 100% no-repeat;
+  background: url('/notebook/top.png') center top / 100% 100% no-repeat;
   opacity: var(--wash);
 }
 .login .paper::after,
 .today::after {
   inset: auto 0 0;
   height: 65px;
-  background-image: url('/notebook/bottom.svg');
+  background-image: url('/notebook/bottom.png');
 }
 .today,
 .login .paper,
@@ -400,14 +454,13 @@ body {
 .ink-link:hover {
   color: var(--destructive);
 }
-.ink-link svg,
-.nb-footer svg,
-.money summary svg {
+.ink-link svg:not(.brush-mark),
+.nb-footer svg:not(.brush-mark) {
   width: 19px;
   height: 19px;
   stroke-width: 2.5;
 }
-.ink-link svg:last-child:not(:first-child) {
+.ink-link svg:last-child:not(:first-child, .brush-mark) {
   width: 16px;
 }
 .nb-sparks {
@@ -532,8 +585,7 @@ body {
   background: var(--pink);
   border-radius: 50%;
 }
-.diary-label,
-.ledger > span {
+.diary-label {
   font-size: 0.94rem;
   color: var(--muted-foreground);
   font-weight: 800;
@@ -592,47 +644,145 @@ body {
 .tx-line:hover {
   color: var(--primary);
 }
-.money h2 svg {
-  width: 20px;
-  margin-left: 5px;
+
+.money {
+  container-type: inline-size;
+}
+.money h2 > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  --brush-ink: #ed839f;
+}
+.money h2 .nb-sparks {
+  width: 0.82em;
+  transform: rotate(8deg);
+  margin: 0;
+}
+.money .aside-title > button {
+  position: relative;
+  isolation: isolate;
+  --paper: #c4e8f8;
+  color: #064977;
+  background: none;
+  rotate: -4deg;
+}
+.money .aside-title > button > .lucide {
+  width: 23px;
+  height: 23px;
+  stroke-width: 3;
+}
+.money .aside-title > button:hover {
+  --paper: #a6e0f7;
 }
 .ledger {
-  padding: 19px 21px;
-  background: var(--muted);
-  border-radius: 18px 23px 17px 21px;
-  margin-top: 20px;
+  margin: 8px 0 0;
 }
-.ledger strong {
-  display: block;
-  font-size: clamp(1.8rem, 2.5vw, 2.35rem);
-  font-weight: 1000;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
-  color: var(--primary);
-  overflow-wrap: anywhere;
-  margin: 3px 0 16px;
+.wallet-balance {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  gap: 1cqw;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  min-height: 40cqw;
+  margin: 0 -1.6cqw;
+  padding: 3cqw 2cqw 2cqw 6cqw;
+  color: #103e58;
 }
-.ledger div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
-  font-size: 0.9rem;
+.wallet-balance .painted-wash {
+  top: 3%;
+  height: 97%;
 }
-.ledger b {
-  display: block;
-  color: var(--green);
-  font-size: 1.06rem;
+.wallet-balance .pocket-art {
+  width: 100%;
+  margin-top: -3cqw;
+  overflow: visible;
+  transform-origin: 50% 80%;
+  transition: transform 300ms cubic-bezier(0.15, 0.7, 0.25, 1);
+}
+@media (hover: hover) {
+  .wallet-balance:hover .pocket-art {
+    transform: rotate(4deg) translateY(-2px);
+  }
+}
+.wallet-balance span {
+  font-size: clamp(0.85rem, 4.65cqw, 1.22rem);
   font-weight: 900;
+  line-height: 1.15;
 }
-.ledger span + span b {
-  color: var(--destructive);
+.wallet-balance strong {
+  display: block;
+  font-size: clamp(1.63rem, 11cqw, 3rem);
+  font-weight: 1000;
+  letter-spacing: -0.048em;
+  line-height: 1.13;
+  color: #12242e;
+  overflow-wrap: anywhere;
+}
+.wallet-balance strong[data-digits='medium'] {
+  font-size: 8.3cqw;
+}
+.wallet-balance strong[data-digits='long'] {
+  font-size: 6.25cqw;
+}
+.book-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5cqw;
+  margin-top: 3.3cqw;
+}
+.book-totals > div {
+  position: relative;
+  isolation: isolate;
+  border-radius: 4cqw;
+  padding: 3.4cqw 4cqw;
+  line-height: 1.12;
+  --paper: #d4f1e4;
+  color: #16543d;
+  rotate: -0.8deg;
+}
+.book-totals > div + div {
+  --paper: #ffe0e7;
+  color: #853151;
+  rotate: 0.8deg;
+}
+.book-totals > div:after {
+  content: '';
+  position: absolute;
+  right: 2.5cqw;
+  bottom: 2cqw;
+  width: 10cqw;
+  height: 4cqw;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    142deg,
+    transparent 0 4px,
+    currentColor 4.5px 5.5px,
+    transparent 6px 7px
+  );
+  opacity: 0.15;
+  clip-path: polygon(5% 90%, 68% 0, 100% 20%, 95% 100%);
+}
+.book-totals span {
+  font-size: clamp(0.875rem, 4.1cqw, 1.1rem);
+  font-weight: 850;
+}
+.book-totals strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(1rem, 5.55cqw, 1.5rem);
+  font-weight: 1000;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.035em;
 }
 .money summary {
-  margin-top: 18px;
+  margin-top: 17px;
   gap: 10px;
   color: var(--primary);
-  font-weight: 900;
+  font-weight: 950;
+  min-height: 36px;
+  font-size: clamp(0.98rem, 4.75cqw, 1.22rem);
 }
 .money summary::after {
   content: '';
@@ -748,7 +898,7 @@ body {
     font-size: clamp(0.72rem, 2.8vw, 0.9rem);
     width: min(20%, 115px);
   }
-  .topline nav a svg {
+  .topline nav a svg:not(.brush-mark) {
     display: block;
     width: 21px;
     height: 21px;
@@ -842,7 +992,7 @@ body {
   .topline .nb-brand {
     font-size: 0;
   }
-  .today-actions .ink-link svg {
+  .today-actions .ink-link svg:not(.brush-mark) {
     display: none;
   }
   .tools > [data-variant='outline'] {

@@ -1,3 +1,4 @@
+import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useCallback, useId, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, Clock3, Pencil, Play, Plus, BellRing } from 'lucide-react'
@@ -146,7 +147,7 @@ function NotebookTask({
     onSuccess: (updated, cmd) => {
       if (cmd.action === 'finish')
         toast.success(updated.status === 'done' ? 'Задача выполнена' : 'Подзадача выполнена')
-      if (cmd.action === 'finish' || cmd.action === 'reopen') close()
+      if (cmd.action === 'finish' && updated.status === 'done') close()
       if (cmd.action === 'add' || cmd.action === 'edit' || cmd.action === 'remove') {
         if (updated.steps.length) detail()
         else close()
@@ -169,8 +170,9 @@ function NotebookTask({
   return (
     <article className="nb-task" data-tone={done ? 'done' : tone} data-open={expanded}>
       <InkBurst className="task-cover" expanded={expanded} controls={id} onClick={toggle}>
+        <PaperSurface shape="tag" seed={task.id} />
         <span className="cover-title">
-          <strong className="pencil-hover">{task.title}</strong>
+          <strong>{task.title}</strong>
           <span className="cover-meta">
             {task.steps.length > 0 ? (
               <span>
@@ -179,7 +181,7 @@ function NotebookTask({
             ) : done ? (
               'Готово'
             ) : null}
-            {deadline && (
+            {deadline && (!task.steps.length || !expanded) && (
               <span className={isOverdueTask(task) ? 'is-late' : ''}>
                 <Clock3 />
                 {deadline}
@@ -199,33 +201,54 @@ function NotebookTask({
               {plan.preview.map((s) => (
                 <div
                   className="step-wrap"
+                  data-phase={s.done ? 'done' : s.startedAt ? 'running' : s.elapsedMs ? 'paused' : 'ready'}
                   key={s.id}
                   data-tone={
                     s.done ? 'done' : s === plan.active ? 'active' : s === plan.next ? 'next' : 'later'
                   }
                 >
                   <InkBurst className="step-card" onClick={() => activate(s)} disabled={change.isPending}>
+                    <PaperSurface shape="card" seed={s.id} />
                     <span className="step-tab">{stepLabel(s, plan, s.id === expired)}</span>
-                    <span className="step-text">
-                      <strong>
-                        {s.done && <Check />}
-                        {s.title}
-                      </strong>
-                      {!s.done && (
-                        <span>
-                          <Play />
-                          <span className="pencil-hover">
-                            {s.startedAt || s.elapsedMs >= s.minutes * 60000
-                              ? 'К таймеру'
-                              : s.elapsedMs
-                                ? 'Продолжить'
-                                : 'Взять в работу'}
-                          </span>
-                        </span>
+                    <span className="step-name">
+                      {s.done && (
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m3 12 6 6 12-13" />
+                        </svg>
                       )}
+                      <strong>{s.title}</strong>
                     </span>
+                    {!s.done && (
+                      <span className="step-action">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                          <path d="M7 4.5q-2-1-2 1.4V18q0 2.4 2 1.4l11.7-6.3q1.8-1.1 0-2.2Z" />
+                        </svg>
+                        <span>
+                          {s.startedAt || s.elapsedMs >= s.minutes * 60000
+                            ? 'К таймеру'
+                            : s.elapsedMs
+                              ? 'Продолжить'
+                              : 'Взять в работу'}
+                        </span>
+                      </span>
+                    )}
                     <small>
-                      <Clock3 />
+                      <svg
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 1 1-18 .2A9 9 0 0 1 21 12Zm-9-5.4v5.5l3.6 2.1" />
+                      </svg>
                       {duration(s.minutes)}
                     </small>
                   </InkBurst>
@@ -241,15 +264,25 @@ function NotebookTask({
               ) : null}
               <button type="button" onClick={task.steps.length ? detail : () => show({ kind: 'editor' })}>
                 {!task.steps.length && <Plus />}
-                <span className="pencil-hover">{task.steps.length ? 'Все подзадачи' : 'Подзадача'}</span>
+                <BrushLabel>{task.steps.length ? 'Все подзадачи' : 'Подзадача'}</BrushLabel>
               </button>
               <button aria-label={'Редактировать задачу «' + task.title + '»'} onClick={() => onEdit(task)}>
                 <Pencil />
               </button>
               <DeleteTaskButton task={task} />
             </div>
-            {(task.reminder || task.assigneeName || task.groupId || task.priority !== 'medium') && (
+            {((deadline && !!task.steps.length) ||
+              task.reminder ||
+              task.assigneeName ||
+              task.groupId ||
+              task.priority !== 'medium') && (
               <div className="nb-meta">
+                {deadline && !!task.steps.length && (
+                  <span>
+                    <Clock3 />
+                    {deadline}
+                  </span>
+                )}
                 {task.reminder && (
                   <span>
                     <BellRing />
@@ -267,6 +300,7 @@ function NotebookTask({
       {panel?.kind === 'detail' && <TaskDetails task={task} show={show} close={close} />}
       {panel?.kind === 'timer' && step && (
         <StepTimer
+          parentTitle={task.title}
           step={step}
           pending={change.isPending}
           submit={change.mutate}
