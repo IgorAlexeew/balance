@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Play, Pause, RotateCcw } from 'lucide-react'
+import { Check, Play, Pause, RotateCcw } from '@/shared/ui/pen-icons'
 import type { StepDTO, StepCommand } from '@balance/contracts'
 import { clock, duration, remainingSeconds } from '@/entities/task'
 import { Characters, Sparks } from '@/shared/ui/notebook'

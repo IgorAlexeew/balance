@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import Markdown from 'react-markdown'
-import { Sparkles } from 'lucide-react'
+import { Sparkles } from '@/shared/ui/pen-icons'
 import { useAppConfig } from '@/entities/session'
 import { transactionApi } from '@/entities/transaction'
 import { monthTitle } from '@/shared/lib/format'

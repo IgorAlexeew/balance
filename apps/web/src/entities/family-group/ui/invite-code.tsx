@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
@@ -34,11 +34,7 @@ export function InviteCode({ code, action }: { code: string; action?: ReactNode 
             onClick={() => void copy()}
             aria-label="Скопировать код приглашения"
           >
-            {copied ? (
-              <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
-            ) : (
-              <Copy className="size-4" />
-            )}
+            {copied ? <Check className="size-4 text-emerald-600 " /> : <Copy className="size-4" />}
           </Button>
         </div>
       </div>

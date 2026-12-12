@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { PenIcon } from '@/shared/ui/pen-icons'
 import { cn } from '@/shared/lib/cn'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
 
@@ -11,7 +11,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon
+  icon: PenIcon
   title: string
   description?: string
   action?: ReactNode

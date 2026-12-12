@@ -1,4 +1,4 @@
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck } from '@/shared/ui/pen-icons'
 import { useNotifications } from '@/entities/notification'
 import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features/notifications'
 import { cn } from '@/shared/lib/cn'

@@ -1,0 +1,50 @@
+[data-slot='button'] {
+  font-weight: 850;
+  box-shadow: none;
+}
+[data-slot='button'][data-variant='default']:where(
+    [data-size='sm'],
+    [data-size='default'],
+    [data-size='lg']
+  ) {
+  border-radius: 17px 14px 18px 13px/15px 18px 15px 17px;
+  min-height: 42px;
+  padding-inline: 1.05rem;
+  font-size: 0.98rem;
+}
+[data-slot='card'] {
+  box-shadow: 0 2px 0 #2363850b;
+  border-radius: 20px 24px 21px 23px;
+}
+[data-slot='card-title'] {
+  font-size: 1.16rem;
+  font-weight: 950;
+}
+[data-slot='tabs-list'] {
+  border-radius: 1rem;
+  height: auto;
+  padding: 0.22rem;
+}
+[data-slot='tabs-trigger'] {
+  font-weight: 850;
+  min-height: 2.2rem;
+  padding-inline: 0.9rem;
+}
+[data-slot='tabs-trigger'][data-state='active'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+  min-height: 42px;
+  border-radius: 14px 17px 13px 15px;
+  box-shadow: none;
+  font-size: 1rem;
+  background-color: var(--background);
+}
+:is([data-slot='input'], [data-slot='textarea']):focus-visible {
+  border-color: var(--pink);
+  box-shadow: inset 0 -2px var(--pink);
+  outline: none;
+  caret-color: var(--destructive);
+}

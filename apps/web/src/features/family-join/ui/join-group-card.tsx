@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { UserPlus } from 'lucide-react'
+import { UserPlus } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import { INVITE_CODE_LENGTH } from '@balance/contracts'
 import { familyApi, familyKeys, useActiveGroupStore } from '@/entities/family-group'

@@ -1,4 +1,4 @@
-import { Crown } from 'lucide-react'
+import { Crown } from '@/shared/ui/pen-icons'
 import type { FamilyMemberDTO } from '@balance/contracts'
 import { initials } from '@/shared/lib/format'
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'

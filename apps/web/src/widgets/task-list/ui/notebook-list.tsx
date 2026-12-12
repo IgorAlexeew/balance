@@ -1,7 +1,7 @@
 import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useCallback, useId, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, Clock3, Pencil, Play, Plus, BellRing } from 'lucide-react'
+import { Check, ChevronDown, Clock3, Pencil, Play, Plus, BellRing } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import { MAX_STEPS, type TaskDTO, type StepCommand, type StepDTO } from '@balance/contracts'
 import {

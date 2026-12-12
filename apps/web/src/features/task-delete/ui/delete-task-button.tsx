@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { Trash2 } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import type { TaskDTO } from '@balance/contracts'
 import { taskApi, taskKeys } from '@/entities/task'

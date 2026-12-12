@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { LogOut, RefreshCw, Trash2 } from '@/shared/ui/pen-icons'
 import type { FamilyGroupDTO } from '@balance/contracts'
 import { Button } from '@/shared/ui/button'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'

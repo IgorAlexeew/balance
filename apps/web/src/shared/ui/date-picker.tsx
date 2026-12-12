@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { format, parse } from 'date-fns'
 import { ru } from 'react-day-picker/locale'
-import { CalendarIcon, XIcon } from 'lucide-react'
+import { CalendarIcon, XIcon } from '@/shared/ui/pen-icons'
 import { cn } from '@/shared/lib/cn'
 import { Button } from './button'
 import { Calendar } from './calendar'

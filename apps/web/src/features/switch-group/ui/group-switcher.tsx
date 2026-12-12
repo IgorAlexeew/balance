@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, User, Users } from 'lucide-react'
+import { ChevronDown, Plus, User, Users } from '@/shared/ui/pen-icons'
 import { useNavigate } from 'react-router'
 import { useActiveGroup } from '@/entities/family-group'
 import { cn } from '@/shared/lib/cn'

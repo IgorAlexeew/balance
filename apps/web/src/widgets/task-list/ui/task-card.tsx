@@ -1,4 +1,4 @@
-import { BellRing, Clock, Pencil, UserRound } from 'lucide-react'
+import { BellRing, Clock, Pencil, UserRound } from '@/shared/ui/pen-icons'
 import type { TaskDTO } from '@balance/contracts'
 import { humanizeReminder, isOverdueTask, PriorityChip } from '@/entities/task'
 import { TaskDoneCheckbox } from '@/features/task-complete'
@@ -43,7 +43,7 @@ export function TaskCard({
               <span
                 className={cn(
                   'inline-flex items-center gap-1 text-xs',
-                  overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
+                  overdue ? 'text-rose-600 ' : 'text-muted-foreground',
                 )}
               >
                 <Clock className="size-3" />

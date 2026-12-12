@@ -327,9 +327,6 @@
   grid-column: 1;
   color: #163a26;
 }
-.dark .step-wrap[data-tone='done'] .step-name {
-  color: #b4f1d0;
-}
 .step-action,
 .step-card small {
   display: inline-flex;
@@ -675,7 +672,7 @@
   --paper: #c4efd6;
   color: #164c32;
 }
-.timer-heading [data-slot='dialog-description'] > .lucide {
+.timer-heading [data-slot='dialog-description'] > .pen-icon {
   width: 0.82em;
   height: 0.82em;
   stroke-width: 3;
@@ -762,7 +759,7 @@
 .timer-actions button:disabled {
   opacity: 0.6;
 }
-.timer-actions .lucide {
+.timer-actions .pen-icon {
   width: 1em;
   height: 1em;
   stroke-width: 2.8;
@@ -817,7 +814,7 @@
     font-size: 0.88rem;
     padding-inline: 5px;
   }
-  .timer-actions .lucide {
+  .timer-actions .pen-icon {
     display: none;
   }
 }
@@ -856,7 +853,7 @@
     grid-template-columns: 5rem auto 1fr 40px;
     row-gap: 5px;
   }
-  .step-fields > div input:first-child {
+  .step-fields > div .pen-field:first-child {
     grid-column: 1/-1;
   }
   .step-fields > div [data-slot='button'] {
@@ -922,12 +919,6 @@
   --next-paper: #80d2f9;
   --next-type: #053757;
 }
-[data-ink='deep'] {
-  --done-paper: #19604f;
-  --done-type: #f0fff9;
-  --next-paper: #124473;
-  --next-type: #f3fbff;
-}
 .notebook:not([data-ink='paper']) .step-wrap[data-tone='done'] {
   --paper: var(--done-paper);
   --tab: var(--done-paper);
@@ -947,7 +938,4 @@
 .notebook:not([data-ink='paper']) .step-wrap:is([data-tone='next'], [data-tone='done']) .paper-line {
   stroke: var(--tab-ink);
   opacity: 0.28;
-}
-.notebook[data-ink='deep'] .step-card {
-  --hatch-opacity: 0.12;
 }

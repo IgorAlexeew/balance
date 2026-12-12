@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { addMonths, format, subMonths } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import { Plus } from 'lucide-react'
+import { Plus } from '@/shared/ui/pen-icons'
 import type { CalendarEventDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { EventDialog } from '@/features/event-edit'

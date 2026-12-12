@@ -1,4 +1,4 @@
-import { BellRing } from 'lucide-react'
+import { BellRing } from '@/shared/ui/pen-icons'
 import { Button } from '@/shared/ui/button'
 import { useBrowserNotificationPermission } from '../model/browser-notifications'
 

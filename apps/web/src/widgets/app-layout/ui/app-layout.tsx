@@ -1,14 +1,12 @@
-import { PaperInk } from '@/shared/ui/paper-ink'
 import { BrushLabel } from '@/shared/ui/paper-surface'
 import { useState, useEffect, useRef } from 'react'
-import { CalendarDays, Sun, ListTodo, LogOut, Users, Wallet } from 'lucide-react'
+import { CalendarDays, Sun, ListTodo, LogOut, Users, Wallet } from '@/shared/ui/pen-icons'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useViewer } from '@/entities/session'
 import { useLogout } from '@/features/auth'
 import { useNewNotificationsToaster } from '@/features/notifications'
 import { GroupSwitcher } from '@/features/switch-group'
 import { useSyncTimezone } from '@/features/sync-timezone'
-import { ThemeToggle } from '@/features/toggle-theme'
 import { Brand } from '@/shared/ui/notebook'
 import { routes } from '@/shared/config'
 import { initials } from '@/shared/lib/format'
@@ -31,7 +29,7 @@ const NAV_ITEMS = [
   { to: routes.family, label: 'Семья', icon: Users },
 ]
 
-const inks = { paper: 'Белая бумага', pastel: 'Светлая', bright: 'Насыщенная', deep: 'Тёмная' }
+const inks = { paper: 'Белая бумага', pastel: 'Светлая', bright: 'Насыщенная' }
 type Ink = keyof typeof inks
 function UserMenu({ ink, select }: { ink: Ink; select: (ink: Ink) => void }) {
   const { data: user } = useViewer()
@@ -52,7 +50,7 @@ function UserMenu({ ink, select }: { ink: Ink; select: (ink: Ink) => void }) {
           </Avatar>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="profile-menu w-64">
         <DropdownMenuLabel>
           <div className="truncate font-semibold">{user?.name ?? 'Пользователь'}</div>
           {user?.email && (
@@ -116,7 +114,6 @@ export function AppLayout() {
   }, [pathname])
   return (
     <div className="notebook" data-ink={ink}>
-      <PaperInk />
       <a className="skip" href="#content">
         Перейти к содержимому
       </a>
@@ -134,7 +131,6 @@ export function AppLayout() {
         </nav>
         <div className="tools">
           <GroupSwitcher />
-          <ThemeToggle />
           <NotificationsBell />
           <UserMenu
             ink={ink}

@@ -212,7 +212,7 @@ export function CalendarMonth({
                 {deadlineTitle && (
                   <span
                     title={`Задача: ${deadlineTitle}`}
-                    className="w-full truncate rounded border-l-2 border-rose-400 bg-rose-50 px-1.5 py-0.5 text-[13px] text-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                    className="w-full truncate rounded border-l-2 border-rose-400 bg-rose-50 px-1.5 py-0.5 text-[13px] text-rose-800 "
                   >
                     Задача: {deadlineTitle}
                   </span>

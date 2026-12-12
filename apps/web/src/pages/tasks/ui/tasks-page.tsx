@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router'
-import { CheckCircle2, ListTodo, Plus } from 'lucide-react'
+import { CheckCircle2, ListTodo, Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { useTasks } from '@/entities/task'

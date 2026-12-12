@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Users } from 'lucide-react'
+import { ArrowRight, Check, Users } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import type { FamilyGroupDTO } from '@balance/contracts'
 import { InviteCode, MemberRow, useActiveGroup } from '@/entities/family-group'

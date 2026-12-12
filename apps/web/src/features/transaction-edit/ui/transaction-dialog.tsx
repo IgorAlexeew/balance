@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { TrendingDown, TrendingUp } from 'lucide-react'
+import { TrendingDown, TrendingUp } from '@/shared/ui/pen-icons'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -44,13 +44,13 @@ const TYPE_OPTIONS = [
     value: 'expense',
     label: 'Расход',
     icon: TrendingDown,
-    active: 'border-rose-400 bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+    active: 'border-rose-400 bg-rose-50 text-rose-700 ',
   },
   {
     value: 'income',
     label: 'Доход',
     icon: TrendingUp,
-    active: 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+    active: 'border-emerald-400 bg-emerald-50 text-emerald-700 ',
   },
 ] as const
 

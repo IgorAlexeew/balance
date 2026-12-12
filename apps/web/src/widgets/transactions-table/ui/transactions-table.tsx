@@ -1,4 +1,4 @@
-import { Pencil, Plus, Wallet } from 'lucide-react'
+import { Pencil, Plus, Wallet } from '@/shared/ui/pen-icons'
 import type { TransactionDTO } from '@balance/contracts'
 import { CategoryChip } from '@/entities/transaction'
 import { DeleteTransactionButton } from '@/features/transaction-delete'
@@ -60,7 +60,7 @@ export function TransactionsTable({
                 <li key={t.id} className="mobile-entry">
                   <button onClick={() => onEdit(t)} aria-label={'Изменить запись «' + t.category + '»'}>
                     <b>{t.category}</b>
-                    <strong className={t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : ''}>
+                    <strong className={t.type === 'income' ? 'text-emerald-600 ' : ''}>
                       {t.type === 'income' ? '+' : '−'}
                       {formatMoney(t.amount)}
                     </strong>
@@ -114,9 +114,7 @@ export function TransactionsTable({
                         <span
                           className={cn(
                             'font-semibold whitespace-nowrap',
-                            t.type === 'income'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-foreground',
+                            t.type === 'income' ? 'text-emerald-600 ' : 'text-foreground',
                           )}
                         >
                           {t.type === 'income' ? '+' : '−'}

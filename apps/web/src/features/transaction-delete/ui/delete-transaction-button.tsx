@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { Trash2 } from '@/shared/ui/pen-icons'
 import { toast } from 'sonner'
 import type { TransactionDTO } from '@balance/contracts'
 import { invalidateBudget, transactionApi } from '@/entities/transaction'
@@ -27,7 +27,7 @@ export function DeleteTransactionButton({ transaction }: { transaction: Transact
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400"
+          className="size-8 text-muted-foreground hover:text-rose-600 "
           aria-label="Удалить запись"
           disabled={remove.isPending}
         >

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BellRing, Plus, X } from 'lucide-react'
+import { BellRing, Plus, X } from '@/shared/ui/pen-icons'
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { MAX_STEPS, REMINDER_TYPES, TASK_PRIORITIES } from '@balance/contracts'

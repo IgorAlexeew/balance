@@ -1,9 +1,8 @@
 @import 'tailwindcss';
 @import './notebook.css';
 @import './steps.css';
+@import './controls.css';
 @import 'tw-animate-css';
-
-@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);

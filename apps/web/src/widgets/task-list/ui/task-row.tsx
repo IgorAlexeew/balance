@@ -1,4 +1,4 @@
-import { BellRing, Clock } from 'lucide-react'
+import { BellRing, Clock } from '@/shared/ui/pen-icons'
 import type { TaskDTO } from '@balance/contracts'
 import { humanizeReminder, PriorityChip } from '@/entities/task'
 import { TaskDoneCheckbox } from '@/features/task-complete'

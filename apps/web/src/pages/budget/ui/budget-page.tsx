@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, TrendingDown, TrendingUp, User, Users, Wallet } from 'lucide-react'
+import { Plus, TrendingDown, TrendingUp, User, Users, Wallet } from '@/shared/ui/pen-icons'
 import type { TransactionDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { useBudgetSummary, useTransactions } from '@/entities/transaction'
@@ -43,8 +43,8 @@ function SummaryCard({
   )
 }
 
-const POSITIVE = 'text-emerald-600 dark:text-emerald-400'
-const NEGATIVE = 'text-rose-600 dark:text-rose-400'
+const POSITIVE = 'text-emerald-600 '
+const NEGATIVE = 'text-rose-600 '
 
 export function BudgetPage() {
   const { groupId, group } = useActiveGroup()
