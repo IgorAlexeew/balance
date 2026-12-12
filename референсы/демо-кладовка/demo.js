@@ -165,12 +165,13 @@ function openEditor(task) {
   editedTaskId = task?.id;
   byId('editor-title').textContent = task ? 'Редактировать подзадачу' : 'Новая подзадача';
   nameInput.value = task?.name ?? '';
-  nameInput.setCustomValidity('');
+  showNameError(false);
   minutesInput.value = task?.minutes ?? '';
   byId('delete-task').hidden = !task;
-  showMinutesError(task ? minutesError(task.minutes) : '');
+  const error = task ? minutesError(task.minutes) : '';
+  showMinutesFeedback(error);
   editor.showModal();
-  if (task && minutesError(task.minutes)) {
+  if (error) {
     minutesInput.focus();
     minutesInput.select();
   } else {
@@ -178,8 +179,18 @@ function openEditor(task) {
   }
 }
 
-function showMinutesError(message) {
-  byId('minutes-error').textContent = message;
+function showNameError(invalid) {
+  byId('name-feedback').hidden = !invalid;
+  nameInput.setAttribute('aria-invalid', String(invalid));
+  if (invalid) nameInput.setAttribute('aria-describedby', 'name-feedback');
+  else nameInput.removeAttribute('aria-describedby');
+}
+
+function showMinutesFeedback(message) {
+  const feedback = byId('minutes-feedback');
+  const minutes = minutesInput.valueAsNumber;
+  feedback.textContent = message || (minutes >= 60 ? minutesLabel(minutes) : '');
+  feedback.toggleAttribute('data-error', Boolean(message));
   minutesInput.setAttribute('aria-invalid', String(Boolean(message)));
 }
 
@@ -337,16 +348,22 @@ document.addEventListener('click', (event) => {
 
 for (const id of ['add-task', 'menu-add']) byId(id).addEventListener('click', () => openEditor());
 byId('cancel-edit').addEventListener('click', () => editor.close());
-nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
-minutesInput.addEventListener('input', () => showMinutesError(minutesError(minutesInput.valueAsNumber)));
+nameInput.addEventListener('input', () => showNameError(false));
+minutesInput.addEventListener('input', () => {
+  const hasValue = minutesInput.value !== '' || minutesInput.validity.badInput;
+  showMinutesFeedback(hasValue ? minutesError(minutesInput.valueAsNumber) : '');
+});
 byId('edit-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const name = nameInput.value.trim();
   const minutes = minutesInput.valueAsNumber;
   const message = minutesError(minutes);
-  showMinutesError(message);
-  nameInput.setCustomValidity(name ? '' : 'Введи название подзадачи');
-  if (!nameInput.reportValidity()) return;
+  showMinutesFeedback(message);
+  showNameError(!name);
+  if (!name) {
+    nameInput.focus();
+    return;
+  }
   if (message) {
     minutesInput.focus();
     return;

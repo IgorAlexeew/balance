@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кладовка · Верхнее меню</title>
+  <style>
+    @font-face {
+      font-family: Nunito;
+      src: url("../демо-кладовка/nunito-variable.ttf") format("truetype");
+      font-weight: 200 1000;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background, #f4f5f5);
+      color: var(--foreground, #151410);
+      font: 800 16px/1.35 Nunito, system-ui, sans-serif;
+    }
+    h1, h2, p, fieldset { margin: 0; }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    .defs { position: absolute; }
+    .board { max-width: 483px; margin: 0 auto; padding: 18px 12px 24px; }
+    .switch { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
+    .switch legend { padding: 0; margin-bottom: 7px; font-size: 18px; font-weight: 950; }
+    .switch input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .switch label {
+      display: block;
+      padding: .42em .73em;
+      border: 1px solid var(--border, #807d75);
+      border-radius: .6em;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .switch input:checked + label { color: var(--primary-foreground, #fff); background: var(--primary, #135780); border-color: transparent; }
+    .switch input:focus-visible + label, button:focus-visible { outline: 2px solid var(--ring, #064977); outline-offset: 2px; }
+    .screen {
+      --ink: #151410;
+      --blue-ink: #064977;
+      --motion: 260ms cubic-bezier(.24,.62,.34,1);
+      position: relative;
+      isolation: isolate;
+      margin-top: 11px;
+      overflow: hidden;
+      border-radius: 27px;
+      padding: 12px clamp(13px, 4.6vw, 23px) 21px;
+      color: var(--ink);
+      background: #fff;
+      box-shadow: 0 3px 12px #251b1115;
+    }
+    .corners { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+    .header { display: grid; grid-template-columns: 1fr min(52%, 204px) 1fr; align-items: start; }
+    .portraits { display: block; width: 100%; aspect-ratio: 690 / 302; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .header-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+    }
+    #toggle { justify-self: end; }
+    #toggle:hover, #toggle[aria-expanded="true"] { color: var(--blue-ink); }
+    .dots { fill: currentColor; stroke: none; }
+    .menu-position {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows var(--motion), opacity var(--motion);
+    }
+    .screen[data-open] .menu-position { grid-template-rows: 1fr; opacity: 1; }
+    .menu-clip { min-height: 0; overflow: hidden; }
+    .paper-menu {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      gap: 3px;
+      width: min(100%, 278px);
+      margin: 6px 1px 10px auto;
+      padding: 8px;
+    }
+    .paper-art { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 2px 2px #25344122); }
+    .paper-art use { fill: #fff; stroke: #807d75; stroke-width: 1; }
+    .handle { display: none; }
+    .action {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      gap: .63em;
+      min-height: 44px;
+      padding: 6px 9px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--blue-ink);
+      text-align: left;
+      font-weight: 900;
+    }
+    .action .icon { flex: none; }
+    .action + .action { box-shadow: 0 -1px #dfddd8; }
+    .drawn-outline { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .drawn-outline > path { fill: none; }
+    .drawn-outline > .hatch-paint { fill: url(#hover-hatch); opacity: 0; transition: opacity var(--motion); }
+    @media (hover: hover) { .action:hover > .drawn-outline > .hatch-paint { opacity: 1; } }
+    .outline { --outline-stroke: none; }
+    .task-title {
+      margin-top: 7px;
+      font-size: clamp(31px, 10vw, 48px);
+      font-weight: 1000;
+      line-height: .9;
+      letter-spacing: -.062em;
+      text-align: center;
+      filter: url(#ink-edge);
+    }
+    .swash { display: block; width: 36%; height: 13px; margin: 11px auto 13px; }
+    h2 { margin: 8px 1px; font-size: 23px; font-weight: 1000; letter-spacing: -.04em; }
+    .rows { display: grid; gap: 7px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 14px 16px 15px 16px;
+      border: 1px solid #807d7560;
+      background: #fff;
+      font-weight: 900;
+    }
+    .row small { flex: none; font-size: 12px; }
+    .row.running { background: #135780; border-color: #135780; color: #fff; }
+    .result { min-height: 17px; margin: 7px 2px 0; color: var(--blue-ink); font-size: 12px; }
+    .screen[data-placement="sheet"] { min-height: 515px; }
+    .screen[data-placement="sheet"] .menu-position {
+      position: absolute;
+      z-index: 2;
+      inset: auto 0 0;
+      display: block;
+      transform: translateY(100%);
+      transition: transform var(--motion), opacity var(--motion);
+      pointer-events: none;
+    }
+    .screen[data-placement="sheet"][data-open] .menu-position { transform: translateY(0); pointer-events: auto; }
+    .screen[data-placement="sheet"] .paper-menu { width: 100%; margin: 0; padding: 6px 19px 15px; }
+    .screen[data-placement="sheet"] .handle {
+      display: block;
+      width: 34px;
+      height: 4px;
+      margin: 4px auto 8px;
+      border-radius: 50%;
+      background: #9ed8f1;
+    }
+    .screen[data-placement="sheet"] .paper-art use { stroke: #9ed8f1; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; } }
+  </style>
+  <script src="../демо-кладовка/drawn-outline.js" defer></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="ink-edge" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".028 .049" numOctaves="1" seed="4" result="pressure"/>
+        <feDisplacementMap in="SourceGraphic" in2="pressure" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+        <feGaussianBlur in="ink" stdDeviation=".44"/>
+      </filter>
+      <filter id="brushwash" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>
+        <feMorphology in="paint" operator="erode" radius="6" result="core"/>
+        <feComposite in="paint" in2="core" operator="out" result="rim"/>
+        <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13" result="bristles"/>
+        <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints"/>
+        <feComposite in="rim-glints" in2="paint" operator="in" result="glints"/>
+        <feMerge><feMergeNode in="paint"/><feMergeNode in="glints"/></feMerge>
+      </filter>
+      <g id="hover-hatch-lines">
+        <g fill="currentColor">
+          <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z"/>
+          <path opacity=".42" d="M15 10c-1.6 12 .9 24 .8 38q0 15-1.5 29c-.4-13 .2-23-.4-37C13 26 13 15 15 10Z"/>
+          <path opacity=".55" d="M28 2c-2.6 19-3.2 38-1.1 58q1.2 12 1.8 21c.8-13-.2-29-.5-45Q27.8 15 28 2Z"/>
+          <path opacity=".51" d="M45.5 20c-2.4 13-1.8 25-1.1 35q.5 11-.6 22C43 66 41.5 54 42 42q.4-15 3.5-22Z"/>
+          <path opacity=".45" d="M61 6c-1 9 1.4 20 2.4 34q1.5 17-.4 37c.1-16-.7-27-2.1-40Q58.9 14 61 6Z"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".5" stroke-width=".8" d="M9 3c1.3 19-1 34 .3 53m.1 6 1.1 16"/>
+          <path opacity=".4" stroke-width="1.35" d="M21.4 4c-1 19-.5 34 .2 50"/>
+          <path opacity=".55" stroke-width="1.05" d="M35 7c.9 13-1.2 29-.4 45q.4 14 .8 27"/>
+          <path opacity=".32" stroke-width=".7" d="M40 2q-1.5 15-1.2 28M49 33q-.6 15 0 39"/>
+          <path opacity=".48" stroke-width="1.15" d="M54 10c-.9 19 .6 39 .9 62"/>
+          <path opacity=".48" stroke-width=".82" d="M69 2c.7 13-.5 29 .4 44m.1 6q.6 12 0 26"/>
+        </g>
+      </g>
+      <g id="hover-hatch-strokes">
+        <use href="#hover-hatch-lines"/>
+        <use href="#hover-hatch-lines" transform="translate(0 164) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 187) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="-33"/>
+        <use href="#hover-hatch-lines" transform="translate(148 131) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="131"/>
+      </g>
+      <rect id="hover-hatch-ground" width="222" height="164"/>
+      <pattern id="hover-hatch" width="222" height="164" patternUnits="userSpaceOnUse" patternTransform="rotate(28) scale(1.06)">
+        <use href="#hover-hatch-ground" fill="#d9eff7"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <radialGradient id="hover-hatch-front">
+        <stop offset=".86" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <symbol id="corners" viewBox="0 0 580 800">
+        <path fill="#9ed8f1" d="M-18-20H179c-15 17-31 18-50 38-26 25-38 75-65 98-26 21-62 41-82 90Z"/>
+        <path fill="#f6c0ca" d="M593-32h-39c-18 31-9 50-35 79-21 23-62 34-66 69-3 20 14 31 18 57 6 31 25 53 66 56 30 2 42-13 61-32Z"/>
+        <path fill="#f6c0ca" d="M-15 732c34 31 77 24 107 45 17 11 25 24 40 36H-22Z"/>
+        <path fill="#9ed8f1" d="M598 702c-31 3-38 41-66 56-30 17-72 9-108 24l-45 30h222Z"/>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M21 12.4 3.2 12M10.4 4.9 3 12l7.2 7.4"/>
+      </symbol>
+      <symbol id="dots" viewBox="0 0 24 24">
+        <circle cx="4" cy="12" r="2.35"/><circle cx="12" cy="11.8" r="2.45"/><circle cx="20" cy="12.1" r="2.4"/>
+      </symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 .2A9 9 0 0 1 21 12Zm-9-5.4v5.5l3.6 2.1"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4.6 11.8 20M4.5 12.5l15.1-.4"/></symbol>
+      <path id="paper-menu" d="M20 2C114 1 199 4 338 2Q359 2 358 22L358 96Q357 117 337 117C225 116 123 120 19 117Q2 117 2 97L1.5 22Q1.7 2 20 2Z"/>
+    </defs>
+  </svg>
+  <main class="board">
+    <fieldset class="switch">
+      <legend>Где открыть меню</legend>
+      <div><input id="under" type="radio" name="placement" value="under" checked><label for="under">Под шапкой</label></div>
+      <div><input id="sheet" type="radio" name="placement" value="sheet"><label for="sheet">Нижний лист</label></div>
+    </fieldset>
+    <section class="screen" data-placement="under" data-open aria-labelledby="screen-title">
+      <svg class="corners" viewBox="0 0 580 800" preserveAspectRatio="none" aria-hidden="true"><use href="#corners" filter="url(#brushwash)"/></svg>
+      <header class="header">
+        <span class="header-icon" aria-hidden="true"><svg class="icon"><use href="#arrow"/></svg></span>
+        <img class="portraits" src="../демо-кладовка/characters.webp" alt="">
+        <button class="header-icon" id="toggle" type="button" aria-expanded="true" aria-controls="actions" aria-label="Действия с задачей">
+          <svg class="icon dots" aria-hidden="true"><use href="#dots"/></svg>
+        </button>
+      </header>
+      <nav class="menu-position" id="actions" aria-label="Действия с задачей">
+        <div class="menu-clip">
+          <div class="paper-menu">
+            <svg class="paper-art" viewBox="0 0 360 120" preserveAspectRatio="none" aria-hidden="true"><use href="#paper-menu"/></svg>
+            <span class="handle" aria-hidden="true"></span>
+            <button type="button" class="action outline" data-hover-effect="hatch">
+              <svg class="icon" aria-hidden="true"><use href="#clock"/></svg>Открыть таймер
+            </button>
+            <button type="button" class="action outline" data-hover-effect="hatch">
+              <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Добавить подзадачу
+            </button>
+          </div>
+        </div>
+      </nav>
+      <h1 class="task-title" id="screen-title">Разобрать<br>кладовку</h1>
+      <svg class="swash" viewBox="0 0 150 16" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#ee7380" d="M2 10c28-7 68-9 102-7q28 1 45 6c-17-2-30-1-48-1-28 0-55 2-96 7Q0 16 2 10Z"/>
+      </svg>
+      <h2>Подзадачи</h2>
+      <div class="rows">
+        <div class="row">Верхняя полка <small>45 мин</small></div>
+        <div class="row running">Вещи на отдачу <small>1 ч 20 мин</small></div>
+      </div>
+      <p class="result" role="status"></p>
+    </section>
+  </main>
+  <script>
+    const screen = document.querySelector('.screen');
+    const toggle = document.querySelector('#toggle');
+    const actions = document.querySelector('#actions');
+    const result = document.querySelector('.result');
+
+    function showMenu(open) {
+      screen.toggleAttribute('data-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      actions.inert = !open;
+    }
+
+    toggle.addEventListener('click', () => showMenu(!screen.hasAttribute('data-open')));
+    document.querySelectorAll('[name="placement"]').forEach(input => input.addEventListener('change', () => {
+      screen.dataset.placement = input.value;
+      result.textContent = '';
+      showMenu(true);
+    }));
+    actions.addEventListener('click', event => {
+      const action = event.target.closest('.action');
+      if (!action) return;
+      result.textContent = action.textContent.trim();
+      showMenu(false);
+      toggle.focus();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (screen.contains(event.target) && !actions.contains(event.target) && !toggle.contains(event.target)) showMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && screen.hasAttribute('data-open')) {
+        showMenu(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener('DOMContentLoaded', () => observeDrawnOutlines(document));
+  </script>
+</body>
+</html>

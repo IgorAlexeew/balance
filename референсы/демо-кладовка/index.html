@@ -40,19 +40,50 @@
           <path opacity=".48" stroke-width=".82" d="M69 2c.7 13-.5 29 .4 44m.1 6q.6 12 0 26"/>
         </g>
       </g>
-      <pattern id="hover-hatch" width="74" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-        <rect width="74" height="82" fill="#d9eff7"/>
-        <use href="#hover-hatch-lines" color="#68b4cd"/>
+      <g id="hover-hatch-strokes">
+        <use href="#hover-hatch-lines"/>
+        <use href="#hover-hatch-lines" transform="translate(0 164) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 187) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="-33"/>
+        <use href="#hover-hatch-lines" transform="translate(148 131) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="131"/>
+      </g>
+      <rect id="hover-hatch-ground" width="222" height="164"/>
+      <pattern id="hover-hatch" width="222" height="164" patternUnits="userSpaceOnUse" patternTransform="rotate(28) scale(1.06)">
+        <use href="#hover-hatch-ground" fill="#d9eff7"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
       </pattern>
       <pattern id="hover-hatch-light" href="#hover-hatch">
-        <use href="#hover-hatch-lines" color="#fff" opacity=".32"/>
+        <use href="#hover-hatch-strokes" color="#fff" opacity=".32"/>
+      </pattern>
+      <pattern id="hover-hatch-running" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#135780"/>
+        <use href="#hover-hatch-strokes" color="#fff" opacity=".32"/>
+      </pattern>
+      <pattern id="hover-hatch-next" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#c4e8f8"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-done" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#e7f8ef"/>
+        <use href="#hover-hatch-strokes" color="#6b9882"/>
       </pattern>
       <pattern id="hover-hatch-gray" href="#hover-hatch">
-        <rect width="74" height="82" fill="#efeeec"/>
-        <use href="#hover-hatch-lines" color="#807d75"/>
+        <use href="#hover-hatch-ground" fill="#efeeec"/>
+        <use href="#hover-hatch-strokes" color="#807d75"/>
+      </pattern>
+      <pattern id="editor-field-fill" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#fff"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd" opacity=".23"/>
+      </pattern>
+      <pattern id="editor-error-hatch" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#fbe5e8"/>
+        <use href="#hover-hatch-strokes" color="#a53c48" opacity=".65"/>
       </pattern>
       <pattern id="add-hatch" href="#hover-hatch">
-        <use href="#hover-hatch-lines" color="#68b4cd"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
       </pattern>
       <radialGradient id="add-hatch-fade">
         <stop offset=".18" stop-color="#fff"/>
@@ -73,19 +104,42 @@
           </g>
         </g>
       </pattern>
+      <g id="longitudinal-strokes" fill="currentColor">
+        <path d="M138 6C178 7 208 2 254-1C221 5 177 9 138 6Z"/>
+        <path opacity=".8" d="M191 11C237 8 277 8 324-1C305 6 244 13 191 11Z"/>
+        <path d="M72 58C113 54 169 51 225 54C175 56 120 55 72 61Z"/>
+        <path opacity=".78" d="M141 57C178 53 250 55 307 49C291 53 234 59 141 59Z"/>
+        <path d="M310 58C327 56 351 49 363 43L365 47C348 54 332 58 310 58Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".68" stroke-width="1.35" d="M82 5Q119 3 153 5M212 6Q253 4 286 1M307 9Q335 6 359-.5M55 55Q83 51 109 52M238 52Q278 51 301 47"/>
+          <path opacity=".82" stroke-width=".85" d="M155 11Q176 12 201 9M286 11Q321 9 341 5M29 55Q42 54 54 52M108 56Q144 53 167 53M311 53Q330 49 342 44"/>
+        </g>
+      </g>
       <pattern id="task-next-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
         <rect width="360" height="58" fill="#c4e8f8"/>
-        <g fill="#064977" opacity=".18">
-          <path d="M138 6C178 7 208 2 254-1C221 5 177 9 138 6Z"/>
-          <path opacity=".8" d="M191 11C237 8 277 8 324-1C305 6 244 13 191 11Z"/>
-          <path d="M72 58C113 54 169 51 225 54C175 56 120 55 72 61Z"/>
-          <path opacity=".78" d="M141 57C178 53 250 55 307 49C291 53 234 59 141 59Z"/>
-          <path d="M310 58C327 56 351 49 363 43L365 47C348 54 332 58 310 58Z"/>
-          <g fill="none" stroke="#064977" stroke-linecap="round">
-            <path opacity=".68" stroke-width="1.35" d="M82 5Q119 3 153 5M212 6Q253 4 286 1M307 9Q335 6 359-.5M55 55Q83 51 109 52M238 52Q278 51 301 47"/>
-            <path opacity=".82" stroke-width=".85" d="M155 11Q176 12 201 9M286 11Q321 9 341 5M29 55Q42 54 54 52M108 56Q144 53 167 53M311 53Q330 49 342 44"/>
-          </g>
+        <use href="#longitudinal-strokes" color="#064977" opacity=".18"/>
+      </pattern>
+      <g id="completed-strokes" fill="currentColor">
+        <path d="M0 8C12 3 25 1 38 3C25 4 13 7 0 10Z"/>
+        <path opacity=".78" d="M9 18C19 13 30 12 42 13C31 15 20 17 9 20Z"/>
+        <path d="M2 38C12 33 22 32 31 34C21 35 12 38 2 40Z"/>
+        <path opacity=".72" d="M21 52C30 48 40 47 49 49C39 50 30 53 21 54Z"/>
+        <path d="M320 6C331 2 343 2 360 5C344 4 333 5 320 8Z"/>
+        <path opacity=".8" d="M333 16C342 12 351 12 360 14C351 14 343 16 333 18Z"/>
+        <path d="M339 35C347 32 354 32 361 34C354 34 347 36 339 37Z"/>
+        <path opacity=".7" d="M315 51C326 47 337 47 347 49C335 50 326 52 315 53Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".72" stroke-width=".9" d="M3 13Q17 7 30 7M5 43Q17 37 27 37M326 11Q341 7 355 8M334 41Q346 37 359 38"/>
+          <path opacity=".55" stroke-width=".65" d="M15 24Q25 20 35 21M324 27Q336 23 348 24M30 56Q39 53 48 53M309 4Q319 1 328 2"/>
         </g>
+      </g>
+      <pattern id="task-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#e7f8ef"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
+      </pattern>
+      <pattern id="badge-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#cfeadc"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
       </pattern>
       <path id="tag-shape" d="M5 2.5C23 1 36 2.5 48 1.8C61 1.2 72 2.4 80 1.5Q84 2.8 83 6.8Q85 10 83 13.2Q84 17 82.2 21.9Q81.8 24.4 77 24.2C60 25.1 52 23.3 38 24.3C25 25.2 16 23.8 5 25Q1 24.3 1.9 20.6Q.2 17.3 1.5 14.3Q.2 10.7 1.6 7.4Q.4 3.6 5 2.5Z"/>
       <radialGradient id="hover-hatch-front">
@@ -233,15 +287,29 @@
   </main>
 
   <dialog id="task-editor" aria-labelledby="editor-title">
+    <svg class="editor-paper" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
+      <g filter="url(#brushwash)">
+        <path fill="#c4e8f8" d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"/>
+        <path fill="#f6c0ca" d="M520 299c-24 4-37 22-73 32-27 7-60 7-83 29l-4 13h161Z"/>
+      </g>
+    </svg>
     <form id="edit-form" novalidate>
-      <h2 class="ink" id="editor-title">Подзадача</h2>
+      <header class="editor-heading">
+        <h2 class="ink" id="editor-title">Подзадача</h2>
+        <svg class="accent" aria-hidden="true"><use href="#accent"/></svg>
+      </header>
       <label for="task-name">Название</label>
-      <div class="editor-input"><input id="task-name" type="text" required maxlength="70" autocomplete="off" placeholder="Например, разобрать обувь"></div>
+      <div class="editor-input" data-hover-effect="hatch">
+        <input id="task-name" type="text" required maxlength="70" autocomplete="off" placeholder="Например, разобрать обувь">
+      </div>
+      <p id="name-feedback" class="field-feedback" data-error aria-live="polite" hidden>Введи название подзадачи</p>
       <label for="task-minutes">Длительность, мин</label>
-      <div class="editor-input"><input id="task-minutes" type="number" inputmode="numeric" required min="1" max="119" step="1" aria-describedby="minutes-error"></div>
-      <p id="minutes-error" class="field-error" aria-live="polite"></p>
+      <div class="editor-input" data-hover-effect="hatch">
+        <input id="task-minutes" type="number" inputmode="numeric" required min="1" max="119" step="1" placeholder="Например, 45" aria-describedby="minutes-feedback">
+      </div>
+      <p id="minutes-feedback" class="field-feedback" aria-live="polite"></p>
       <div class="editor-actions">
-        <button type="button" id="cancel-edit" class="outline">Отмена</button>
+        <button type="button" id="cancel-edit" class="outline" data-hover-effect="hatch">Отмена</button>
         <button type="submit" id="apply-edit" class="filled">Готово</button>
       </div>
       <button type="button" class="delete-task" id="delete-task">Удалить подзадачу</button>

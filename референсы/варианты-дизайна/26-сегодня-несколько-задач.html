@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сегодня · Несколько задач</title>
+  <style>
+    @font-face {
+      font-family: Nunito;
+      src: url("../демо-кладовка/nunito-variable.ttf") format("truetype");
+      font-weight: 200 1000;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background, #f5f5f5);
+      color: var(--foreground, #151410);
+      font: 800 16px/1.3 Nunito, system-ui, sans-serif;
+    }
+    h1, p, fieldset, ul { margin: 0; }
+    .defs { position: absolute; pointer-events: none; }
+    .board { max-width: 514px; margin-inline: auto; padding: 16px 10px 20px; }
+    .variants { border: 0; padding: 0; }
+    .variants legend { padding: 0; margin-bottom: 6px; font-size: 16px; font-weight: 950; }
+    .variants div { display: flex; flex-wrap: wrap; gap: 6px; }
+    .variants input { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+    .variants label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 4px 10px;
+      border: 1px solid var(--border, #96938b);
+      border-radius: .65em;
+      color: var(--foreground, #151410);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .variants label:hover { color: var(--accent-foreground, #064977); background: var(--accent, #eaf6fb); }
+    .variants input:checked + label {
+      color: var(--primary-foreground, #fff);
+      background: var(--primary, #135780);
+      border-color: transparent;
+    }
+    .variants input:focus-visible + label, .project-toggle:focus-visible { outline: 2px solid #075886; outline-offset: 3px; }
+    .hint { margin: 7px 0 11px; color: var(--muted-foreground, #57554f); font-size: 13px; }
+
+    .paper {
+      --navy: #135780;
+      --blue-ink: #064977;
+      --sky: #c4e8f8;
+      --green-ink: #1f5740;
+      --mint: #e7f8ef;
+      --ease: cubic-bezier(.24,.58,.32,1);
+      position: relative;
+      isolation: isolate;
+      overflow: clip;
+      border-radius: 28px;
+      padding: 12px clamp(16px, 5vw, 26px) 43px;
+      background: #fff;
+      color: #151410;
+      box-shadow: 0 3px 14px #251b1117;
+    }
+    .corner { position: absolute; z-index: -1; width: 120px; height: 124px; pointer-events: none; }
+    .corner--top-left { inset: 0 auto auto 0; color: #9ed8f1; }
+    .corner--top-right { inset: 0 0 auto auto; color: #f6c0ca; transform: scaleX(-1); width: 104px; }
+    .corner--bottom-left { inset: auto auto 0 0; color: #f6c0ca; transform: scaleY(-1); height: 64px; width: 88px; }
+    .corner--bottom-right { inset: auto 0 0 auto; color: #9ed8f1; transform: scale(-1); height: 89px; }
+    .portrait { display: block; width: min(66%, 264px); height: auto; margin: 4px auto 0; }
+    .paper h1 {
+      text-align: center;
+      font-size: clamp(42px, 11vw, 68px);
+      font-weight: 1000;
+      letter-spacing: -.062em;
+      line-height: .98;
+    }
+    .projects { display: grid; gap: 11px; margin: 21px 0 0; padding: 0; list-style: none; }
+    .project { --fill: #fff; --line: #a7b4b9; --label: #39474d; --fiber: #1c708d; --fiber-opacity: 0; }
+    .project[data-state="current"] {
+      --fill: var(--navy);
+      --line: transparent;
+      --label: #fff;
+      --fiber: #9ed8f1;
+      --fiber-opacity: .28;
+    }
+    .project[data-state="next"] {
+      --fill: #edf8fc;
+      --line: #76a9c2;
+      --label: var(--blue-ink);
+      --fiber: var(--navy);
+      --fiber-opacity: .17;
+    }
+    .project[data-state="done"] {
+      --fill: #f2faf5;
+      --line: #abc5b7;
+      --label: var(--green-ink);
+      --fiber: var(--green-ink);
+    }
+    .paper[data-variant="brush"] .project { --line: transparent; }
+    .paper[data-variant="brush"] .project:not([data-state="current"]) { --fiber-opacity: .23; }
+    .paper[data-variant="brush"] .project[data-state="next"] { --fill: var(--sky); }
+    .paper[data-variant="brush"] .project[data-state="later"] { --fill: #eaf1f4; }
+    .paper[data-variant="brush"] .project[data-state="done"] { --fill: #cfeadc; }
+    .project-toggle {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 65px;
+      padding: 10px 17px;
+      border: 0;
+      border-radius: 19px 21px 19px 22px;
+      background: transparent;
+      color: var(--label);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-state="current"] .project-toggle { min-height: 92px; padding: 14px 19px; }
+    .project-name { display: block; font-size: clamp(18px, 5vw, 24px); font-weight: 950; line-height: 1.1; }
+    [data-state="current"] .project-name { font-size: clamp(20px, 5.5vw, 28px); }
+    .project-meta { display: block; margin-top: 3px; font-size: 13px; font-weight: 850; }
+    .tile-art { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .tile-paper { fill: var(--fill); stroke: var(--line); stroke-width: 1.4; }
+    [data-variant="brush"] .tile-paper, [data-state="current"] .tile-paper { filter: url(#dry-edge); }
+    .tile-brush { color: var(--fiber); opacity: var(--fiber-opacity); }
+    .tile-paper, .tile-brush { transition: fill 240ms var(--ease), stroke 240ms var(--ease), opacity 240ms var(--ease); }
+    .tile-hover { fill: url(#hover-marks); opacity: 0; transition: opacity 230ms var(--ease); }
+    .project-toggle:hover .tile-hover, .project-toggle:focus-visible .tile-hover { opacity: .14; }
+    .icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
+    .toggle { transition: transform 250ms var(--ease); }
+    .project-toggle[aria-expanded="true"] .toggle { transform: rotate(180deg); }
+
+    .steps-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 280ms var(--ease), opacity 220ms var(--ease);
+    }
+    .steps-panel:not([inert]) { grid-template-rows: 1fr; opacity: 1; }
+    .steps-clip { min-height: 0; overflow: clip; }
+    .steps { display: grid; gap: 5px; padding: 7px 4px 1px 11px; list-style: none; }
+    .step {
+      display: grid;
+      grid-template-columns: 17px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      min-height: 37px;
+      padding: 5px 9px;
+      border: 1px solid #d5d8d8;
+      border-radius: 9px 11px 9px 12px / 10px 9px 12px 11px;
+      background: #fff;
+      color: #474843;
+      font-size: 14px;
+      font-weight: 850;
+    }
+    .step .icon { width: 16px; height: 16px; stroke-width: 2.4; }
+    .step time { font-size: 12px; white-space: nowrap; }
+    .step[data-state="current"] {
+      border-color: transparent;
+      background: linear-gradient(125deg, #ffffff20, transparent 40%) var(--navy);
+      color: #fff;
+    }
+    .step[data-state="next"] { border-color: transparent; background: var(--sky); color: var(--blue-ink); }
+    .step[data-state="done"] { border-color: transparent; background: var(--mint); color: var(--green-ink); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0s !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="dry-edge" x="-5%" y="-12%" width="110%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency=".025 .19" numOctaves="3" seed="12"/>
+        <feDisplacementMap in="SourceGraphic" scale="3.3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <path id="corner" d="M-5-6H124C107 8 92 8 78 27 62 50 50 72 32 83 19 92 7 97-6 116Z" filter="url(#dry-edge)"/>
+      <path id="tile" d="M30 5C99 2 117 7 182 6S278 3 333 4C363 2 390 5 402 17 415 30 413 53 406 64 399 77 376 79 350 78 303 77 245 80 199 78S105 77 66 79C42 80 17 79 10 68 2 57 3 40 6 30 9 16 17 8 30 5Z"/>
+      <clipPath id="tile-cut"><use href="#tile"/></clipPath>
+      <g id="brush-fibers" clip-path="url(#tile-cut)" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path stroke-width="2.6" d="M-5 55Q20 26 59 2M-4 43Q20 18 48 2M5 63Q30 30 77 2M293 85Q362 36 412 24M326 86Q371 55 420 34M353 85Q396 60 422 49"/>
+        <path stroke-width="1.05" d="M-3 65Q19 33 69 0M9 59Q34 34 58 20M8 72Q32 44 70 21M23 74Q38 55 54 45M8 36Q19 23 40 10M301 84Q357 47 409 33M313 82Q363 50 402 39M338 83Q389 51 409 48M368 82Q398 65 415 61M379 83Q401 69 418 66M387 78l22-11"/>
+      </g>
+      <pattern id="hover-marks" width="37" height="27" patternUnits="userSpaceOnUse">
+        <path fill="#9ed8f1" d="M1 27Q5 15 15 4Q10 16 3 27ZM13 23Q17 11 24 5Q21 14 13 23ZM25 27Q29 19 35 13Q33 21 27 27Z"/>
+      </pattern>
+      <clipPath id="brush-under-pair">
+        <path d="M79 285C111 261 146 247 201 246C285 245 348 260 403 250C468 238 542 214 594 241C625 254 654 279 671 302H70Z"/>
+      </clipPath>
+      <linearGradient id="blush">
+        <stop offset=".48" stop-color="#f6c0ca" stop-opacity="0"/>
+        <stop offset=".79" stop-color="#f6c0ca" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#f6c0ca"/>
+      </linearGradient>
+      <image id="pair-image" href="../демо-кладовка/characters.webp" width="690" height="302"/>
+      <mask id="portrait-alpha" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="690" height="302">
+        <use href="#pair-image"/>
+      </mask>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m5 9 6.9 6.2 7.1-6"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m3 12 6 6 12-13"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 .2A9 9 0 0 1 21 12Zm-9-5.4v5.5l3.6 2.1"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m4 12 14.7.2m-5.8-6.1 6 6-6 6"/></symbol>
+      <symbol id="dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+
+  <main class="board">
+    <fieldset class="variants">
+      <legend>Экран «Сегодня»</legend>
+      <div>
+        <input type="radio" name="variant" id="focus" value="focus" checked>
+        <label for="focus">Акцент на текущей</label>
+        <input type="radio" name="variant" id="brush" value="brush">
+        <label for="brush">Все карточки мазками</label>
+      </div>
+    </fieldset>
+    <p class="hint">Нажмите на карточку, чтобы посмотреть подзадачи.</p>
+
+    <section class="paper" data-variant="focus" aria-labelledby="today">
+      <svg class="corner corner--top-left" viewBox="0 0 120 120" aria-hidden="true"><use href="#corner" fill="currentColor"/></svg>
+      <svg class="corner corner--top-right" viewBox="0 0 120 120" aria-hidden="true"><use href="#corner" fill="currentColor"/></svg>
+      <svg class="corner corner--bottom-left" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true"><use href="#corner" fill="currentColor"/></svg>
+      <svg class="corner corner--bottom-right" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true"><use href="#corner" fill="currentColor"/></svg>
+      <svg class="portrait" viewBox="0 0 690 302" width="690" height="302" aria-hidden="true">
+        <use href="#pair-image"/>
+        <path d="M0 0H690V302H0Z" fill="url(#blush)" clip-path="url(#brush-under-pair)" mask="url(#portrait-alpha)" style="mix-blend-mode:color"/>
+      </svg>
+      <h1 id="today">Сегодня</h1>
+      <ul class="projects" id="projects"></ul>
+    </section>
+  </main>
+  <script>
+    const projects = [
+      { name: "Разобрать кладовку", state: "current", meta: "4 подзадачи · 1 готова", steps: [
+        ["Верхняя полка", 45, "done"], ["Вещи на отдачу", 80, "current"],
+        ["Нижние коробки", 30, "next"], ["Разобрать обувь", 20, "later"]
+      ] },
+      { name: "Подготовить документы", state: "next", meta: "3 подзадачи", steps: [
+        ["Собрать справки", 30, "next"], ["Проверить данные", 25, "later"],
+        ["Отсканировать документы", 35, "later"]
+      ] },
+      { name: "Навести порядок на балконе", state: "later", meta: "3 подзадачи", steps: [
+        ["Разобрать ящики", 50, "later"], ["Протереть полки", 15, "later"], ["Убрать инструменты", 20, "later"]
+      ] },
+      { name: "Разобрать аптечку", state: "done", meta: "2 из 2 готовы", steps: [
+        ["Проверить сроки годности", 20, "done"], ["Разложить лекарства", 15, "done"]
+      ] }
+    ];
+    const states = {
+      current: ["clock", "В работе"], next: ["arrow", "Дальше"],
+      done: ["check", "Готово"], later: ["dot", "В очереди"]
+    };
+    const icon = (name, extraClass = "") => `<svg class="icon ${extraClass}" aria-hidden="true"><use href="#${name}"/></svg>`;
+    const timeLabel = (minutes) => {
+      const hours = Math.floor(minutes / 60);
+      const remainder = minutes % 60;
+      return [hours && `${hours} ч`, remainder && `${remainder} мин`].filter(Boolean).join(" ");
+    };
+    const paint = `
+      <svg class="tile-art" viewBox="0 0 416 84" preserveAspectRatio="none" aria-hidden="true">
+        <use class="tile-paper" href="#tile"/>
+        <use class="tile-brush" href="#brush-fibers"/>
+        <use class="tile-hover" href="#tile"/>
+      </svg>`;
+
+    const list = document.getElementById("projects");
+    list.innerHTML = projects.map(({ name, state, meta, steps }, index) => `
+      <li class="project" data-state="${state}">
+        <button type="button" class="project-toggle" aria-expanded="false" aria-controls="steps-${index}">
+          ${paint}
+          <span><span class="project-name">${name}</span><span class="project-meta">${meta}</span></span>
+          ${icon("chevron", "toggle")}
+        </button>
+        <div class="steps-panel" id="steps-${index}" inert>
+          <div class="steps-clip">
+            <ul class="steps" aria-label="Подзадачи">
+              ${steps.map(([name, minutes, state]) => `
+                <li class="step" data-state="${state}">
+                  ${icon(states[state][0])}
+                  <span>${name}<span class="sr-only">, ${states[state][1]}</span></span>
+                  <time datetime="PT${minutes}M">${timeLabel(minutes)}</time>
+                </li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      </li>`).join("");
+
+    list.addEventListener("click", (event) => {
+      const button = event.target.closest(".project-toggle");
+      if (!button) return;
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      panel.inert = !panel.inert;
+      button.setAttribute("aria-expanded", String(!panel.inert));
+    });
+    const variants = document.querySelector(".variants");
+    variants.addEventListener("change", (event) => {
+      document.querySelector(".paper").dataset.variant = event.target.value;
+    });
+  </script>
+</body>
+</html>

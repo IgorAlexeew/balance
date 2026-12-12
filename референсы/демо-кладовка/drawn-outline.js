@@ -1,4 +1,4 @@
-const drawnOutlineSelector = '.task-row, .outline, .filled, .timer-status, .task-row[data-invalid] .minutes';
+const drawnOutlineSelector = '.task-row, .outline, .filled, .timer-status, .task-row[data-invalid] .minutes, .editor-input';
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const drawnOutlines = new WeakMap();
 let nextHatchMask = 0;
@@ -64,6 +64,7 @@ function buildOutlinePath(width, height, radius, profile) {
 
 function createHatchWave(element, svg, base) {
   const trigger = element.querySelector(':scope > .task-open') ?? element;
+  const isEditorInput = element.matches('.editor-input');
   const mask = document.createElementNS(svgNamespace, 'mask');
   mask.id = `hatch-mask-${++nextHatchMask}`;
   mask.style.maskType = 'alpha';
@@ -97,13 +98,12 @@ function createHatchWave(element, svg, base) {
     front.setAttribute('r', progress * (reach + 3) / .86);
   }
 
-  function revealFromPointer(event) {
-    if (event.pointerType !== 'mouse' || width === 0 || trigger.matches(':disabled')) return;
-    const bounds = element.getBoundingClientRect();
+  function reveal(x, y) {
+    if (width === 0 || trigger.matches(':disabled')) return;
     // A quick return continues the visible wave while it is still fading.
     if (Number(getComputedStyle(paint).opacity) < .06) {
-      originX = (event.clientX - bounds.left) / bounds.width;
-      originY = (event.clientY - bounds.top) / bounds.height;
+      originX = x;
+      originY = y;
       progress = 0;
       drawFront();
     }
@@ -122,13 +122,19 @@ function createHatchWave(element, svg, base) {
     else if (from < 1) frame = requestAnimationFrame(step);
   }
 
-  trigger.addEventListener('pointerenter', revealFromPointer);
+  trigger.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse' || width === 0) return;
+    const bounds = element.getBoundingClientRect();
+    reveal((event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height);
+  });
+  if (isEditorInput) trigger.addEventListener('focusin', () => reveal(.5, .5));
   return (newWidth, newHeight, outline) => {
     width = newWidth;
     height = newHeight;
     paint.setAttribute('d', outline);
     border.setAttribute('d', outline);
     drawFront();
+    if (isEditorInput && progress === 0 && element.matches(':focus-within')) reveal(.5, .5);
   };
 }
 
