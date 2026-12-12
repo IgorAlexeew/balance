@@ -41,7 +41,7 @@ export function DatePicker({
   const selected = toDate(value)
 
   return (
-    <div className={cn('flex min-w-0 items-center gap-1', className)}>
+    <div className={cn('date-box flex min-w-0 items-center gap-1', className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -112,7 +112,7 @@ export function DateTimePicker({
       <Input
         type="time"
         aria-label="Время"
-        className="w-36 shrink-0"
+        className="w-full"
         value={time}
         disabled={!date}
         onChange={(e) => onChange(date && e.target.value ? `${date}T${e.target.value}` : value)}

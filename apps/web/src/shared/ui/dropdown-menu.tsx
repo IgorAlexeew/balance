@@ -1,3 +1,4 @@
+import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from '@/shared/ui/pen-icons'
@@ -30,7 +31,10 @@ function DropdownMenuContent({
           className,
         )}
         {...props}
-      />
+      >
+        <PaperSurface seed="dropdown-menu" hover={false} />
+        {props.children}
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   )
 }

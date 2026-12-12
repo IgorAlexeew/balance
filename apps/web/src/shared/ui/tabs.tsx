@@ -1,3 +1,4 @@
+import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
@@ -61,7 +62,10 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         className,
       )}
       {...props}
-    />
+    >
+      <PaperSurface seed="tabs" hover={true} />
+      {props.children}
+    </TabsPrimitive.Trigger>
   )
 }
 

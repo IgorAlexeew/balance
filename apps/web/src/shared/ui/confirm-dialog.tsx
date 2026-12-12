@@ -10,7 +10,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from './alert-dialog'
-import { buttonVariants } from './button'
 
 /** Подтверждение опасного действия */
 export function ConfirmDialog({
@@ -42,10 +41,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Отмена</AlertDialogCancel>
-          <AlertDialogAction
-            className={destructive ? buttonVariants({ variant: 'destructive' }) : undefined}
-            onClick={onConfirm}
-          >
+          <AlertDialogAction variant={destructive ? 'destructive' : 'default'} onClick={onConfirm}>
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

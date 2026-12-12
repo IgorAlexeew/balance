@@ -38,9 +38,11 @@ export function StepEditor({
         if (!open) close()
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogTitle>{step ? 'Изменить подзадачу' : 'Новая подзадача'}</DialogTitle>
-        <DialogDescription>Одно действие, которое можно выполнить за один подход.</DialogDescription>
+      <DialogContent className="step-editor sm:max-w-lg">
+        <DialogTitle>{step ? 'Редактировать подзадачу' : 'Новая подзадача'}</DialogTitle>
+        <DialogDescription className="sr-only">
+          Одно действие, которое можно выполнить за один подход.
+        </DialogDescription>
         <form className="grid gap-4" onSubmit={save} noValidate>
           <label className="grid gap-1 font-bold">
             Название
@@ -63,6 +65,7 @@ export function StepEditor({
               defaultValue={step?.minutes ?? 15}
             />
           </label>
+          <small>От 1 до 119 минут</small>
           {error && (
             <p role="alert" className="text-destructive">
               {error}
@@ -73,7 +76,7 @@ export function StepEditor({
               Отмена
             </Button>
             <Button type="submit" disabled={pending}>
-              {step ? 'Сохранить' : 'Добавить'}
+              Готово
             </Button>
           </DialogFooter>
           {step && (

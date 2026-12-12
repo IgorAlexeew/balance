@@ -1,150 +1,85 @@
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import { Tags, TrendingDown } from 'lucide-react'
+import { useState } from 'react'
 import type { BudgetSummaryDTO } from '@balance/contracts'
-import { fmtDayMonth, formatMoney, formatMoneyShort } from '@/shared/lib/format'
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
-
-const PIE_COLORS = ['#13577e', '#ee839b', '#5baf8a', '#8dcfea', '#317d9d', '#f7b8c5', '#a0e3c9', '#567389']
-const TOP_CATEGORIES = 7
-
-interface PieDatum {
-  name: string
-  total: number
-  color: string
-}
-
-function buildPieData(summary: BudgetSummaryDTO): PieDatum[] {
-  const expenses = summary.byCategory.filter((c) => c.type === 'expense')
-  const fallback = PIE_COLORS[PIE_COLORS.length - 1]!
-  const data = expenses
-    .slice(0, TOP_CATEGORIES)
-    .map((c, i) => ({ name: c.category, total: c.total, color: PIE_COLORS[i] ?? fallback }))
-  const rest = expenses.slice(TOP_CATEGORIES)
-  if (rest.length)
-    data.push({ name: 'Прочее', total: rest.reduce((s, c) => s + c.total, 0), color: fallback })
-  return data
-}
-
-function TooltipBox({ title, value }: { title: string; value: string }) {
-  return (
-    <div className="rounded-lg border bg-background px-3 py-2 text-xs shadow-sm">
-      <div className="font-medium">{title}</div>
-      <div className="text-muted-foreground">{value}</div>
-    </div>
-  )
-}
-
-/** Структура расходов по категориям и динамика по дням */
+import { fmtDayMonth, formatMoney } from '@/shared/lib/format'
+import { Sparks } from '@/shared/ui/notebook'
+import { CategoryIcon } from '@/entities/transaction'
+const colors = ['#145982', '#ea849b', '#58b596', '#6abadd', '#4784a2', '#f1abb7', '#85c5b3']
 export function BudgetCharts({ summary }: { summary: BudgetSummaryDTO }) {
-  const pieData = buildPieData(summary)
-  const dayTicks = summary.byDay.filter((d) => d.day % 3 === 1).map((d) => d.day)
-
+  const expenses = summary.byCategory.filter((c) => c.type === 'expense').sort((a, b) => b.total - a.total)
+  const max = Math.max(1, ...summary.byDay.map((d) => d.expense))
+  const [day, pick] = useState<number>()
+  const current = summary.byDay.find((d) => d.day === day) ?? summary.byDay.find((d) => d.expense === max)
+  const date = (day: number) => fmtDayMonth(summary.month + '-' + String(day).padStart(2, '0'))
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
-      <Card className="rounded-xl border shadow-sm lg:col-span-2">
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Tags className="size-4.5 text-primary" />
-            Расходы по категориям
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pb-4">
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="total"
-                nameKey="name"
-                innerRadius={55}
-                outerRadius={80}
-                paddingAngle={2}
-                stroke="none"
-              >
-                {pieData.map((d) => (
-                  <Cell key={d.name} fill={d.color} />
-                ))}
-              </Pie>
-              <Tooltip
-                content={({ active, payload }) => {
-                  const datum = payload?.[0]?.payload as PieDatum | undefined
-                  return active && datum ? (
-                    <TooltipBox title={datum.name} value={formatMoney(datum.total)} />
-                  ) : null
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="mt-2 space-y-1.5">
-            {pieData.map((d) => (
-              <div key={d.name} className="flex items-center gap-2 text-xs">
-                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: d.color }} />
-                <span className="truncate">{d.name}</span>
-                <span className="ml-auto shrink-0 font-medium">{formatMoney(d.total)}</span>
+    <div className="spending">
+      <section>
+        <h2>
+          Куда ушли деньги <Sparks />
+        </h2>
+        <ul>
+          {expenses.map((c, i) => (
+            <li key={c.category}>
+              <CategoryIcon category={c.category} />
+              <div>
+                <div>
+                  <b>{c.category}</b>
+                  <strong>{formatMoney(c.total)}</strong>
+                </div>
+                <div
+                  className="amount-line"
+                  aria-label={Math.round((100 * c.total) / summary.totalExpense) + '%'}
+                >
+                  <svg
+                    aria-hidden="true"
+                    width={(100 * c.total) / summary.totalExpense + '%'}
+                    height="10"
+                    viewBox="0 0 300 10"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      fill={colors[i % colors.length]}
+                      d="M1 3Q40 1 77 2T188 1Q241 -1 300 2L299 8Q258 6 169 8T1 8Z"
+                    />
+                  </svg>
+                </div>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl border shadow-sm lg:col-span-3">
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingDown className="size-4.5 text-primary" />
-            Динамика расходов
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pb-4">
-          <ResponsiveContainer width="100%" height={240}>
-            <AreaChart data={summary.byDay} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.3} />
-              <XAxis
-                dataKey="day"
-                ticks={dayTicks}
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                tick={{ fontSize: 12, fill: 'currentColor' }}
-              />
-              <YAxis
-                width={68}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 12, fill: 'currentColor' }}
-                tickFormatter={(v: number) => formatMoneyShort(v)}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  const datum = payload?.[0]?.payload as BudgetSummaryDTO['byDay'][number] | undefined
-                  if (!active || !datum) return null
-                  const date = `${summary.month}-${String(datum.day).padStart(2, '0')}`
-                  return (
-                    <TooltipBox title={fmtDayMonth(date)} value={`Расходы: ${formatMoney(datum.expense)}`} />
-                  )
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="expense"
-                name="Расходы"
-                stroke="#d45277"
-                strokeWidth={2}
-                fill="#d4527733"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="daily-spend">
+        <h2>Расходы по дням</h2>
+        <p aria-live="polite">
+          {current && (
+            <>
+              <b>{date(current.day)}</b> <strong>{formatMoney(current.expense)}</strong>
+            </>
+          )}
+        </p>
+        <div className="paint-bars" role="group" aria-label="Сумма расходов за каждый день">
+          {summary.byDay.map((d) => (
+            <button
+              type="button"
+              key={d.day}
+              aria-pressed={d.day === current?.day}
+              aria-label={date(d.day) + ', ' + formatMoney(d.expense)}
+              onClick={() => pick(d.day)}
+              onPointerEnter={() => pick(d.day)}
+              onFocus={() => pick(d.day)}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 12 100"
+                preserveAspectRatio="none"
+                style={{ height: (d.expense / max) * 100 + '%' }}
+              >
+                <path fill="currentColor" d="M1 100Q0 77 1 44L.7 2Q3-1 11 1Q12 56 10.8 100Z" />
+              </svg>
+              {d.day % 5 === 1 && <span>{d.day}</span>}
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

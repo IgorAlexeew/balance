@@ -1,3 +1,4 @@
+import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from '@/shared/ui/pen-icons'
@@ -33,6 +34,7 @@ function SelectTrigger({
       )}
       {...props}
     >
+      <PaperSurface seed={props.id ?? 'select'} />
       {children}
       <SelectPrimitive.Icon asChild>
         <ChevronDownIcon className="size-4 opacity-50" />
@@ -62,6 +64,7 @@ function SelectContent({
         align={align}
         {...props}
       >
+        <PaperSurface seed="options" hover={false} />
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(

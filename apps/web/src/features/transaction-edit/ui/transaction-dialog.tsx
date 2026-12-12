@@ -7,12 +7,13 @@ import { z } from 'zod'
 import { TRANSACTION_TYPES, type TransactionDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import {
+  CategoryIcon,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   invalidateBudget,
   transactionApi,
 } from '@/entities/transaction'
-import { cn } from '@/shared/lib/cn'
+import { PaperSurface } from '@/shared/ui/paper-surface'
 import { kopecksToInput, parseRublesToKopecks, todayLocalDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -44,13 +45,11 @@ const TYPE_OPTIONS = [
     value: 'expense',
     label: 'Расход',
     icon: TrendingDown,
-    active: 'border-rose-400 bg-rose-50 text-rose-700 ',
   },
   {
     value: 'income',
     label: 'Доход',
     icon: TrendingUp,
-    active: 'border-emerald-400 bg-emerald-50 text-emerald-700 ',
   },
 ] as const
 
@@ -103,7 +102,7 @@ export function TransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="tx-editor sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{transaction ? 'Редактировать запись' : 'Новая запись'}</DialogTitle>
           <DialogDescription>
@@ -129,13 +128,10 @@ export function TransactionDialog({
                         if (!list.some((c) => c.name === form.getValues('category')))
                           form.setValue('category', '')
                       }}
-                      className={cn(
-                        'flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors',
-                        field.value === o.value
-                          ? o.active
-                          : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
-                      )}
+                      className="choice-ink"
+                      data-type={o.value}
                     >
+                      <PaperSurface seed={o.value} />
                       <o.icon className="size-4" />
                       {o.label}
                     </button>
@@ -170,7 +166,7 @@ export function TransactionDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel>Категория</FieldLabel>
-                  <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                  <div className="category-options">
                     {categories.map((c) => {
                       const selected = field.value === c.name
                       return (
@@ -180,15 +176,11 @@ export function TransactionDialog({
                           onClick={() => field.onChange(c.name)}
                           aria-pressed={selected}
                           title={c.name}
-                          className={cn(
-                            'flex items-center gap-1.5 rounded-lg border px-2 py-2 text-left text-xs font-medium transition-colors',
-                            selected
-                              ? cn('border-transparent', c.chipClass)
-                              : 'bg-background hover:bg-accent',
-                          )}
+                          className="choice-ink"
                         >
-                          <span className="shrink-0 leading-none">{c.icon}</span>
-                          <span className="truncate">{c.name}</span>
+                          <PaperSurface seed={c.name} />
+                          <CategoryIcon category={c.name} />
+                          <span>{c.name}</span>
                         </button>
                       )
                     })}

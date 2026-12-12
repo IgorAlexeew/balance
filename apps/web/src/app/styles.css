@@ -2,6 +2,7 @@
 @import './notebook.css';
 @import './steps.css';
 @import './controls.css';
+@import './pages.css';
 @import 'tw-animate-css';
 
 @theme inline {

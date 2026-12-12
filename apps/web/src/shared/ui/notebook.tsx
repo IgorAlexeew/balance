@@ -26,3 +26,23 @@ export function Brand() {
     </span>
   )
 }
+
+export function PageHeading({
+  title,
+  scope,
+  children,
+}: {
+  title: string
+  scope?: string
+  children?: React.ReactNode
+}) {
+  return (
+    <header className="page-heading">
+      <div>
+        <h1>{title}</h1>
+        {scope && <p>{scope}</p>}
+      </div>
+      {children && <div className="page-actions">{children}</div>}
+    </header>
+  )
+}

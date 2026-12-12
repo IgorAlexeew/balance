@@ -1,7 +1,5 @@
-import { ChevronLeft, ChevronRight } from '@/shared/ui/pen-icons'
-import { Button } from './button'
-
-/** Переключатель месяца: ‹ Октябрь 2026 › [Сегодня] */
+import { ChevronLeft, ChevronRight } from './pen-icons'
+import { BrushLabel, PaperSurface } from './paper-surface'
 export function MonthSwitcher({
   label,
   onPrev,
@@ -14,19 +12,19 @@ export function MonthSwitcher({
   onToday: () => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Button variant="outline" size="icon" className="size-8" aria-label="Предыдущий месяц" onClick={onPrev}>
-        <ChevronLeft className="size-4" />
-      </Button>
-      <div className="min-w-28 sm:min-w-40 text-center text-sm sm:text-base font-extrabold capitalize select-none">
-        {label}
-      </div>
-      <Button variant="outline" size="icon" className="size-8" aria-label="Следующий месяц" onClick={onNext}>
-        <ChevronRight className="size-4" />
-      </Button>
-      <Button variant="ghost" size="sm" onClick={onToday}>
-        Сегодня
-      </Button>
+    <div className="flip-month">
+      <button type="button" aria-label="Предыдущий месяц" onClick={onPrev}>
+        <PaperSurface seed="prev" />
+        <ChevronLeft />
+      </button>
+      <strong aria-live="polite">{label}</strong>
+      <button type="button" aria-label="Следующий месяц" onClick={onNext}>
+        <PaperSurface seed="next" />
+        <ChevronRight />
+      </button>
+      <button type="button" onClick={onToday}>
+        <BrushLabel>Сегодня</BrushLabel>
+      </button>
     </div>
   )
 }

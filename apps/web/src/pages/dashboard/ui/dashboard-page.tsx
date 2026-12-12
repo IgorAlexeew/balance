@@ -1,5 +1,4 @@
-import { Pocket } from './pocket'
-import { PaintedWash } from '@/shared/ui/paper-ink'
+import { WalletSummary } from '@/shared/ui/wallet'
 import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useState } from 'react'
 import { addDays, endOfDay, isSameDay, format, startOfDay, startOfWeek } from 'date-fns'
@@ -110,38 +109,11 @@ function MonthBudget({ groupId }: { groupId: string | null }) {
       {summary.isError ? (
         <button onClick={() => void summary.refetch()}>Повторить загрузку</button>
       ) : data ? (
-        <div className="ledger">
-          <Link to={routes.budget} className="wallet-balance">
-            <PaintedWash />
-            <div>
-              <span>Баланс за {format(new Date(), 'LLLL', { locale: ru })}</span>
-              <strong
-                data-digits={
-                  formatMoney(data.balance).length > 12
-                    ? 'long'
-                    : formatMoney(data.balance).length > 9
-                      ? 'medium'
-                      : 'short'
-                }
-              >
-                {formatMoney(data.balance)}
-              </strong>
-            </div>
-            <Pocket />
-          </Link>
-          <div className="book-totals">
-            <div>
-              <PaperSurface seed="income" hover={false} />
-              <span>Доходы</span>
-              <strong>{formatMoney(data.totalIncome)}</strong>
-            </div>
-            <div>
-              <PaperSurface seed="expenses" hover={false} />
-              <span>Расходы</span>
-              <strong>{formatMoney(data.totalExpense)}</strong>
-            </div>
-          </div>
-        </div>
+        <WalletSummary
+          data={data}
+          label={'Баланс за ' + format(new Date(), 'LLLL', { locale: ru })}
+          to={routes.budget}
+        />
       ) : (
         <Skeleton className="h-24" />
       )}

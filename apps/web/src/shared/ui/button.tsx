@@ -1,3 +1,4 @@
+import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
@@ -37,6 +38,7 @@ function Button({
   className,
   variant = 'default',
   size = 'default',
+  children,
   asChild = false,
   ...props
 }: React.ComponentProps<'button'> &
@@ -44,15 +46,21 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : 'button'
+  const id = React.useId()
+  const day = 'data-day' in props
 
   return (
     <Comp
       data-slot="button"
+      data-pen-button={day ? undefined : ''}
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {!day && <PaperSurface seed={id} />}
+      {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : children}
+    </Comp>
   )
 }
 

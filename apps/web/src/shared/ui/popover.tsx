@@ -1,3 +1,4 @@
+import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
 import { Popover as PopoverPrimitive } from 'radix-ui'
@@ -27,7 +28,10 @@ function PopoverContent({
           className,
         )}
         {...props}
-      />
+      >
+        <PaperSurface seed="popover" hover={false} />
+        {props.children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

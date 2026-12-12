@@ -1,20 +1,15 @@
-import * as React from 'react'
-import { cn } from '@/shared/lib/cn'
+import { useId, type ComponentProps } from 'react'
+import { PaperSurface } from './paper-surface'
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+export function Input({ ...props }: ComponentProps<'input'>) {
+  const id = useId()
   return (
-    <input
-      type={type}
-      data-slot="input"
-      className={cn(
-        'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm ',
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20 ',
-        className,
-      )}
-      {...props}
-    />
+    <span className="pen-field" data-kind={props.type ?? 'text'}>
+      <PaperSurface seed={props.id || id} hover={false} />
+      <input data-slot="input" {...props} />
+      <svg aria-hidden="true" className="focus-stroke" viewBox="0 0 400 8" preserveAspectRatio="none">
+        <path d="M1 4C56 1 152 5 236 3S359 2 399 2L398 5C298 3 206 7 117 5Q44 4 2 6Z" />
+      </svg>
+    </span>
   )
 }
-
-export { Input }
