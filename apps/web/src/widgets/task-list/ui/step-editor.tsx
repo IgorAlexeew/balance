@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { stepInputSchema, type StepDTO, type StepCommand } from '@balance/contracts'
-import { Button } from '@/shared/ui/button'
+import { duration } from '@/entities/task'
+import { Button, SubmitButton } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogFooter } from '@/shared/ui/dialog'
@@ -10,26 +11,36 @@ export function StepEditor({
   close,
   submit,
   pending,
+  returnFocus,
 }: {
   step?: StepDTO
   close: () => void
   submit: (cmd: StepCommand) => void
   pending: boolean
+  returnFocus?: () => void
 }) {
-  const [error, setError] = useState('')
+  const id = useId()
+  const [title, setTitle] = useState(step?.title ?? '')
+  const [minutes, setMinutes] = useState(String(step?.minutes ?? 15))
+  const [attempted, setAttempted] = useState(false)
+  const fields = { title, minutes: Number(minutes) }
+  const validTime = stepInputSchema.shape.minutes.safeParse(fields.minutes).success
+  const titleError = attempted && !stepInputSchema.shape.title.safeParse(title).success
+  const timeError = attempted && !validTime
+
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fields = new FormData(e.currentTarget)
-    const result = stepInputSchema.safeParse({
-      title: fields.get('title'),
-      minutes: Number(fields.get('minutes')),
-    })
+    if (pending) return
+    const result = stepInputSchema.safeParse(fields)
     if (!result.success) {
-      setError('Укажите название и время от 1 до 119 минут.')
+      setAttempted(true)
+      const field = result.error.issues[0]?.path[0]
+      e.currentTarget
+        .querySelector<HTMLInputElement>(field === 'title' ? '[name="title"]' : '[name="minutes"]')
+        ?.focus()
       return
     }
-    if (!pending)
-      submit(step ? { action: 'edit', id: step.id, ...result.data } : { action: 'add', ...result.data })
+    submit(step ? { action: 'edit', id: step.id, ...result.data } : { action: 'add', ...result.data })
   }
   return (
     <Dialog
@@ -38,59 +49,80 @@ export function StepEditor({
         if (!open) close()
       }}
     >
-      <DialogContent className="step-editor sm:max-w-lg">
+      <DialogContent
+        className="step-editor"
+        {...(returnFocus && {
+          onCloseAutoFocus: (event: Event) => {
+            event.preventDefault()
+            returnFocus()
+          },
+        })}
+      >
         <DialogTitle>{step ? 'Редактировать подзадачу' : 'Новая подзадача'}</DialogTitle>
-        <DialogDescription className="sr-only">
-          Одно действие, которое можно выполнить за один подход.
-        </DialogDescription>
-        <form className="grid gap-4" onSubmit={save} noValidate>
-          <label className="grid gap-1 font-bold">
-            Название
+        <DialogDescription className="sr-only">Назовите шаг и укажите время для таймера.</DialogDescription>
+        <form onSubmit={save} noValidate aria-busy={pending}>
+          <div className="grid gap-1">
+            <label htmlFor={id + '-title'}>Название</label>
             <Input
+              id={id + '-title'}
               name="title"
               autoFocus
-              defaultValue={step?.title}
+              required
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
               maxLength={160}
-              placeholder="Например, разобрать одну полку"
+              aria-invalid={titleError}
+              aria-describedby={titleError ? id + '-error' : undefined}
+              placeholder="Например, разобрать обувь"
             />
-          </label>
-          <label className="grid gap-1 font-bold">
-            Длительность, мин
+            {titleError && (
+              <span id={id + '-error'} role="alert">
+                Введите название подзадачи
+              </span>
+            )}
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor={id + '-minutes'}>Длительность, мин</label>
             <Input
+              id={id + '-minutes'}
               name="minutes"
               type="number"
               inputMode="numeric"
               min={1}
               max={119}
-              defaultValue={step?.minutes ?? 15}
+              required
+              placeholder="Например, 45"
+              aria-invalid={timeError}
+              aria-describedby={id + '-hint'}
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
             />
-          </label>
-          <small>От 1 до 119 минут</small>
-          {error && (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          )}
+          </div>
+          <small id={id + '-hint'} role={timeError ? 'alert' : undefined}>
+            {timeError
+              ? 'Укажите целое число от 1 до 119'
+              : validTime && fields.minutes >= 60
+                ? duration(fields.minutes)
+                : 'От 1 до 119 минут'}
+          </small>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={close}>
               Отмена
             </Button>
-            <Button type="submit" disabled={pending}>
-              Готово
-            </Button>
+            <SubmitButton busy={pending}>{pending ? 'Сохраняем…' : 'Готово'}</SubmitButton>
+            {step && (
+              <ConfirmDialog
+                title="Удалить подзадачу?"
+                description={step.title}
+                trigger={
+                  <Button type="button" disabled={pending} className="text-destructive" variant="ghost">
+                    Удалить подзадачу
+                  </Button>
+                }
+                onConfirm={() => submit({ action: 'remove', id: step.id })}
+              />
+            )}
           </DialogFooter>
-          {step && (
-            <ConfirmDialog
-              title="Удалить подзадачу?"
-              description={step.title}
-              trigger={
-                <button type="button" className="text-destructive font-extrabold">
-                  Удалить подзадачу
-                </button>
-              }
-              onConfirm={() => submit({ action: 'remove', id: step.id })}
-            />
-          )}
         </form>
       </DialogContent>
     </Dialog>

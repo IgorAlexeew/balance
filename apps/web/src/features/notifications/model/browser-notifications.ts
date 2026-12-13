@@ -13,7 +13,11 @@ export function useBrowserNotificationPermission() {
   const permission = useSyncExternalStore(
     (cb) => {
       listeners.add(cb)
-      return () => listeners.delete(cb)
+      window.addEventListener('focus', cb)
+      return () => {
+        listeners.delete(cb)
+        window.removeEventListener('focus', cb)
+      }
     },
     getPermission,
     () => 'unsupported' as Permission,

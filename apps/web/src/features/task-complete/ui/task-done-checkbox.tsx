@@ -7,10 +7,13 @@ export function TaskDoneCheckbox({ task, className }: { task: TaskDTO; className
   return (
     <Checkbox
       checked={task.status === 'done'}
-      onCheckedChange={() => toggle.mutate()}
-      disabled={toggle.isPending}
+      onCheckedChange={() => {
+        if (!toggle.isPending) toggle.mutate()
+      }}
+      aria-disabled={toggle.isPending}
+      aria-busy={toggle.isPending}
       className={className}
-      aria-label={`Отметить задачу «${task.title}»`}
+      aria-label={`${task.status === 'done' ? 'Вернуть' : 'Готово'} — ${task.title}`}
     />
   )
 }

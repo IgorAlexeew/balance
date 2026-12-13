@@ -1,142 +1,80 @@
-// Категории бюджета (сервер принимает любую категорию длиной до 60 символов).
-// ВАЖНО: классы Tailwind указаны полными строками, чтобы JIT их не вырезал.
-
+// На сервере допустимы и пользовательские названия. Контуры всех иконок рассчитаны на поле 24 × 24.
 export interface CategoryDef {
   name: string
-  icon: string
-  chipClass: string // классы для чипа категории
-  dotClass: string // класс для точки в легенде
+  iconPath: string
 }
+
+const box = 'M3.6 7.4 12 3l8.4 3.5-.2 10.8L12 21l-8.3-4ZM4 7l8.2 4 8.2-4.5m-8.2 4.5L12 21'
 
 export const EXPENSE_CATEGORIES: CategoryDef[] = [
   {
     name: 'Продукты',
-    icon: '🛒',
-    chipClass: 'bg-emerald-100 text-emerald-800 ',
-    dotClass: 'bg-emerald-500',
+    iconPath:
+      'M1.5 4l3.3-.7 3.5 12q5.4 1 11.6-.6L22 7.3Q15 6 6.5 8M9 19.8l.2.2m8.6-.5.2.1M11 10l.5 2.8m4-3 .1 2.4',
   },
   {
     name: 'Кафе и рестораны',
-    icon: '☕',
-    chipClass: 'bg-amber-100 text-amber-800 ',
-    dotClass: 'bg-amber-500',
+    iconPath:
+      'M3.3 8.7q6.7.7 13-.5C16 20 4 22 3.3 8.7ZM17 10c6-3 5.3 4.7-1.6 4.5M2 20.5q8.3 1 16.3-.4M8 5C9 4 6 4 8.5 2M13 5c1.6-1.5-.7-1.9.4-3.1',
   },
   {
     name: 'Транспорт',
-    icon: '🚗',
-    chipClass: 'bg-teal-100 text-teal-800 ',
-    dotClass: 'bg-teal-500',
+    iconPath:
+      'M2.8 16.5Q1.5 11 4.5 9.8L7 5q5-1 10.1-.1L20 10q2 1.1 1 6.6-7.4.4-18.2-.1ZM5 10q7-.6 14-.2M5.2 17l.3 3m13-3 .2 3M7 13.4l1 .1m8.2-.3h.9',
   },
   {
     name: 'Жильё и ЖКХ',
-    icon: '🏠',
-    chipClass: 'bg-rose-100 text-rose-800 ',
-    dotClass: 'bg-rose-500',
+    iconPath: 'M1.5 11.5Q7 7 11 2.7l11 8.4M5 10.3l.7 10.3 13-1-.3-9.2M10.8 20l-.2-6 4-.4.2 6M16.4 6l.3-2.9',
   },
-  {
-    name: 'Здоровье',
-    icon: '💊',
-    chipClass: 'bg-pink-100 text-pink-800 ',
-    dotClass: 'bg-pink-500',
-  },
+  { name: 'Здоровье', iconPath: 'M3 9.4 9 9l-.2-6 6-.3.3 6 6.2.2-.3 6-5.8.2v6.2l-6 .1-.2-6.2-6-.1Z' },
   {
     name: 'Развлечения',
-    icon: '🎬',
-    chipClass: 'bg-violet-100 text-violet-800 ',
-    dotClass: 'bg-violet-500',
+    iconPath: 'M3 8.3 21 9l-.4 11q-10 .7-17-.5ZM3 8.3 20.5 3M8 7l2-4m4 2.6 1.5-3.2M10 12.4l5 2.6-5 2.6Z',
   },
   {
     name: 'Одежда',
-    icon: '👕',
-    chipClass: 'bg-orange-100 text-orange-800 ',
-    dotClass: 'bg-orange-500',
+    iconPath: 'M8 3Q12 8.9 16.1 3l6 4.6-2.4 4.9-2.8-1.1.5 9.4q-5 1-10.7.2l.2-9.6-3.2 1-2-5ZM8.1 18l7.2.2',
   },
   {
     name: 'Связь и интернет',
-    icon: '📱',
-    chipClass: 'bg-cyan-100 text-cyan-800 ',
-    dotClass: 'bg-cyan-500',
+    iconPath:
+      'M7 2.9q6-.7 10-.4 2 0 2 3L18.6 19q.1 2.4-2.8 2.6l-7.7-.4Q5 21 5.1 18V6q0-3 2-3.1M10.6 18l2.8.2m-3-12.6 3.1-.1',
   },
   {
     name: 'Образование',
-    icon: '📚',
-    chipClass: 'bg-lime-100 text-lime-800 ',
-    dotClass: 'bg-lime-500',
+    iconPath:
+      'M2 5q6-1 10 2 4-3 10-2l-.4 14q-4.9-.8-9.5 2.2-4-3.4-9.6-2.3ZM12 7l.1 14M5.5 9.2l3 .7m-3 3 2.6.5',
   },
-  {
-    name: 'Спорт',
-    icon: '⚽',
-    chipClass: 'bg-green-100 text-green-800 ',
-    dotClass: 'bg-green-500',
-  },
+  { name: 'Спорт', iconPath: 'M3 12.4l18-.8M2.7 9l.4 6m3-9 .7 11.9M17.3 6l.5 12m3-9 .2 5.9' },
   {
     name: 'Подарки',
-    icon: '🎁',
-    chipClass: 'bg-fuchsia-100 text-fuchsia-800 ',
-    dotClass: 'bg-fuchsia-500',
+    iconPath:
+      'M3 8.2l18-.5.3 4-18.1.6ZM5 12l.3 9.3 13.8-.5-.2-9M12 21l-.3-13C1.4 7.5 6-3 11.7 8c5.8-11.9 11.4-1.5 0 0Z',
   },
   {
     name: 'Дом и быт',
-    icon: '🧴',
-    chipClass: 'bg-stone-100 text-stone-800 ',
-    dotClass: 'bg-stone-500',
+    iconPath: 'M9 3.3l7-.4.1 5 2.7 3.3.2 9.9H5.4L5 11l4-3ZM9 7l7-.3m-7 7 6.1-.3M9 17l4 .1',
   },
-  {
-    name: 'Прочие расходы',
-    icon: '📦',
-    chipClass: 'bg-slate-100 text-slate-800 ',
-    dotClass: 'bg-slate-500',
-  },
+  { name: 'Прочие расходы', iconPath: box },
 ]
 
 export const INCOME_CATEGORIES: CategoryDef[] = [
   {
     name: 'Зарплата',
-    icon: '💼',
-    chipClass: 'bg-emerald-100 text-emerald-800 ',
-    dotClass: 'bg-emerald-500',
+    iconPath: 'M2.8 7.5 21 7l-.3 12.5Q12.4 21 3.2 20ZM8.1 7l.2-3.4L16 3l.1 4M3 12q9.6 3.3 18-.5M12 13v3',
   },
-  {
-    name: 'Фриланс',
-    icon: '💻',
-    chipClass: 'bg-teal-100 text-teal-800 ',
-    dotClass: 'bg-teal-500',
-  },
+  { name: 'Фриланс', iconPath: 'M5.5 5.2 19 4.4l-.3 11.5-13.6.3ZM2 19.3q10.7.5 19.6-.5M8.2 10.5l2-2' },
   {
     name: 'Подработка',
-    icon: '🔧',
-    chipClass: 'bg-lime-100 text-lime-800 ',
-    dotClass: 'bg-lime-500',
+    iconPath: 'M9.3 13.5 2.5 19l3 3 7-6.8C19 16 23 11 21 6l-4 4-4.1-4L17 2.7Q5 1.5 9.3 13.5Z',
   },
-  {
-    name: 'Подарки и переводы',
-    icon: '💝',
-    chipClass: 'bg-amber-100 text-amber-800 ',
-    dotClass: 'bg-amber-500',
-  },
-  {
-    name: 'Инвестиции',
-    icon: '📈',
-    chipClass: 'bg-violet-100 text-violet-800 ',
-    dotClass: 'bg-violet-500',
-  },
-  {
-    name: 'Прочие доходы',
-    icon: '➕',
-    chipClass: 'bg-slate-100 text-slate-800 ',
-    dotClass: 'bg-slate-500',
-  },
+  { name: 'Подарки и переводы', iconPath: 'M12 21C-8.3 8.1 7.1-2 12 7 18.1-2.8 31.7 8.2 12 21ZM6 10l1 2' },
+  { name: 'Инвестиции', iconPath: 'M3 18.5 9.6 11l4.8 3.2L21.2 4m-7 .5 7-.5.4 7.4' },
+  { name: 'Прочие доходы', iconPath: 'M12.4 4 12 20M4 12.8 20 12' },
 ]
 
 export const ALL_CATEGORIES: CategoryDef[] = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
 
-const FALLBACK: CategoryDef = {
-  name: 'Другое',
-  icon: '🏷️',
-  chipClass: 'bg-slate-100 text-slate-800 ',
-  dotClass: 'bg-slate-500',
-}
-
 export function getCategory(name: string): CategoryDef {
-  return ALL_CATEGORIES.find((c) => c.name === name) ?? { ...FALLBACK, name }
+  return ALL_CATEGORIES.find((c) => c.name === name) ?? { name, iconPath: box }
 }

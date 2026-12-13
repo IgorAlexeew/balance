@@ -1,87 +1,159 @@
-import { Bell, CheckCheck } from '@/shared/ui/pen-icons'
-import { useNotifications } from '@/entities/notification'
+import { useRef, type ComponentProps } from 'react'
+import type { useNotifications } from '@/entities/notification'
 import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features/notifications'
-import { cn } from '@/shared/lib/cn'
-import { fmtDateTime, relativeDay } from '@/shared/lib/format'
+import { fmtTime, relativeDay } from '@/shared/lib/format'
+import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
+import { Bell, Check, CheckCheck, Clock3 } from '@/shared/ui/pen-icons'
 import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { ScrollArea } from '@/shared/ui/scroll-area'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-export function NotificationsBell() {
-  const { data: notifications = [], isLoading } = useNotifications()
-  const markRead = useMarkNotificationsRead()
-  const unreadCount = notifications.filter((n) => !n.read).length
-
+type Notices = { query: ReturnType<typeof useNotifications> }
+export function BellButton({ unread, ...props }: ComponentProps<'button'> & { unread: number }) {
+  return (
+    <button
+      type="button"
+      className="notice-button"
+      aria-label={unread ? 'Уведомления, непрочитанных ' + unread : 'Уведомления'}
+      title="Уведомления"
+      {...props}
+    >
+      <Bell />
+      {unread > 0 && <b aria-hidden="true">{unread > 9 ? '9+' : unread}</b>}
+    </button>
+  )
+}
+export function NotificationsBell({ query }: Notices) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-full" aria-label="Уведомления">
-          <Bell className="size-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Button>
+        <BellButton unread={query.data?.filter((n) => !n.read).length ?? 0} />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(22rem,94vw)] rounded-xl p-0 sm:w-96">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="text-sm font-semibold">Уведомления</div>
-          <div className="flex items-center gap-1">
-            <EnableBrowserNotifications />
-            {unreadCount > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-1.5 text-xs"
-                onClick={() => markRead.mutate({ all: true })}
-              >
-                <CheckCheck className="size-3.5" />
-                Прочитать все
-              </Button>
-            )}
-          </div>
+      <PopoverContent align="end" className="notice-book" aria-label="Уведомления">
+        <div className="popover-scroll">
+          <NoticeBook query={query} />
         </div>
-        <ScrollArea className="max-h-96 overflow-y-auto">
-          {isLoading ? (
-            <div className="space-y-3 p-4">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-            </div>
-          ) : notifications.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">Пока нет уведомлений</div>
-          ) : (
-            <div className="divide-y">
-              {notifications.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => !n.read && markRead.mutate({ ids: [n.id] })}
-                  className={cn(
-                    'flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/50',
-                    !n.read && 'bg-primary/5',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'mt-1.5 size-2 shrink-0 rounded-full',
-                      n.read ? 'bg-muted-foreground/30' : 'animate-pulse bg-primary',
-                    )}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm leading-snug font-medium">{n.title}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{n.body}</span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground/70">
-                      {relativeDay(n.createdAt)} · {fmtDateTime(n.createdAt)}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
       </PopoverContent>
     </Popover>
+  )
+}
+
+export function NoticeBook({ query }: Notices) {
+  const notes = query.data ?? []
+  const mark = useMarkNotificationsRead()
+  const unread = notes.filter((note) => !note.read).length
+  const heading = useRef<HTMLHeadingElement>(null)
+  function read(id?: string) {
+    if (mark.isPending) return
+    mark.mutate(id ? { ids: [id] } : { all: true }, {
+      onSuccess: () => {
+        requestAnimationFrame(() => {
+          if (document.activeElement !== document.body) return
+          const item = id && document.getElementById('note-' + id)
+          if (item) item.focus({ preventScroll: true })
+          else heading.current?.focus({ preventScroll: true })
+        })
+      },
+    })
+  }
+  return (
+    <>
+      <div className="notice-heading">
+        <h2 ref={heading} tabIndex={-1}>
+          Уведомления
+        </h2>
+        {unread > 0 && (
+          <button type="button" className="mark-all" aria-disabled={mark.isPending} onClick={() => read()}>
+            <CheckCheck />
+            <BrushLabel>Прочитать все</BrushLabel>
+          </button>
+        )}
+      </div>
+      {mark.isError && <p role="alert">Не удалось отметить прочитанным. Попробуйте ещё раз.</p>}
+      {query.isError && (
+        <div className="notice-failure" role="alert">
+          <p>Не удалось обновить уведомления</p>
+          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+            Повторить
+          </Button>
+        </div>
+      )}
+      {query.isPending ? (
+        <div className="notice-loading" role="status">
+          <span className="sr-only">Загружаем уведомления…</span>
+          <Skeleton />
+          <Skeleton />
+        </div>
+      ) : notes.length === 0 ? (
+        !query.isError && (
+          <div className="no-notes">
+            <svg
+              viewBox="0 0 124 76"
+              fill="none"
+              stroke="#154b69"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                filter="url(#brushwash)"
+                fill="#c5e9f9"
+                stroke="none"
+                d="M6 38Q7 22 43 29L96 15Q121 11 119 35Q115 55 74 61L20 66Q6 63 6 38Z"
+              />
+              <g transform="rotate(-8,60,45)">
+                <path
+                  fill="#fffefa"
+                  d="M28 52Q37 45 38 32Q39 13 55 12Q74 11 75 29Q74 45 83 52Q55 56 28 52Z"
+                />
+                <path d="M50 54Q57 71 64 54M52 11Q54 3 60 11M44 31q0-9 7-11" />
+              </g>
+              <path stroke="#db5677" d="m88 28 5-6-5-.2m9-7 9-9-8-.3m-10 23 6 .2m3-13 9 .3" />
+            </svg>
+            Пока нет уведомлений
+          </div>
+        )
+      ) : (
+        <ul className="notes-list">
+          {notes.map((note) => {
+            const message = (
+              <>
+                {note.read ? <Check /> : <Clock3 />}
+                <span>
+                  <strong>{note.title}</strong>
+                  {note.body && <span>{note.body}</span>}
+                  <time dateTime={note.createdAt}>
+                    {relativeDay(note.createdAt)}, {fmtTime(note.createdAt)}
+                  </time>
+                </span>
+              </>
+            )
+            return (
+              <li key={note.id}>
+                {note.read ? (
+                  <div tabIndex={-1} id={'note-' + note.id} className="read-note">
+                    {message}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-disabled={mark.isPending}
+                    className="unread-note"
+                    onClick={() => read(note.id)}
+                  >
+                    <PaperSurface seed={note.id} />
+                    <span className="sr-only">Отметить прочитанным. </span>
+                    {message}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <EnableBrowserNotifications />
+    </>
   )
 }

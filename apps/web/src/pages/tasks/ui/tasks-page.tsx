@@ -1,41 +1,32 @@
 import { useSearchParams } from 'react-router'
-import { CheckCircle2, ListTodo, Plus } from '@/shared/ui/pen-icons'
+import { Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
-import { NotebookList } from '@/widgets/task-list'
+import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
 import { useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { Skeleton } from '@/shared/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { PageHeading } from '@/shared/ui/notebook'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
-const FILTER_LABELS: Record<TaskFilter, string> = {
-  all: 'Все',
-  todo: 'Активные',
-  overdue: 'Просроченные',
-  done: 'Выполненные',
-}
-
-const EMPTY_STATES: Record<TaskFilter, { icon: typeof ListTodo; title: string; hint: string }> = {
+const filters: Record<TaskFilter, { label: string; title: string; hint: string }> = {
   all: {
-    icon: ListTodo,
-    title: 'Задач пока нет',
-    hint: 'Создайте первую задачу и настройте гибкое напоминание',
+    label: 'Все',
+    title: 'Начните с одного дела',
+    hint: 'К задаче можно добавить шаги и выделить время на каждый.',
   },
   todo: {
-    icon: ListTodo,
-    title: 'Активных задач пока нет',
-    hint: 'Добавьте задачу — она появится в этом списке',
+    label: 'Активные',
+    title: 'Открытых задач нет',
+    hint: 'Здесь будут дела, которые вы запланировали или уже начали.',
   },
-  overdue: {
-    icon: CheckCircle2,
-    title: 'Нет просроченных задач — отлично!',
-    hint: 'Все задачи выполняются в срок',
+  done: {
+    label: 'Выполненные',
+    title: 'Готовых задач пока нет',
+    hint: 'Отметьте дело галочкой или завершите последний шаг.',
   },
-  done: { icon: CheckCircle2, title: 'Выполненных задач пока нет', hint: 'Отмечайте задачи выполненными' },
+  overdue: { label: 'Просроченные', title: 'Всё в срок', hint: 'Просроченных задач нет.' },
 }
 
 export function TasksPage() {
@@ -43,64 +34,56 @@ export function TasksPage() {
   const { groupId, group } = useActiveGroup()
   const filter = TASK_FILTERS.find((f) => f === params.get('filter')) ?? 'all'
   const dialog = useDialogState<TaskDTO>()
-  const tasksQuery = useTasks(filter, groupId)
-  const tasks = tasksQuery.data ?? []
-  const empty = EMPTY_STATES[filter]
+  const query = useTasks(filter, groupId)
+  const tasks = query.data ?? []
+  const create = () => dialog.openWith()
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Задачи</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{group ? group.name : 'Личные задачи'}</p>
-        </div>
-        <Button size="sm" className="gap-1.5" onClick={() => dialog.openWith()}>
-          <Plus className="size-4" />
+    <div className="task-index">
+      <PageHeading title="Задачи" scope={groupId ? (group?.name ?? 'Задачи семьи') : 'Личные задачи'}>
+        <Button onClick={create}>
+          <Plus />
           Новая задача
         </Button>
-      </div>
-
+      </PageHeading>
       <Tabs
         value={filter}
         onValueChange={(v) => setParams(v === 'all' ? {} : { filter: v }, { replace: true })}
       >
-        <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-auto">
+        <TabsList aria-label="Статус задач">
           {TASK_FILTERS.map((f) => (
             <TabsTrigger key={f} value={f}>
-              {FILTER_LABELS[f]}
+              {filters[f].label}
             </TabsTrigger>
           ))}
         </TabsList>
+        {TASK_FILTERS.map((f) => (
+          <TabsContent key={f} value={f} aria-busy={f === filter && query.isFetching}>
+            {f === filter &&
+              (query.isError ? (
+                <TaskPlaceholder title="Задачи не загрузились" hint={query.error.message}>
+                  <Button variant="outline" onClick={() => void query.refetch()}>
+                    Повторить
+                  </Button>
+                </TaskPlaceholder>
+              ) : query.isPending ? (
+                <LoadingTasks />
+              ) : tasks.length === 0 ? (
+                <TaskPlaceholder {...filters[f]} checked={f === 'overdue'}>
+                  {(f === 'all' || f === 'todo') && (
+                    <Button variant="outline" onClick={create}>
+                      <Plus />
+                      Создать задачу
+                    </Button>
+                  )}
+                </TaskPlaceholder>
+              ) : (
+                <NotebookList key={groupId ?? 'personal'} tasks={tasks} onEdit={dialog.openWith} />
+              ))}
+          </TabsContent>
+        ))}
       </Tabs>
-
-      {tasksQuery.isError ? (
-        <Button variant="outline" onClick={() => void tasksQuery.refetch()}>
-          Повторить загрузку задач
-        </Button>
-      ) : tasksQuery.isLoading ? (
-        <div className="space-y-2.5">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : tasks.length === 0 ? (
-        <Card className="rounded-xl border py-0 shadow-sm">
-          <EmptyState
-            icon={empty.icon}
-            title={empty.title}
-            description={empty.hint}
-            action={
-              <Button size="sm" variant="outline" onClick={() => dialog.openWith()}>
-                <Plus className="size-3.5" />
-                Создать задачу
-              </Button>
-            }
-          />
-        </Card>
-      ) : (
-        <NotebookList key={(groupId ?? 'personal') + filter} tasks={tasks} onEdit={dialog.openWith} />
-      )}
-
+      <TaskWorkspace />
       <TaskDialog key={dialog.key} open={dialog.open} onOpenChange={dialog.setOpen} task={dialog.target} />
     </div>
   )

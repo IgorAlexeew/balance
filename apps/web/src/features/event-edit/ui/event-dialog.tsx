@@ -1,16 +1,15 @@
-import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, parseISO } from 'date-fns'
-import { Trash2 } from '@/shared/ui/pen-icons'
+import { Trash2, ChevronDown } from '@/shared/ui/pen-icons'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { EVENT_COLORS, type CalendarEventDTO, type EventCreateInput } from '@balance/contracts'
-import { EVENT_COLOR_CLASSES, eventApi, eventKeys } from '@/entities/event'
+import { eventApi, eventKeys } from '@/entities/event'
 import { useActiveGroup } from '@/entities/family-group'
-import { cn } from '@/shared/lib/cn'
-import { Button } from '@/shared/ui/button'
+import { BrushLabel } from '@/shared/ui/paper-surface'
+import { Button, SubmitButton } from '@/shared/ui/button'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { DatePicker, DateTimePicker } from '@/shared/ui/date-picker'
 import {
@@ -26,6 +25,7 @@ import { Input } from '@/shared/ui/input'
 import { Spinner } from '@/shared/ui/spinner'
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
+import { EventPalette } from './event-palette'
 
 /** «Весь день» храним как локальные 00:00 — 23:59 соответствующих дат */
 function toRange(v: { allDay: boolean; start: string; end: string }) {
@@ -88,9 +88,9 @@ export function EventDialog({
   defaultDate: Date | null
 }) {
   const queryClient = useQueryClient()
-  const { groupId: activeGroupId } = useActiveGroup()
+  const { groupId: activeGroupId, groups } = useActiveGroup()
   const groupId = event ? event.groupId : activeGroupId
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const group = groups.find((g) => g.id === groupId)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -119,7 +119,9 @@ export function EventDialog({
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const busy = save.isPending || remove.isPending
   const submit = (v: FormValues) => {
+    if (busy) return
     const { start, end } = toRange(v)
     save.mutate({
       title: v.title.trim(),
@@ -136,45 +138,56 @@ export function EventDialog({
     <Controller
       name={name}
       control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={`event-${name}`}>{label}</FieldLabel>
-          {allDay ? (
-            <DatePicker
-              id={`event-${name}`}
-              value={field.value.slice(0, 10)}
-              onChange={(d) => field.onChange(d ? `${d}${field.value.slice(10) || 'T00:00'}` : '')}
-              invalid={fieldState.invalid}
-            />
-          ) : (
-            <DateTimePicker
-              id={`event-${name}`}
-              value={field.value}
-              onChange={field.onChange}
-              defaultTime={name === 'start' ? '18:00' : '19:00'}
-              invalid={fieldState.invalid}
-            />
-          )}
-          <FieldError errors={[fieldState.error]} />
-        </Field>
-      )}
+      render={({ field, fieldState }) => {
+        const change = (value: string) => {
+          field.onChange(value)
+          if (name === 'start' && form.getFieldState('end').invalid) void form.trigger('end')
+        }
+        return (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={`event-${name}`}>{label}</FieldLabel>
+            {allDay ? (
+              <DatePicker
+                id={`event-${name}`}
+                ref={field.ref}
+                value={field.value.slice(0, 10)}
+                onChange={(d) => change(d ? `${d}${field.value.slice(10) || 'T00:00'}` : '')}
+                invalid={fieldState.invalid}
+                descriptionId={fieldState.invalid ? 'event-' + name + '-error' : undefined}
+              />
+            ) : (
+              <DateTimePicker
+                id={`event-${name}`}
+                ref={field.ref}
+                value={field.value}
+                onChange={change}
+                timeLabel={name === 'start' ? 'Время начала' : 'Время окончания'}
+                defaultTime={name === 'start' ? '18:00' : '19:00'}
+                invalid={fieldState.invalid}
+                descriptionId={fieldState.invalid ? 'event-' + name + '-error' : undefined}
+              />
+            )}
+            <FieldError id={'event-' + name + '-error'} errors={[fieldState.error]} />
+          </Field>
+        )
+      }}
     />
   )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="event-editor sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{event ? 'Редактирование события' : 'Новое событие'}</DialogTitle>
+          <DialogTitle>{event ? 'Изменить событие' : 'Новое событие'}</DialogTitle>
           <DialogDescription>
             {groupId
-              ? 'Событие будет доступно всем участникам группы.'
-              : 'Личное событие — видно только вам.'}
+              ? 'Событие увидят все участники группы' + (group ? ' «' + group.name + '»' : '') + '.'
+              : 'Видно только вам.'}
           </DialogDescription>
         </DialogHeader>
 
-        <form noValidate className="grid gap-4" onSubmit={form.handleSubmit(submit)}>
-          <FieldGroup className="gap-4">
+        <form noValidate aria-busy={busy} onSubmit={form.handleSubmit(submit)}>
+          <FieldGroup inert={busy}>
             <Controller
               name="title"
               control={form.control}
@@ -184,29 +197,14 @@ export function EventDialog({
                   <Input
                     {...field}
                     id="event-title"
+                    required
                     maxLength={200}
                     placeholder="Например, ужин с семьёй"
                     aria-invalid={fieldState.invalid}
+                    aria-describedby={fieldState.invalid ? 'event-title-error' : undefined}
                     autoFocus
                   />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-
-            <Controller
-              name="description"
-              control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel htmlFor="event-description">Описание</FieldLabel>
-                  <Textarea
-                    {...field}
-                    id="event-description"
-                    rows={2}
-                    maxLength={2000}
-                    placeholder="Необязательно"
-                  />
+                  <FieldError id="event-title-error" errors={[fieldState.error]} />
                 </Field>
               )}
             />
@@ -215,11 +213,18 @@ export function EventDialog({
               name="allDay"
               control={form.control}
               render={({ field }) => (
-                <Field orientation="horizontal" className="rounded-lg border px-3 py-2.5">
+                <Field orientation="horizontal" className="event-length">
                   <FieldLabel htmlFor="event-all-day" className="flex-1 cursor-pointer">
                     Весь день
                   </FieldLabel>
-                  <Switch id="event-all-day" checked={field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    id="event-all-day"
+                    checked={field.value}
+                    onCheckedChange={(value) => {
+                      field.onChange(value)
+                      if (form.getFieldState('end').invalid) void form.trigger('end')
+                    }}
+                  />
                 </Field>
               )}
             />
@@ -230,36 +235,36 @@ export function EventDialog({
             <Controller
               name="color"
               control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel>Цвет</FieldLabel>
-                  <div className="flex items-center gap-2.5">
-                    {EVENT_COLORS.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => field.onChange(c)}
-                        aria-label={`Цвет: ${EVENT_COLOR_CLASSES[c].title}`}
-                        aria-pressed={field.value === c}
-                        className={cn(
-                          'size-7 rounded-full transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                          field.value === c &&
-                            'scale-110 ring-2 ring-ring ring-offset-2 ring-offset-background',
-                        )}
-                        style={{ backgroundColor: EVENT_COLOR_CLASSES[c].hex }}
-                      />
-                    ))}
-                  </div>
-                </Field>
-              )}
+              render={({ field }) => <EventPalette color={field.value} onChange={field.onChange} />}
             />
+
+            <details className="event-description" open={!!event?.description}>
+              <summary>
+                <ChevronDown />
+                <BrushLabel>Описание</BrushLabel>
+              </summary>
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field }) => (
+                  <Field>
+                    <Textarea
+                      {...field}
+                      id="event-description"
+                      aria-label="Описание"
+                      rows={2}
+                      maxLength={2000}
+                      placeholder="Например, что взять с собой"
+                    />
+                  </Field>
+                )}
+              />
+            </details>
           </FieldGroup>
 
           <DialogFooter>
             {event && (
               <ConfirmDialog
-                open={confirmDelete}
-                onOpenChange={setConfirmDelete}
                 title="Удалить событие?"
                 description={`Событие «${event.title}» будет удалено безвозвратно.`}
                 onConfirm={() => remove.mutate()}
@@ -267,8 +272,8 @@ export function EventDialog({
                   <Button
                     type="button"
                     variant="ghost"
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive sm:mr-auto"
-                    disabled={remove.isPending}
+                    className="text-destructive sm:mr-auto"
+                    disabled={busy}
                   >
                     {remove.isPending ? <Spinner /> : <Trash2 className="size-4" />}
                     Удалить
@@ -276,18 +281,13 @@ export function EventDialog({
                 }
               />
             )}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={save.isPending}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               Отмена
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <SubmitButton busy={busy}>
               {save.isPending && <Spinner />}
               {event ? 'Сохранить' : 'Создать'}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

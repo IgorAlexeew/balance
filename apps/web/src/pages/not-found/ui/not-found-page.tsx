@@ -1,14 +1,25 @@
 import { Link } from 'react-router'
 import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
+import { ArrowLeft } from '@/shared/ui/pen-icons'
+import { PaintedWash } from '@/shared/ui/paper-ink'
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
-      <div className="text-5xl font-bold text-muted-foreground/40">404</div>
-      <p className="text-muted-foreground">Такой страницы нет</p>
-      <Button asChild variant="outline">
-        <Link to={routes.dashboard}>На главную</Link>
+    <div className="lost-page">
+      <div className="lost-number" aria-hidden="true">
+        <PaintedWash />
+        <span>4</span>
+        <img src="/notebook/orb-v7.webp" width="454" height="578" alt="" />
+        <span>4</span>
+      </div>
+      <h1>
+        <span className="sr-only">Ошибка 404. </span>Страница не найдена
+      </h1>
+      <Button asChild size="lg">
+        <Link to={routes.dashboard}>
+          <ArrowLeft />К планам на сегодня
+        </Link>
       </Button>
     </div>
   )

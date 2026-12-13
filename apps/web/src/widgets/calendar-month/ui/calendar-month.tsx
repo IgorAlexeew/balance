@@ -1,240 +1,265 @@
-import { useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import {
-  eachDayOfInterval,
-  endOfDay,
+  addDays,
+  addMonths,
   endOfMonth,
   endOfWeek,
   format,
+  isSameDay,
   isSameMonth,
   isToday,
   parseISO,
-  startOfDay,
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { EVENT_COLORS, type CalendarEventDTO } from '@balance/contracts'
+import { ru } from 'date-fns/locale'
+import type { CalendarEventDTO } from '@balance/contracts'
 import { EVENT_COLOR_CLASSES, useEvents } from '@/entities/event'
 import { useTasks } from '@/entities/task'
-import { cn } from '@/shared/lib/cn'
-import { fmtTime, fmtDayMonth, WEEKDAY_SHORT } from '@/shared/lib/format'
-import { Card, CardContent } from '@/shared/ui/card'
+import { fmtDate, fmtTime, fmtDayMonth, WEEKDAY_SHORT } from '@/shared/lib/format'
+import { MonthSwitcher } from '@/shared/ui/month-switcher'
+import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
+import { ChevronDown, Pencil, Plus } from '@/shared/ui/pen-icons'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { buildAgenda, type AgendaDay } from '../model/agenda'
+import { Datebook, DayNumber, DayMarks } from './datebook'
 
-const MAX_EVENTS_PER_DAY = 3
+const week = { weekStartsOn: 1 } as const
 
-function monthGrid(anchor: Date) {
-  const start = startOfWeek(startOfMonth(anchor), { weekStartsOn: 1 })
-  const end = endOfWeek(endOfMonth(anchor), { weekStartsOn: 1 })
-  return { start, end, days: eachDayOfInterval({ start, end }) }
+function keyboardDate(event: KeyboardEvent, day: Date) {
+  switch (event.key) {
+    case 'ArrowLeft':
+      return addDays(day, -1)
+    case 'ArrowRight':
+      return addDays(day, 1)
+    case 'ArrowUp':
+      return addDays(day, -7)
+    case 'ArrowDown':
+      return addDays(day, 7)
+    case 'PageUp':
+      return addMonths(day, -1)
+    case 'PageDown':
+      return addMonths(day, 1)
+    case 'Home':
+      return startOfWeek(day, week)
+    case 'End':
+      return endOfWeek(day, week)
+  }
 }
 
-/** Сетка месяца: события и ближайший дедлайн незавершённой задачи по дням */
+function timeRange(event: CalendarEventDTO, includeDate = false) {
+  const multiple = !isSameDay(event.start, event.end)
+  if (!multiple) {
+    const time = event.allDay ? 'Весь день' : fmtTime(event.start) + '–' + fmtTime(event.end)
+    return includeDate ? fmtDate(event.start) + ' · ' + time : time
+  }
+  const when = (iso: string) => fmtDate(iso) + (event.allDay ? '' : ', ' + fmtTime(iso))
+  return when(event.start) + ' – ' + when(event.end)
+}
+
+function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () => void }) {
+  return (
+    <button type="button" className="agenda-event" onClick={onOpen}>
+      <PaperSurface seed={event.id} />
+      <i className="event-slash" style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }} />
+      <span>
+        <span className="event-schedule">{timeRange(event)}</span>
+        <b>{event.title}</b>
+        {event.groupId && event.userName && <small>{event.userName}</small>}
+      </span>
+      <Pencil />
+    </button>
+  )
+}
+
+function MonthGrid({
+  anchor,
+  records,
+  onSelect,
+}: {
+  anchor: Date
+  records: AgendaDay[]
+  onSelect: (date: Date) => void
+}) {
+  const moveFocus = useRef(false)
+  const selectedDay = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (moveFocus.current) selectedDay.current?.focus()
+    moveFocus.current = false
+  }, [anchor])
+
+  return (
+    <section className="month-page" aria-label="Дни месяца">
+      <MonthSwitcher
+        month={format(anchor, 'yyyy-MM')}
+        onChange={(value) => onSelect(parseISO(value + '-01'))}
+        onToday={() => onSelect(new Date())}
+      />
+      <div className="week-heading" aria-hidden="true">
+        <PaperSurface seed="days" hover={false} />
+        {WEEKDAY_SHORT.map((label) => (
+          <span key={label}>{label}</span>
+        ))}
+      </div>
+      <p className="sr-only" id="day-navigation">
+        Стрелки выбирают день, Page Up и Page Down переключают месяцы.
+      </p>
+      <div className="month-dates" role="group" aria-label="Выберите день" aria-describedby="day-navigation">
+        {records.map((row, i) => {
+          const { date, events, tasks } = row
+          const current = isSameDay(date, anchor)
+          const today = isToday(date)
+          return (
+            <Fragment key={row.key}>
+              <button
+                type="button"
+                data-date={row.key}
+                data-outside={!isSameMonth(date, anchor) || undefined}
+                ref={current ? selectedDay : undefined}
+                tabIndex={current ? 0 : -1}
+                aria-current={today ? 'date' : undefined}
+                aria-pressed={current}
+                aria-label={
+                  format(date, 'EEEE, d MMMM yyyy', { locale: ru }) +
+                  (events.length ? ', событий ' + events.length : '') +
+                  (tasks.length ? ', задач ' + tasks.length : '')
+                }
+                disabled={date.getFullYear() < 1 || date.getFullYear() > 9999}
+                onClick={() => onSelect(date)}
+                onKeyDown={(event) => {
+                  if (event.altKey || event.metaKey || event.ctrlKey) return
+                  const next = keyboardDate(event, date)
+                  if (!next) return
+                  event.preventDefault()
+                  if (next.getFullYear() < 1 || next.getFullYear() > 9999) return
+                  moveFocus.current = true
+                  onSelect(next)
+                }}
+              >
+                <DayNumber day={date.getDate()} today={today} />
+                <DayMarks events={events} due={tasks.length > 0} />
+              </button>
+              {(i + 1) % 7 === 0 && i !== records.length - 1 && (
+                <span className="week-rule" aria-hidden="true" />
+              )}
+            </Fragment>
+          )
+        })}
+      </div>
+      <div className="month-key">
+        <span>
+          <i />
+          Событие
+        </span>
+        <span>
+          <i className="due-mark" />
+          Срок задачи
+        </span>
+      </div>
+    </section>
+  )
+}
+
 export function CalendarMonth({
   anchor,
   groupId,
-  onDayClick,
+  onSelect,
   onEventClick,
 }: {
   anchor: Date
   groupId: string | null
-  onDayClick: (day: Date) => void
-  onEventClick: (event: CalendarEventDTO) => void
+  onSelect: (date: Date) => void
+  onEventClick: (event: CalendarEventDTO | null) => void
 }) {
-  const { start, end, days } = monthGrid(anchor)
-  const [picked, pick] = useState<Date | null>(null)
-  const selected = picked && isSameMonth(picked, anchor) ? picked : anchor
-  const selectedKey = format(selected, 'yyyy-MM-dd')
+  const monthStart = startOfMonth(anchor)
+  const monthEnd = endOfMonth(anchor)
+  const start = startOfWeek(monthStart, week)
+  const end = endOfWeek(monthEnd, week)
   const eventsQuery = useEvents(start, end, groupId)
   const tasksQuery = useTasks('todo', groupId)
-
-  const events = (eventsQuery.data ?? []).map((ev) => ({
-    ev,
-    start: parseISO(ev.start),
-    end: parseISO(ev.end),
-  }))
-  const eventsByDay = new Map<string, CalendarEventDTO[]>()
-  for (const day of days) {
-    const dayStart = startOfDay(day).getTime()
-    const dayEnd = endOfDay(day).getTime()
-    const list = events
-      .filter((e) => e.start.getTime() <= dayEnd && e.end.getTime() > dayStart)
-      .map((e) => e.ev)
-    if (list.length) eventsByDay.set(format(day, 'yyyy-MM-dd'), list)
-  }
-
-  const deadlineByDay = new Map<string, string>()
-  for (const task of tasksQuery.data ?? []) {
-    if (!task.deadline) continue
-    const key = format(parseISO(task.deadline), 'yyyy-MM-dd')
-    if (!deadlineByDay.has(key)) deadlineByDay.set(key, task.title)
-  }
-
-  const selectedEvents = eventsByDay.get(selectedKey) ?? []
-  const due = (tasksQuery.data ?? []).filter(
-    (t) => t.deadline && format(parseISO(t.deadline), 'yyyy-MM-dd') === selectedKey,
+  const events = eventsQuery.data ?? []
+  const records = buildAgenda(start, end, events, tasksQuery.data)
+  const selected = records.find((row) => isSameDay(row.date, anchor))!
+  const monthEvents = events.filter(
+    (e) => Date.parse(e.end) > monthStart.getTime() && Date.parse(e.start) <= monthEnd.getTime(),
   )
-
+  const loading = eventsQuery.isLoading || tasksQuery.isLoading
+  const error = eventsQuery.isError || tasksQuery.isError
   return (
-    <Card className="month-paper rounded-xl border shadow-sm">
-      <CardContent className="p-2 sm:p-4">
-        <div className="grid grid-cols-7">
-          {WEEKDAY_SHORT.map((label) => (
-            <div key={label} className="py-1 text-center text-xs font-medium text-muted-foreground">
-              {label}
-            </div>
-          ))}
-        </div>
+    <div className="planner">
+      <MonthGrid anchor={anchor} records={records} onSelect={onSelect} />
 
-        <div className="compact-month">
-          <div className="grid grid-cols-7">
-            {days.map((day) => {
-              const date = format(day, 'yyyy-MM-dd')
-              const hasEvents = eventsByDay.has(date)
-              const hasDeadline = deadlineByDay.has(date)
-              return (
-                <button
-                  type="button"
-                  key={date}
-                  disabled={!isSameMonth(day, anchor)}
-                  onClick={() => pick(day)}
-                  aria-pressed={selectedKey === date}
-                  aria-label={
-                    fmtDayMonth(day.toISOString()) +
-                    (hasEvents ? ', есть события' : '') +
-                    (hasDeadline ? ', есть задачи' : '')
-                  }
-                >
-                  {format(day, 'd')}
-                  <span>
-                    {hasEvents && <i />}
-                    {hasDeadline && <i className="due-mark" />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <div className="day-agenda">
-            <h2>{fmtDayMonth(selected.toISOString())}</h2>
-            <button type="button" onClick={() => onDayClick(selected)}>
-              + Событие
-            </button>
-          </div>
-          {eventsQuery.isLoading || tasksQuery.isLoading ? (
-            <Skeleton className="h-16" />
-          ) : !selectedEvents.length && !due.length ? (
-            <p className="quiet">На этот день планов нет</p>
-          ) : null}
-          {selectedEvents.map((event) => (
-            <button
-              type="button"
-              key={event.id}
-              className="event-line w-full text-left"
-              onClick={() => onEventClick(event)}
-            >
-              <span>{event.title}</span>
-              <b>{event.allDay ? 'Весь день' : fmtTime(event.start)}</b>
-            </button>
-          ))}
-          {due.map((task) => (
-            <div className="day-task" key={task.id}>
-              <b>{fmtTime(task.deadline)}</b> {task.title}
-            </div>
-          ))}
-        </div>
-
-        <div className="month-cells grid grid-cols-7">
-          {days.map((day) => {
-            const key = format(day, 'yyyy-MM-dd')
-            if (eventsQuery.isLoading) {
-              return (
-                <div
-                  key={key}
-                  className="m-0.5 min-h-[84px] rounded-lg border border-border/60 p-1 sm:min-h-[112px] sm:p-1.5"
-                >
-                  <Skeleton className="size-6 rounded-full" />
-                  <Skeleton className="mt-2 h-4 w-4/5 rounded-sm" />
-                </div>
-              )
-            }
-            const dayEvents = eventsByDay.get(key) ?? []
-            const deadlineTitle = deadlineByDay.get(key)
-            return (
-              <div
-                key={key}
-                role="button"
-                tabIndex={0}
-                onClick={() => onDayClick(day)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onDayClick(day)
-                  }
+      <section className="day-page" aria-label="Планы на день">
+        <header className="agenda-heading">
+          <h2 aria-live="polite">
+            {fmtDayMonth(anchor.toISOString())}
+            <small>{format(anchor, 'EEEE', { locale: ru })}</small>
+          </h2>
+          <Datebook />
+        </header>
+        <div className="agenda-records" aria-busy={loading}>
+          {loading && <Skeleton className="h-16" />}
+          {error && (
+            <div role="alert">
+              Не удалось загрузить{' '}
+              {eventsQuery.isError && tasksQuery.isError
+                ? 'планы'
+                : eventsQuery.isError
+                  ? 'события'
+                  : 'задачи'}
+              .
+              <button
+                type="button"
+                className="ink-link"
+                onClick={() => {
+                  if (eventsQuery.isError) void eventsQuery.refetch()
+                  if (tasksQuery.isError) void tasksQuery.refetch()
                 }}
-                aria-label={`Добавить событие на ${format(day, 'd.MM')}`}
-                className={cn(
-                  'm-0.5 flex min-h-[84px] cursor-pointer flex-col gap-0.5 rounded-lg border border-border/60 p-1 transition-colors hover:bg-accent/40 sm:min-h-[112px] sm:p-1.5',
-                  !isSameMonth(day, anchor) && 'opacity-40',
-                )}
               >
-                <span
-                  className={cn(
-                    'text-sm font-extrabold',
-                    isToday(day) &&
-                      'grid size-6 place-items-center rounded-full bg-primary font-semibold text-primary-foreground',
-                  )}
-                >
-                  {format(day, 'd')}
+                <BrushLabel>Повторить загрузку</BrushLabel>
+              </button>
+            </div>
+          )}
+          {!error && !loading && !selected.events.length && !selected.tasks.length && (
+            <p className="agenda-empty">На этот день планов нет</p>
+          )}
+          {selected.events.map((event) => (
+            <AgendaEvent key={event.id} event={event} onOpen={() => onEventClick(event)} />
+          ))}
+          {!!selected.tasks.length && <h3>Сроки задач</h3>}
+          {selected.tasks.map((task) => (
+            <div className="agenda-deadline" key={task.id}>
+              <i className="due-mark" aria-hidden="true" />
+              <b>{task.title}</b>
+              <span>{fmtTime(task.deadline)}</span>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="agenda-add" onClick={() => onEventClick(null)}>
+          <Plus />
+          <BrushLabel>Добавить событие</BrushLabel>
+        </button>
+        {!!monthEvents.length && (
+          <details className="month-events">
+            <summary>
+              <BrushLabel>События месяца</BrushLabel> <span>{monthEvents.length}</span> <ChevronDown />
+            </summary>
+            {monthEvents.map((event) => (
+              <button type="button" key={event.id} onClick={() => onEventClick(event)}>
+                <i
+                  className="event-slash"
+                  style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }}
+                />
+                <span>
+                  <b>{event.title}</b>
+                  <small>{timeRange(event, true)}</small>
                 </span>
-
-                {dayEvents.slice(0, MAX_EVENTS_PER_DAY).map((ev) => (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    title={ev.allDay ? ev.title : `${fmtTime(ev.start)}–${fmtTime(ev.end)} · ${ev.title}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onEventClick(ev)
-                    }}
-                    className={cn(
-                      'w-full truncate rounded px-1.5 py-0.5 text-left text-[13px] leading-tight',
-                      EVENT_COLOR_CLASSES[ev.color].chip,
-                    )}
-                  >
-                    {ev.allDay ? ev.title : `${fmtTime(ev.start)} ${ev.title}`}
-                  </button>
-                ))}
-                {dayEvents.length > MAX_EVENTS_PER_DAY && (
-                  <span className="mt-0.5 text-center text-[10px] text-muted-foreground">
-                    Ещё {dayEvents.length - MAX_EVENTS_PER_DAY}
-                  </span>
-                )}
-                {deadlineTitle && (
-                  <span
-                    title={`Задача: ${deadlineTitle}`}
-                    className="w-full truncate rounded border-l-2 border-rose-400 bg-rose-50 px-1.5 py-0.5 text-[13px] text-rose-800 "
-                  >
-                    Задача: {deadlineTitle}
-                  </span>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="month-legend mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            {EVENT_COLORS.map((c) => (
-              <span key={c} className={cn('size-2 rounded-full', EVENT_COLOR_CLASSES[c].dot)} />
+                <Pencil />
+              </button>
             ))}
-            Событие
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-[2px] bg-rose-400" />
-            Дедлайн задачи
-          </span>
-        </div>
-      </CardContent>
-    </Card>
+          </details>
+        )}
+      </section>
+    </div>
   )
 }

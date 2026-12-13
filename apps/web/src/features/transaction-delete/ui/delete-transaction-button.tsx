@@ -1,39 +1,28 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from '@/shared/ui/pen-icons'
-import { toast } from 'sonner'
 import type { TransactionDTO } from '@balance/contracts'
-import { invalidateBudget, transactionApi } from '@/entities/transaction'
-import { fmtDate } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
-import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
+import { Trash2 } from '@/shared/ui/pen-icons'
+import { recordLabel } from './use-delete-transaction'
 
-export function DeleteTransactionButton({ transaction }: { transaction: TransactionDTO }) {
-  const queryClient = useQueryClient()
-  const remove = useMutation({
-    mutationFn: () => transactionApi.remove(transaction.id),
-    onSuccess: () => {
-      toast.success('Запись удалена')
-      invalidateBudget(queryClient)
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
-
+export function DeleteTransactionButton({
+  transaction,
+  disabled,
+  onRequest,
+}: {
+  transaction: TransactionDTO
+  disabled: boolean
+  onRequest: (entry: TransactionDTO) => void
+}) {
   return (
-    <ConfirmDialog
-      title="Удалить запись?"
-      description={`Запись «${transaction.category}» за ${fmtDate(transaction.date)} будет удалена безвозвратно.`}
-      onConfirm={() => remove.mutate()}
-      trigger={
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8 text-muted-foreground hover:text-rose-600 "
-          aria-label="Удалить запись"
-          disabled={remove.isPending}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
-      }
-    />
+    <Button
+      variant="ghost"
+      size="icon"
+      className="remove-entry"
+      aria-label={'Удалить запись ' + recordLabel(transaction)}
+      aria-haspopup="dialog"
+      disabled={disabled}
+      onClick={() => onRequest(transaction)}
+    >
+      <Trash2 className="size-3.5" />
+    </Button>
   )
 }

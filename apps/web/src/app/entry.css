@@ -1,0 +1,391 @@
+/* A cover and an endpaper. At phone widths the two read as a single leaf. */
+.entrance,
+.turning-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  color: #151410;
+}
+.cover-spread {
+  width: min(100%, 1080px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  padding: clamp(6px, 1.7vw, 23px);
+}
+.book-cover,
+.entry-leaf,
+.error-leaf {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  background: white;
+  box-shadow: var(--shade);
+  border-radius: clamp(26px, 4.2vw, 52px);
+  min-height: clamp(530px, 74svh, 706px);
+  padding: clamp(65px, 8vw, 109px) clamp(28px, 4.1vw, 56px);
+}
+.book-cover {
+  padding-inline: clamp(22px, 3vw, 40px);
+  text-align: center;
+}
+.book-cover .nb-characters {
+  width: 76cqw;
+}
+.book-cover h1,
+.entry-body h2,
+.error-leaf h1 {
+  font-size: clamp(62px, 20cqw, 97px);
+  letter-spacing: -0.065em;
+  font-weight: 1000;
+  line-height: 0.98;
+  filter: url(#ink-edge);
+}
+.book-cover .book-swash {
+  width: 53cqw;
+  height: 4cqw;
+  margin: 1.75cqw auto 5.5cqw;
+}
+.book-cover p,
+.error-leaf p {
+  color: #114e74;
+  line-height: 1.13;
+  font-size: clamp(20px, 6.1cqw, 30px);
+  letter-spacing: -0.025em;
+  font-weight: 900;
+  text-wrap: balance;
+  max-width: 16em;
+}
+.entry-leaf .paper-corners svg {
+  transform: scaleX(-1);
+}
+.entry-leaf .paper-corners svg:first-child {
+  height: clamp(112px, 32cqw, 158px);
+}
+.entry-body {
+  width: 100%;
+  display: grid;
+  gap: clamp(14px, 4cqw, 23px);
+  font-size: clamp(1rem, 4.6cqw, 1.125rem);
+}
+.entry-body h2 {
+  font-size: clamp(42px, 14cqw, 59px);
+  letter-spacing: -0.05em;
+  margin-bottom: 0.1em;
+}
+.entry-body [role='alert'] {
+  color: #a72949;
+  line-height: 1.38;
+  font-weight: 850;
+  font-size: 1.02rem;
+  overflow-wrap: anywhere;
+}
+.entry-body [role='status'] {
+  color: #415566;
+  line-height: 1.32;
+}
+.entry-body [data-slot='field-label'] {
+  font-size: clamp(1.05rem, 5cqw, 1.25rem);
+  font-weight: 950;
+}
+.demo-login [data-slot='field-group'] {
+  gap: clamp(21px, 6.7cqw, 30px);
+}
+.demo-login .pen-field {
+  font-size: 1.12rem;
+}
+.demo-login input[data-slot='input'] {
+  height: clamp(51px, 14.2cqw, 63px);
+  font-size: clamp(1.04rem, 4.9cqw, 1.19rem);
+  font-weight: 780;
+}
+.demo-login [data-slot='field-description'] {
+  font-size: clamp(15px, 4.35cqw, 17px);
+  line-height: 1.35;
+  color: #495f6b;
+  font-weight: 740;
+  margin-top: 5px;
+  text-wrap: pretty;
+}
+.entry-body [data-pen-button] {
+  width: 100%;
+  min-height: clamp(52px, 15cqw, 62px);
+  font-size: clamp(17px, 5.6cqw, 22px);
+  font-weight: 950;
+  line-height: 1.1;
+  white-space: normal;
+}
+.entry-body .yandex-login {
+  --paper: #fffefa;
+  --paper-outline: #24211f;
+  color: #171512;
+  gap: 0.56em;
+  padding-inline: 8px;
+  font-size: clamp(16px, 5.2cqw, 21px);
+}
+.yandex-initial {
+  display: grid;
+  place-items: center;
+  height: 1.62em;
+  width: 1.62em;
+  flex: none;
+  border-radius: 50%;
+  color: white;
+  background: #d02c0c;
+  font-weight: 1000;
+}
+.entry-divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 1rem;
+  color: #54707f;
+  font-weight: 820;
+}
+.entry-divider::before,
+.entry-divider::after {
+  content: '';
+  flex: 1;
+  background: #adc8d5;
+  height: 2px;
+  clip-path: polygon(0 35%, 100% 0, 98% 90%, 2% 83%);
+}
+.entry-divider::after {
+  transform: rotate(180deg);
+}
+.connection-error {
+  display: grid;
+  gap: 14px;
+}
+.checking-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.error-leaf {
+  width: min(100%, 548px);
+  gap: 22px;
+  text-align: center;
+  min-height: min(67svh, 615px);
+}
+.error-leaf .nb-characters {
+  width: 65cqw;
+}
+.error-leaf h1 {
+  font-size: clamp(36px, 11cqw, 52px);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.error-leaf p {
+  font-size: clamp(17px, 5.1cqw, 21px);
+  line-height: 1.3;
+}
+.turning-page {
+  align-content: center;
+  gap: 12px;
+  background: white;
+}
+.turning-page .nb-characters {
+  width: min(68vw, 260px);
+}
+.turning-page p {
+  font-size: clamp(1.35rem, 6.5vw, 2rem);
+  font-weight: 950;
+  letter-spacing: -0.04em;
+}
+.turning-page svg {
+  width: min(48vw, 198px);
+  margin-top: -10px;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turning-page path {
+    animation: loading-line 1680ms cubic-bezier(0.15, 0.6, 0.28, 1) infinite;
+    stroke-dasharray: 1 2;
+  }
+  .turning-page path + path {
+    animation-delay: 65ms;
+    animation-fill-mode: both;
+  }
+}
+@keyframes loading-line {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  50%,
+  65% {
+    stroke-dashoffset: 0;
+  }
+  96%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.page-paper:has(.lost-page) {
+  max-width: 865px;
+  margin-inline: auto;
+}
+.lost-page {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 28px;
+  min-height: min(68svh, 700px);
+  text-align: center;
+}
+.lost-number {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 480px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(80px, 31cqw, 164px);
+  font-weight: 1000;
+  line-height: 1;
+  padding: 0.28em 0;
+  letter-spacing: -0.05em;
+}
+.lost-number span {
+  rotate: -7deg;
+  color: #151410;
+  filter: url(#ink-edge);
+}
+.lost-number span:last-child {
+  rotate: 6deg;
+}
+.lost-number img {
+  width: 0.77em;
+  height: auto;
+  margin: -0.14em 0.04em 0 0.11em;
+}
+.lost-page h1 {
+  font-size: clamp(32px, 8.2cqw, 49px);
+  padding-bottom: 0;
+}
+.lost-page h1::after {
+  display: none;
+}
+.lost-page [data-pen-button] {
+  font-size: clamp(17px, 5.2cqw, 20px);
+}
+@media (max-width: 860px) {
+  body:has(.entrance) {
+    background: white;
+  }
+  .cover-spread {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 574px;
+    gap: 0;
+    padding: 0;
+    min-height: min(100svh - 16px, 900px);
+    grid-template-rows: auto auto;
+    align-content: center;
+    row-gap: clamp(5px, 3svh, 32px);
+    position: relative;
+    isolation: isolate;
+    border-radius: clamp(24px, 6.6vw, 43px);
+  }
+  .book-cover,
+  .entry-leaf {
+    position: static;
+    isolation: auto;
+    min-height: 0;
+    box-shadow: none;
+    border-radius: inherit;
+    background: transparent;
+    container-type: normal;
+  }
+  .cover-spread {
+    container-type: inline-size;
+  }
+  .book-cover {
+    padding: clamp(16px, 5cqw, 34px) 5cqw 0;
+  }
+  .book-cover .nb-characters {
+    width: clamp(157px, 60cqw, 322px);
+  }
+  .book-cover h1 {
+    font-size: clamp(56px, 16.3cqw, 89px);
+  }
+  .book-cover .book-swash {
+    width: 40cqw;
+    height: 3.2cqw;
+    margin: 1.9cqw auto 3.2cqw;
+  }
+  .book-cover p {
+    font-size: clamp(19px, 5.8cqw, 29px);
+  }
+  .entry-leaf {
+    padding: clamp(30px, 8cqw, 48px) clamp(16px, 7cqw, 55px) clamp(51px, 14cqw, 80px);
+  }
+  .entry-leaf .paper-corners {
+    display: none;
+  }
+  .entry-body {
+    max-width: 438px;
+  }
+  .entry-body > p,
+  .connection-error {
+    text-align: center;
+  }
+  .entry-body:has(.demo-login) > p[role='alert'] {
+    text-align: left;
+  }
+  .entry-body .checking-entry {
+    justify-content: center;
+  }
+  .entry-body .connection-error button {
+    font-size: clamp(16px, 4.6cqw, 20px);
+    padding-inline: 7px;
+  }
+  .entry-body h2 {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .error-leaf {
+    box-shadow: none;
+  }
+}
+@media (max-width: 860px) and (max-height: 640px) {
+  .cover-spread {
+    row-gap: 10px;
+  }
+  .book-cover {
+    padding-top: 4px;
+  }
+  .book-cover .nb-characters {
+    width: min(52cqw, 182px);
+  }
+  .book-cover h1 {
+    font-size: clamp(48px, 15.2cqw, 60px);
+  }
+  .book-cover p {
+    font-size: 18px;
+  }
+  .entry-leaf {
+    padding-block: 18px 34px;
+  }
+  .entry-body {
+    gap: 12px;
+  }
+  .demo-login [data-slot='field-group'] {
+    gap: 14px;
+  }
+}

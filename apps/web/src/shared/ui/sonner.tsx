@@ -1,29 +1,37 @@
-import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from 'lucide-react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import { Bell, Check, X } from './pen-icons'
+import { Spinner } from './spinner'
 
-const Toaster = ({ ...props }: ToasterProps) => {
+function Attention() {
   return (
-    <Sonner
-      theme="light"
-      className="toaster group"
-      icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
-      }}
-      style={
-        {
-          '--normal-bg': 'var(--popover)',
-          '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'var(--border)',
-          '--border-radius': 'var(--radius)',
-        } as React.CSSProperties
-      }
-      {...props}
-    />
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeWidth="3.3"
+      aria-hidden="true"
+    >
+      <path d="m13 3.2-1.6 10m-.7 5.2v.65" />
+    </svg>
   )
 }
 
-export { Toaster }
+export function Toaster({ toastOptions, ...props }: ToasterProps) {
+  return (
+    <Sonner
+      containerAriaLabel="Уведомления"
+      toastOptions={{ closeButtonAriaLabel: 'Закрыть уведомление', ...toastOptions }}
+      icons={{
+        success: <Check />,
+        info: <Bell />,
+        warning: <Attention />,
+        error: <Attention />,
+        loading: <Spinner />,
+        close: <X />,
+      }}
+      {...props}
+      theme="light"
+    />
+  )
+}

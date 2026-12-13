@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { useNotifications } from '@/entities/notification'
+import type { NotificationDTO } from '@balance/contracts'
 import { routes } from '@/shared/config'
 import { showBrowserNotification } from './browser-notifications'
 
@@ -9,9 +9,8 @@ import { showBrowserNotification } from './browser-notifications'
  * Показывает тост (и системное уведомление, если вкладка в фоне) для новых
  * непрочитанных уведомлений, появившихся после открытия приложения.
  */
-export function useNewNotificationsToaster() {
+export function useNewNotificationsToaster(data: NotificationDTO[] | undefined) {
   const navigate = useNavigate()
-  const { data } = useNotifications()
   const seen = useRef<Set<string> | null>(null)
 
   useEffect(() => {

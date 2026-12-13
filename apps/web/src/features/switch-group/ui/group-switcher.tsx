@@ -1,53 +1,107 @@
-import { ChevronDown, Plus, User, Users } from '@/shared/ui/pen-icons'
+import { useState, type ComponentProps } from 'react'
+import { ChevronDown, Plus, User, Users, Check, RotateCcw } from '@/shared/ui/pen-icons'
 import { useNavigate } from 'react-router'
 import { useActiveGroup } from '@/entities/family-group'
-import { cn } from '@/shared/lib/cn'
 import { routes } from '@/shared/config'
-import { Button } from '@/shared/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu'
+import { PaperSurface } from '@/shared/ui/paper-surface'
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
-/** Переключение контекста данных: личные или конкретная семейная группа */
-export function GroupSwitcher() {
-  const navigate = useNavigate()
-  const { group: activeGroup, groupId, groups, setActiveGroupId } = useActiveGroup()
-
+/** The chosen family remains the current scope while the list of names is loading. */
+export function GroupButton(props: ComponentProps<'button'>) {
+  const { group, groupId } = useActiveGroup()
+  const name = groupId ? (group?.name ?? 'Семья') : 'Личное'
+  const Icon = groupId ? Users : User
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9 max-w-52 gap-2 font-medium">
-          {activeGroup ? <Users className="size-4 text-primary" /> : <User className="size-4 text-primary" />}
-          <span className="truncate">{activeGroup ? activeGroup.name : 'Личное'}</span>
-          <ChevronDown className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-60">
-        <DropdownMenuItem onClick={() => setActiveGroupId(null)} className={cn(!groupId && 'bg-accent')}>
-          <User className="size-4" />
-          Личное
-        </DropdownMenuItem>
+    <button type="button" className="scope-button" title={name} {...props}>
+      <PaperSurface seed="scope" />
+      <Icon />
+      <span>{name}</span>
+      <ChevronDown />
+    </button>
+  )
+}
+
+export function GroupOptions({ close }: { close: () => void }) {
+  const navigate = useNavigate()
+  const { groupId, groups, setActiveGroupId, isLoading, isError, refetch } = useActiveGroup()
+  const choose = (id: string | null) => {
+    setActiveGroupId(id)
+    close()
+  }
+  return (
+    <>
+      <h2 className="scope-title">Личное и семья</h2>
+      <div
+        className="scope-list"
+        onKeyDown={(event) => {
+          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+          const options = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+          )
+          const index = options.indexOf(event.target as HTMLButtonElement)
+          const offset = event.key === 'ArrowDown' ? 1 : -1
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? options.length - 1
+                : (index + offset + options.length) % options.length
+          options[next]?.focus()
+          event.preventDefault()
+        }}
+      >
+        <button type="button" onClick={() => choose(null)} aria-current={!groupId}>
+          <User />
+          Личное{!groupId && <Check />}
+        </button>
+        {isLoading && <p role="status">Загружаем семьи…</p>}
         {groups.map((g) => (
-          <DropdownMenuItem
-            key={g.id}
-            onClick={() => setActiveGroupId(g.id)}
-            className={cn(groupId === g.id && 'bg-accent')}
-          >
-            <Users className="size-4" />
-            <span className="truncate">{g.name}</span>
-            <span className="ml-auto text-xs text-muted-foreground">{g.members.length}</span>
-          </DropdownMenuItem>
+          <button type="button" key={g.id} onClick={() => choose(g.id)} aria-current={groupId === g.id}>
+            <Users />
+            <span>{g.name}</span>
+            {groupId === g.id ? (
+              <Check />
+            ) : (
+              <small>
+                <span className="sr-only">Участников </span>
+                {g.members.length}
+              </small>
+            )}
+          </button>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void navigate(routes.family)}>
-          <Plus className="size-4" />
+        {isError && (
+          <button type="button" onClick={() => void refetch()}>
+            <RotateCcw />
+            Обновить список семей
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            close()
+            void navigate(routes.family)
+          }}
+        >
+          <Plus />
           Создать или вступить в группу
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function GroupSwitcher() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <GroupButton />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="scope-options" aria-label="Личное и семья">
+        <div className="popover-scroll">
+          <GroupOptions close={() => setOpen(false)} />
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

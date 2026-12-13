@@ -14,22 +14,34 @@ export function clock(seconds: number) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
 }
 
-/** Keep completed work above the current action. Preserve order within each section. */
+/** Sort only the view. Saving the task still uses its original step order. */
 export function planSteps(steps: StepDTO[]) {
   const done = steps.filter((step) => step.done)
   const open = steps.filter((step) => !step.done)
-  const active = open.find((step) => step.startedAt) ?? open.find((step) => step.elapsedMs > 0) ?? open[0]
-  const queue = open.filter((step) => step !== active)
-  const ordered = [...done, ...(active ? [active] : []), ...queue]
-  const preview = ordered.slice(Math.max(0, Math.min(done.length - 1, ordered.length - 3))).slice(0, 3)
-  return { ordered, preview, done, active, next: queue[0] }
+  const running = open.filter((step) => step.startedAt)
+  const paused = open.filter((step) => !step.startedAt && step.elapsedMs > 0)
+  const ready = open.filter((step) => !step.startedAt && step.elapsedMs === 0)
+  const ordered = [...done, ...running, ...paused, ...ready]
+  return { ordered, done, active: running[0] ?? paused[0] ?? ready[0], next: ready[0] }
+}
+
+export function stepPhase(step: StepDTO, plan: ReturnType<typeof planSteps>, expired = false) {
+  if (step.done) return 'done'
+  if (expired || step.elapsedMs >= step.minutes * 60000) return 'expired'
+  if (step.startedAt) return 'running'
+  if (step.elapsedMs) return 'paused'
+  return step === plan.next ? 'next' : 'later'
+}
+
+const labels = {
+  done: 'Готово',
+  expired: 'Время вышло',
+  running: 'В работе',
+  paused: 'На паузе',
+  next: 'Дальше',
+  later: 'В очереди',
 }
 
 export function stepLabel(step: StepDTO, plan: ReturnType<typeof planSteps>, expired = false) {
-  if (step.done) return 'Готово'
-  if (expired || step.elapsedMs >= step.minutes * 60000) return 'Время вышло'
-  if (step.startedAt) return 'В работе'
-  if (step.elapsedMs) return 'На паузе'
-  if (step === plan.active) return 'Сейчас'
-  return step === plan.next ? 'Дальше' : 'В очереди'
+  return labels[stepPhase(step, plan, expired)]
 }

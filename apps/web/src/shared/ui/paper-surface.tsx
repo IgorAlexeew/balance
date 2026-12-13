@@ -1,3 +1,5 @@
+import { bindHatch } from '@/shared/lib/hatch'
+import { brushFrame, type Stroke } from '@/shared/lib/brush'
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   buildOutlinePath,
@@ -7,105 +9,6 @@ import {
   tabPaint,
   taskCardTabGeometry,
 } from '@/shared/lib/paper-geometry'
-
-/** One local mask per control. Leaving fades only the paint, not the paper or its label. */
-function bindHatch(target: HTMLElement, circle: SVGCircleElement, paint: SVGPathElement) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const lifetime = new AbortController()
-  const opts = { passive: true, signal: lifetime.signal }
-  let frame = 0,
-    release = 0,
-    progress = 0,
-    reach = 0
-  let touch: { id: number; x: number; y: number; started: number } | undefined
-  const clear = () => {
-    clearTimeout(release)
-    touch = undefined
-    target.removeAttribute('data-hatching')
-  }
-  const start = (x: number, y: number, restart = false) => {
-    if (target.matches(':disabled, [aria-disabled=true]')) return
-    const box = target.getBoundingClientRect()
-    if (!box.width || !box.height) return
-    if (restart || Number(getComputedStyle(paint).opacity) < 0.06) {
-      progress = 0
-      const cx = Math.max(0, Math.min(box.width, x - box.left))
-      const cy = Math.max(0, Math.min(box.height, y - box.top))
-      circle.setAttribute('cx', String(cx))
-      circle.setAttribute('cy', String(cy))
-      reach = (Math.hypot(Math.max(box.width - cx, cx), Math.max(box.height - cy, cy)) + 3) / 0.86
-      circle.setAttribute('r', '0')
-    }
-    cancelAnimationFrame(frame)
-    const from = progress
-    const begin = performance.now()
-    const draw = (now: number) => {
-      const t = reduced.matches ? 1 : Math.max(0, Math.min(1, (now - begin) / 560))
-      progress = 1 - (1 - from) * (1 - t) ** 2
-      circle.setAttribute('r', String(reach * progress))
-      if (t < 1 && progress < 1) frame = requestAnimationFrame(draw)
-    }
-    draw(begin)
-    target.setAttribute('data-hatching', '')
-  }
-  target.addEventListener(
-    'pointerenter',
-    (e) => {
-      if (e.pointerType !== 'mouse') return
-      clear()
-      start(e.clientX, e.clientY)
-    },
-    opts,
-  )
-  target.addEventListener(
-    'pointerleave',
-    (e) => {
-      if (e.pointerType === 'mouse' && !target.matches(':focus-visible')) clear()
-    },
-    opts,
-  )
-  target.addEventListener(
-    'focus',
-    () => {
-      if (!target.matches(':focus-visible')) return
-      const b = target.getBoundingClientRect()
-      start(b.left + b.width / 2, b.top + b.height / 2)
-    },
-    opts,
-  )
-  target.addEventListener('blur', clear, opts)
-  target.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.pointerType === 'mouse' || !e.isPrimary || e.button !== 0) return
-      clear()
-      touch = { id: e.pointerId, x: e.clientX, y: e.clientY, started: performance.now() }
-      start(e.clientX, e.clientY, true)
-    },
-    opts,
-  )
-  target.addEventListener(
-    'pointermove',
-    (e) => {
-      if (touch?.id === e.pointerId && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 12) clear()
-    },
-    opts,
-  )
-  target.addEventListener('pointercancel', clear, opts)
-  target.addEventListener(
-    'pointerup',
-    (e) => {
-      if (touch?.id === e.pointerId)
-        release = window.setTimeout(clear, Math.max(0, 510 - performance.now() + touch.started))
-    },
-    opts,
-  )
-  return () => {
-    clear()
-    lifetime.abort()
-    cancelAnimationFrame(frame)
-  }
-}
 
 export function PaperSurface({
   shape = 'slip',
@@ -122,13 +25,19 @@ export function PaperSurface({
     const svg = ref.current!
     const target = svg.parentElement!
     const profile = createOutlineProfile(seed)
-    const tab = target.querySelector<HTMLElement>('.step-tab')
+    const tab = shape === 'card' ? target.querySelector<HTMLElement>('.step-tab') : null
     const edge = svg.querySelector<SVGPathElement>('.paper-face')!
     const wave = svg.querySelector<SVGPathElement>('.paper-hatch')
     const line = svg.querySelector<SVGPathElement>('.paper-line')
     const tint = svg.querySelector<SVGPathElement>('.paper-tab')
+    const hatch = wave ? bindHatch(target, svg.querySelector('circle')!, wave) : undefined
+    // Revealing a previously filtered ledger row doesn't change its outline.
+    let width = 0,
+      height = 0
     const update = (w: number, h: number) => {
-      if (w < 3 || h < 3) return
+      if (w < 3 || h < 3 || (!tab && width === w && height === h)) return
+      width = w
+      height = h
       const radius = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 15
       const geometry = tab
         ? taskCardTabGeometry(w, h, radius, tab.offsetHeight, tab.offsetLeft, tab.offsetWidth)
@@ -142,26 +51,29 @@ export function PaperSurface({
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
       edge.setAttribute('d', outline)
       wave?.setAttribute('d', outline)
-      if (!geometry || !tab || !line || !tint) return
-      const { bodyTop, label } = geometry
+      hatch?.resize(w, h)
+      if (!line || !tint) return
+      const bodyTop = geometry?.bodyTop ?? 0
       line.setAttribute('d', buildOutlinePath(w - 9, h - bodyTop - 8, Math.max(8, radius - 4), profile))
       line.setAttribute('transform', 'translate(4.5 ' + (bodyTop + 4) + ')')
-      tint.setAttribute('d', tabPaint(geometry))
+      tint.setAttribute('d', geometry ? tabPaint(geometry) : '')
+      if (!geometry || !tab) return
+      const { label } = geometry
       tab.style.setProperty('--tilt', label.angle + 'deg')
       tab.style.setProperty('--tab-x', label.centerX - tab.offsetLeft - tab.offsetWidth / 2 + 'px')
       tab.style.setProperty('--tab-y', label.centerY - tab.offsetTop - tab.offsetHeight / 2 + 'px')
       tab.style.setProperty('--max-size', label.maxFontSize + 'px')
     }
-    const observer = new ResizeObserver(([entry]) => {
-      const size = entry?.borderBoxSize?.[0]
+    const observer = new ResizeObserver((entries) => {
+      const size = entries.find((entry) => entry.target === target)?.borderBoxSize?.[0]
       update(size?.inlineSize ?? target.offsetWidth, size?.blockSize ?? target.offsetHeight)
     })
     update(target.offsetWidth, target.offsetHeight)
     observer.observe(target, { box: 'border-box' })
-    const cleanup = wave ? bindHatch(target, svg.querySelector('circle')!, wave) : undefined
+    if (tab) observer.observe(tab)
     return () => {
       observer.disconnect()
-      cleanup?.()
+      hatch?.destroy()
     }
   }, [shape, seed, hover])
   return (
@@ -185,12 +97,99 @@ export function PaperSurface({
   )
 }
 
+/** A moving tip covers the stationary, full-size hairs of the stroke. */
+function brushWindow([start, end]: Stroke) {
+  const left = 256 * start - 8,
+    right = 256 * end - 8
+  const tip = Math.min(8, (right - left) * 0.4)
+  // A few uneven tufts stay visible as the hand lifts or goes back over wet paint.
+  return `M${left} 0 H${right - tip} L${right - tip * 0.28} 3.9 L${right - tip * 0.64} 4.7
+    Q${right} 5 ${right} 6.4 L${right - tip * 0.23} 7.3 L${right - tip * 0.08} 8.5
+    L${right - tip * 0.52} 9 L${right - tip * 0.15} 10.1 L${right - tip * 0.8} 12.1 L${right - tip * 0.51} 13.5 L${right - tip} 16
+    H${left + tip * 0.4} L${left + tip * 0.8} 10.4 L${left + tip * 0.25} 9.5 L${left + tip} 7 L${left + tip * 0.4} 6.2 Z`
+}
+
+function followBrush(label: HTMLElement, mask: SVGPathElement) {
+  const control = label.closest('a,button,summary')
+  if (!control) return
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const events = new AbortController()
+  const opts = { signal: events.signal }
+  let frame = 0
+  let segments: Stroke[] = []
+  let hovered = false
+  let visible = false
+  function update() {
+    const draw = hovered || !!control?.matches(':focus-visible,[aria-current=page]')
+    if (visible === draw) return
+    visible = draw
+    cancelAnimationFrame(frame)
+    const start = performance.now()
+    const before = segments
+    const duration = draw ? 380 : 230
+    function paint(now: number) {
+      const fraction = reduced.matches ? 1 : (now - start) / duration
+      segments = brushFrame(before, draw, fraction)
+      mask.setAttribute('d', segments.map(brushWindow).join(' '))
+      if (fraction < 1) frame = requestAnimationFrame(paint)
+    }
+    paint(start)
+  }
+  control.addEventListener(
+    'pointerenter',
+    (event) => {
+      if ((event as PointerEvent).pointerType === 'touch') return
+      hovered = true
+      update()
+    },
+    opts,
+  )
+  control.addEventListener(
+    'pointerleave',
+    () => {
+      hovered = false
+      update()
+    },
+    opts,
+  )
+  control.addEventListener('focus', update, opts)
+  control.addEventListener('blur', update, opts)
+  const current = new MutationObserver(update)
+  current.observe(control, { attributes: true, attributeFilter: ['aria-current'] })
+  update()
+  return () => {
+    current.disconnect()
+    events.abort()
+    cancelAnimationFrame(frame)
+  }
+}
+
 export function BrushLabel({ children }: { children: ReactNode }) {
+  const id = useId()
+  const label = useRef<HTMLSpanElement>(null)
+  const mask = useRef<SVGPathElement>(null)
+  useLayoutEffect(() => followBrush(label.current!, mask.current!), [])
   return (
-    <span className="pencil-hover">
+    <span ref={label} className="pencil-hover">
       {children}
-      <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true" className="brush-mark">
-        <path d="M2 8 C50 6 112 7 172 3 C197 1 221 0 238 2 L236 7 C190 7 131 10 72 11 C37 12 13 12 2 10 Z" />
+      <svg viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true" className="brush-mark">
+        <clipPath id={id}>
+          <path ref={mask} />
+        </clipPath>
+        <g clipPath={'url(#' + id + ')'}>
+          <path d="M1 10Q18 7 52 7.7L47 8.2C90 7.4 109 9.1 171 3.9Q209 .2 238 2.7L231 4.3L237 5.3L226 6L230 6.8Q201 6 169 8.8L172 8Q119 13 74 12.8L83 12Q34 14.8 8 11.6L18 11Z" />
+          <path
+            opacity=".7"
+            d="M2 11.9Q17 14 47 13.9L29 15ZM76 6.6L125 5.8L86 7.8ZM99 13.2Q150 8 210 8Q168 9.9 131 12.8ZM170 3Q203 -.9 235 1.8L222 3.2Z"
+          />
+          <path
+            opacity=".56"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth=".92"
+            d="M4 8.4Q26 6.5 46 6.9M50 14Q74 12 95 14M118 5.6L156 4.9M209 7.8l30-.2"
+          />
+        </g>
       </svg>
     </span>
   )

@@ -5,7 +5,7 @@ export function Characters() {
 export function Sparks() {
   return (
     <svg
-      viewBox="0 0 42 36"
+      viewBox="0 0 48 51"
       className="nb-sparks"
       aria-hidden="true"
       fill="none"
@@ -13,7 +13,7 @@ export function Sparks() {
       strokeWidth="4.3"
       strokeLinecap="round"
     >
-      <path d="M5 19Q7 11 11 4 M16 24Q22 18 30 15 M22 32L38 30" />
+      <path d="M4 26Q10 12 17 4M19 34q12-7 24-10M24 46l17 1" />
     </svg>
   )
 }
@@ -39,10 +39,24 @@ export function PageHeading({
   return (
     <header className="page-heading">
       <div>
-        <h1>{title}</h1>
+        <h1 tabIndex={-1}>{title}</h1>
         {scope && <p>{scope}</p>}
       </div>
       {children && <div className="page-actions">{children}</div>}
     </header>
+  )
+}
+
+/** Separate windows onto the v7 drawing. A long page leaves both stains at their original scale. */
+export function PaperCorners() {
+  return (
+    <div aria-hidden="true" className="paper-corners">
+      <svg viewBox="0 0 580 260" preserveAspectRatio="none">
+        <use href="#corners" width="580" height="800" filter="url(#brushwash)" />
+      </svg>
+      <svg viewBox="0 0 580 110" preserveAspectRatio="none">
+        <use href="#corners" width="580" height="800" y="-690" filter="url(#brushwash)" />
+      </svg>
+    </div>
   )
 }

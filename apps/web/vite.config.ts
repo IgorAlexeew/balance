@@ -23,6 +23,12 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+    // React and the router can stay cached between changes to the notebook.
+    rollupOptions: {
+      output: {
+        manualChunks: { react: ['react', 'react-dom/client', 'react-router'] },
+      },
+    },
   },
   test: {
     environment: 'node',

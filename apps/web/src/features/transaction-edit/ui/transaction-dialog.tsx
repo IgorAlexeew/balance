@@ -1,21 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { TrendingDown, TrendingUp } from '@/shared/ui/pen-icons'
+import { Check, TrendingDown, TrendingUp } from '@/shared/ui/pen-icons'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
-import { TRANSACTION_TYPES, type TransactionDTO } from '@balance/contracts'
+import { MAX_AMOUNT_KOPECKS, TRANSACTION_TYPES, type TransactionDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import {
-  CategoryIcon,
+  CategoryChip,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   invalidateBudget,
   transactionApi,
 } from '@/entities/transaction'
 import { PaperSurface } from '@/shared/ui/paper-surface'
-import { kopecksToInput, parseRublesToKopecks, todayLocalDate } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/button'
+import { formatMoney, kopecksToInput, parseRublesToKopecks, todayLocalDate } from '@/shared/lib/format'
+import { Button, SubmitButton } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
 import {
   Dialog,
@@ -27,18 +27,29 @@ import {
 } from '@/shared/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Spinner } from '@/shared/ui/spinner'
+import { Textarea } from '@/shared/ui/textarea'
 
 const formSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
   amount: z
     .string()
-    .refine((v) => parseRublesToKopecks(v) !== null, 'Сумма больше нуля, не более двух знаков после запятой'),
+    .refine(
+      (v) => parseRublesToKopecks(v) !== null,
+      'Введите сумму больше нуля, до двух знаков после запятой',
+    )
+    .refine(
+      (v) => (parseRublesToKopecks(v) ?? 0) <= MAX_AMOUNT_KOPECKS,
+      'Максимальная сумма — ' + formatMoney(MAX_AMOUNT_KOPECKS),
+    ),
   category: z.string().min(1, 'Выберите категорию'),
   description: z.string().max(500),
   date: z.string().min(1, 'Укажите дату'),
 })
 type FormValues = z.infer<typeof formSchema>
+
+const categoriesByType = { expense: EXPENSE_CATEGORIES, income: INCOME_CATEGORIES }
 
 const TYPE_OPTIONS = [
   {
@@ -57,12 +68,14 @@ export function TransactionDialog({
   open,
   onOpenChange,
   transaction,
+  onSaved,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   transaction: TransactionDTO | null
+  onSaved?: (saved: TransactionDTO) => void
 }) {
-  const { groupId } = useActiveGroup()
+  const { groupId, group } = useActiveGroup()
   const queryClient = useQueryClient()
 
   // Родитель пересоздаёт диалог через key при каждом открытии
@@ -77,7 +90,7 @@ export function TransactionDialog({
     },
   })
   const type = useWatch({ control: form.control, name: 'type' })
-  const categories = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
+  const categories = categoriesByType[type]
 
   const save = useMutation({
     mutationFn: (v: FormValues) => {
@@ -92,9 +105,10 @@ export function TransactionDialog({
         ? transactionApi.update(transaction.id, input)
         : transactionApi.create({ ...input, groupId })
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       toast.success(transaction ? 'Запись обновлена' : 'Запись добавлена')
       invalidateBudget(queryClient)
+      onSaved?.(saved)
       onOpenChange(false)
     },
     onError: (e: Error) => toast.error(e.message),
@@ -106,16 +120,23 @@ export function TransactionDialog({
         <DialogHeader>
           <DialogTitle>{transaction ? 'Редактировать запись' : 'Новая запись'}</DialogTitle>
           <DialogDescription>
-            {transaction ? 'Измените параметры операции' : 'Запишите доход или расход за день'}
+            {groupId ? (group ? 'Бюджет группы «' + group.name + '»' : 'Общий бюджет') : 'Личный бюджет'}
           </DialogDescription>
         </DialogHeader>
-        <form noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))} className="grid gap-4">
-          <FieldGroup className="gap-4">
+        <form
+          noValidate
+          aria-busy={save.isPending}
+          onSubmit={form.handleSubmit((v) => {
+            if (!save.isPending) save.mutate(v)
+          })}
+          className="grid gap-4"
+        >
+          <FieldGroup inert={save.isPending}>
             <Controller
               name="type"
               control={form.control}
               render={({ field }) => (
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Тип операции">
+                <div className="entry-type" role="group" aria-label="Тип операции">
                   {TYPE_OPTIONS.map((o) => (
                     <button
                       key={o.value}
@@ -124,7 +145,7 @@ export function TransactionDialog({
                       onClick={() => {
                         if (field.value === o.value) return
                         field.onChange(o.value)
-                        const list = o.value === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES
+                        const list = categoriesByType[o.value]
                         if (!list.some((c) => c.name === form.getValues('category')))
                           form.setValue('category', '')
                       }}
@@ -134,58 +155,86 @@ export function TransactionDialog({
                       <PaperSurface seed={o.value} />
                       <o.icon className="size-4" />
                       {o.label}
+                      {field.value === o.value && <Check className="size-4" />}
                     </button>
                   ))}
                 </div>
               )}
             />
 
-            <Controller
-              name="amount"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="tx-amount">Сумма, ₽</FieldLabel>
-                  <Input
-                    {...field}
-                    id="tx-amount"
-                    inputMode="decimal"
-                    placeholder="0"
-                    autoComplete="off"
-                    aria-invalid={fieldState.invalid}
-                    autoFocus
-                  />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
+            <div className="entry-figures">
+              <Controller
+                name="amount"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="tx-amount">Сумма, ₽</FieldLabel>
+                    <Input
+                      {...field}
+                      id="tx-amount"
+                      aria-describedby={fieldState.invalid ? 'tx-amount-error' : undefined}
+                      inputMode="decimal"
+                      placeholder="0"
+                      autoComplete="off"
+                      aria-invalid={fieldState.invalid}
+                      autoFocus
+                    />
+                    <FieldError id="tx-amount-error" errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              <Controller
+                name="date"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="tx-date">Дата</FieldLabel>
+                    <DatePicker
+                      id="tx-date"
+                      ref={field.ref}
+                      descriptionId={fieldState.invalid ? 'tx-date-error' : undefined}
+                      value={field.value}
+                      onChange={field.onChange}
+                      invalid={fieldState.invalid}
+                    />
+                    <FieldError id="tx-date-error" errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
 
             <Controller
               name="category"
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel>Категория</FieldLabel>
-                  <div className="category-options">
-                    {categories.map((c) => {
-                      const selected = field.value === c.name
-                      return (
-                        <button
-                          key={c.name}
-                          type="button"
-                          onClick={() => field.onChange(c.name)}
-                          aria-pressed={selected}
-                          title={c.name}
-                          className="choice-ink"
-                        >
-                          <PaperSurface seed={c.name} />
-                          <CategoryIcon category={c.name} />
-                          <span>{c.name}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldLabel htmlFor="tx-category">Категория</FieldLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      id="tx-category"
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={fieldState.invalid ? 'tx-category-error' : undefined}
+                    >
+                      <SelectValue placeholder="Выберите категорию" />
+                    </SelectTrigger>
+                    <SelectContent className="entry-categories" align="start">
+                      {transaction &&
+                        transaction.type === type &&
+                        !categories.some((c) => c.name === transaction.category) && (
+                          <SelectItem value={transaction.category}>
+                            <CategoryChip category={transaction.category} />
+                          </SelectItem>
+                        )}
+                      {categories.map(({ name }) => (
+                        <SelectItem key={name} value={name} textValue={name}>
+                          <CategoryChip category={name} />
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError id="tx-category-error" errors={[fieldState.error]} />
                 </Field>
               )}
             />
@@ -195,30 +244,17 @@ export function TransactionDialog({
               control={form.control}
               render={({ field }) => (
                 <Field>
-                  <FieldLabel htmlFor="tx-description">Описание</FieldLabel>
-                  <Input
+                  <FieldLabel htmlFor="tx-description">
+                    Описание
+                    <span>{field.value.length > 400 ? field.value.length + ' / 500' : 'необязательно'}</span>
+                  </FieldLabel>
+                  <Textarea
                     {...field}
                     id="tx-description"
-                    placeholder="Например, продукты на неделю"
+                    placeholder={type === 'expense' ? 'Продукты на неделю' : 'Оплата проекта'}
+                    rows={2}
                     maxLength={500}
                   />
-                </Field>
-              )}
-            />
-
-            <Controller
-              name="date"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="tx-date">Дата</FieldLabel>
-                  <DatePicker
-                    id="tx-date"
-                    value={field.value}
-                    onChange={field.onChange}
-                    invalid={fieldState.invalid}
-                  />
-                  <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
@@ -233,10 +269,10 @@ export function TransactionDialog({
             >
               Отмена
             </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Spinner />}
+            <SubmitButton busy={save.isPending}>
+              {save.isPending && <Spinner aria-hidden="true" />}
               {transaction ? 'Сохранить' : 'Добавить'}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

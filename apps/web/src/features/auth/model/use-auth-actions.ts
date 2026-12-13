@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate, type Path } from 'react-router'
 import { toast } from 'sonner'
 import { useActiveGroupStore } from '@/entities/family-group'
 import { sessionApi, sessionKeys } from '@/entities/session'
@@ -8,11 +8,17 @@ import { routes } from '@/shared/config'
 export function useDemoLogin() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const from = state?.from as Path | undefined
+  const destination =
+    from && Object.values(routes).some((route) => route !== routes.login && route === from.pathname)
+      ? from
+      : routes.dashboard
   return useMutation({
     mutationFn: (name: string) => sessionApi.demoLogin({ name: name.trim() || undefined }),
     onSuccess: async () => {
       queryClient.clear()
-      await navigate(routes.dashboard, { replace: true })
+      await navigate(destination, { replace: true })
     },
     onError: (e: Error) => toast.error(e.message),
   })

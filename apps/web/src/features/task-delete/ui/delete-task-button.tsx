@@ -11,9 +11,9 @@ export function DeleteTaskButton({ task }: { task: TaskDTO }) {
   const queryClient = useQueryClient()
   const remove = useMutation({
     mutationFn: () => taskApi.remove(task.id),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success('Задача удалена')
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
+      await queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -29,7 +29,11 @@ export function DeleteTaskButton({ task }: { task: TaskDTO }) {
           size="icon"
           className="size-8 text-muted-foreground hover:text-destructive"
           aria-label={`Удалить задачу «${task.title}»`}
-          disabled={remove.isPending}
+          aria-disabled={remove.isPending}
+          aria-busy={remove.isPending}
+          onClick={(event) => {
+            if (remove.isPending) event.preventDefault()
+          }}
         >
           {remove.isPending ? <Spinner className="size-3.5" /> : <Trash2 className="size-3.5" />}
         </Button>

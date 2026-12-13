@@ -1,23 +1,45 @@
+import { Link } from 'react-router'
 import type { BudgetSummaryDTO } from '@balance/contracts'
 import { formatMoney } from '@/shared/lib/format'
+import { Button } from './button'
+import { RotateCcw, TrendingDown, TrendingUp } from './pen-icons'
 import { Pocket } from './pocket'
 import { PaintedWash } from './paper-ink'
-import { PaperSurface } from './paper-surface'
-import { Link } from 'react-router'
+
+export function BudgetRetry({ balance, entries }: { balance?: () => void; entries?: () => void }) {
+  if (!balance && !entries) return null
+  const subject = balance && entries ? 'бюджет' : balance ? 'баланс' : 'операции'
+  return (
+    <div className="budget-retry">
+      <p role="alert">Не удалось загрузить {subject}</p>
+      <Button
+        variant="outline"
+        type="button"
+        onClick={() => {
+          balance?.()
+          entries?.()
+        }}
+      >
+        <RotateCcw /> Повторить загрузку
+      </Button>
+    </div>
+  )
+}
+
 export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; label: string; to?: string }) {
   const value = formatMoney(data.balance)
   const content = (
     <>
       <PaintedWash />
-      <div>
-        <span>{label}</span>
-        <strong data-digits={value.length > 12 ? 'long' : value.length > 9 ? 'medium' : 'short'}>
-          {value}
-        </strong>
-      </div>
+      <span>{label}</span>
+      <strong data-digits={value.length > 13 ? 'long' : value.length > 9 ? 'medium' : 'short'}>
+        {value}
+      </strong>
       <Pocket />
     </>
   )
+  const income = formatMoney(data.totalIncome)
+  const expense = formatMoney(data.totalExpense)
   return (
     <div className="ledger">
       {to ? (
@@ -27,20 +49,20 @@ export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; lab
       ) : (
         <div className="wallet-balance">{content}</div>
       )}
-      <div className="book-totals">
-        {(
-          [
-            ['income', 'Доходы', data.totalIncome],
-            ['expense', 'Расходы', data.totalExpense],
-          ] as const
-        ).map(([id, title, amount]) => (
-          <div key={id}>
-            <PaperSurface seed={id} hover={false} />
-            <span>{title}</span>
-            <strong>{formatMoney(amount)}</strong>
-          </div>
-        ))}
-      </div>
+      <dl className="book-totals" data-long={Math.max(income.length, expense.length) > 12}>
+        <div>
+          <dt>
+            <TrendingUp /> Доходы
+          </dt>
+          <dd>{income}</dd>
+        </div>
+        <div>
+          <dt>
+            <TrendingDown /> Расходы
+          </dt>
+          <dd>{expense}</dd>
+        </div>
+      </dl>
     </div>
   )
 }

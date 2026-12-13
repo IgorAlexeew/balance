@@ -4,6 +4,7 @@ import { XIcon } from '@/shared/ui/pen-icons'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { Button } from '@/shared/ui/button'
+import { PaperSurface } from './paper-surface'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -25,13 +26,74 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn(
-        'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
-        className,
-      )}
+      className={cn('fixed inset-0 z-50', className)}
       {...props}
     />
   )
+}
+
+/** A controlled dialog can open from any button. Record it before an autoFocus input mounts.
+ * Radix gets the first chance to return focus to an explicit Trigger. */
+export function useDialogFocus() {
+  const opener = React.useRef<HTMLElement | null>(null)
+  const rememberOpener = React.useCallback((overlay: HTMLDivElement | null) => {
+    if (!overlay || opener.current?.isConnected) return
+    const active = overlay.ownerDocument.activeElement
+    if (active instanceof HTMLElement && active !== overlay.ownerDocument.body) opener.current = active
+  }, [])
+  function restoreFocus() {
+    const target = opener.current
+    opener.current = null
+    if (!target) return
+    queueMicrotask(() => {
+      const doc = target.ownerDocument
+      if (target.isConnected && doc.activeElement === doc.body) target.focus({ preventScroll: true })
+    })
+  }
+  return { rememberOpener, restoreFocus }
+}
+
+function revealInvalidField(event: React.FocusEvent<HTMLDivElement>) {
+  const field = event.target.closest<HTMLElement>(
+    '[data-slot="field"][data-invalid="true"],.step-fields > div:has([role="alert"])',
+  )
+  field?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+/** The painted corners live on the sheet. Scrolling the fields never moves or stretches them. */
+export function DialogPaper({ children }: { children: React.ReactNode }) {
+  const seed = React.useId()
+  return (
+    <>
+      <PaperSurface seed={seed} hover={false} />
+      <div aria-hidden="true" className="dialog-corners">
+        <svg viewBox="0 0 170 72">
+          <path
+            filter="url(#brushwash)"
+            fill="#c4e8f8"
+            d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"
+          />
+        </svg>
+        <svg viewBox="350 292 150 68">
+          <path
+            filter="url(#brushwash)"
+            fill="#f6c0ca"
+            d="M520 299c-24 4-37 22-73 32-27 7-60 7-83 29l-4 13h161Z"
+          />
+        </svg>
+      </div>
+      <div className="dialog-scroll" onFocusCapture={revealInvalidField}>
+        {children}
+      </div>
+    </>
+  )
+}
+
+/** Closing a notification must leave the interrupted form or timer in place. */
+export function keepOpenOnToast(event: Event) {
+  if (event.target instanceof Element && event.target.closest('[data-sonner-toast]')) {
+    event.preventDefault()
+  }
 }
 
 function DialogContent({
@@ -42,40 +104,33 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const { rememberOpener, restoreFocus } = useDialogFocus()
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay ref={rememberOpener} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg',
-          className,
-        )}
+        onCloseAutoFocus={restoreFocus}
+        onInteractOutside={keepOpenOnToast}
+        className={cn('dialog-sheet sm:max-w-lg', className)}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Закрыть</span>
-          </DialogPrimitive.Close>
-        )}
+        <DialogPaper>
+          {children}
+          {showCloseButton && (
+            <DialogPrimitive.Close data-slot="dialog-close">
+              <XIcon />
+              <span className="sr-only">Закрыть</span>
+            </DialogPrimitive.Close>
+          )}
+        </DialogPaper>
       </DialogPrimitive.Content>
     </DialogPortal>
   )
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="dialog-header" className={className} {...props} />
 }
 
 function DialogFooter({
@@ -87,11 +142,7 @@ function DialogFooter({
   showCloseButton?: boolean
 }) {
   return (
-    <div
-      data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
-    >
+    <div data-slot="dialog-footer" className={className} {...props}>
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
@@ -103,13 +154,7 @@ function DialogFooter({
 }
 
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold', className)}
-      {...props}
-    />
-  )
+  return <DialogPrimitive.Title data-slot="dialog-title" className={className} {...props} />
 }
 
 function DialogDescription({

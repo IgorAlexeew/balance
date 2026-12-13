@@ -19,9 +19,9 @@ it('держит в фокусе текущий шаг и не меняет ис
     { ...base, id: 'c', startedAt: '2026-01-02T03:04:05Z' },
     { ...base, id: 'd' },
   ]
-  expect(planSteps(list).preview.map((s) => s.id)).toEqual(['b', 'c', 'a'])
+  expect(planSteps(list).ordered.map((s) => s.id)).toEqual(['b', 'c', 'a', 'd'])
   expect(list[0]).toBe(base)
-  expect(planSteps([]).preview).toEqual([])
+  expect(planSteps([]).ordered).toEqual([])
 })
 
 it('отличает время, которое вышло, от выполненного шага', () => {
@@ -30,4 +30,21 @@ it('отличает время, которое вышло, от выполне�
   expect(stepLabel(spent, plan)).toBe('Время вышло')
   expect(stepLabel({ ...base, startedAt: new Date(100).toISOString() }, plan, true)).toBe('Время вышло')
   expect(stepLabel({ ...spent, done: true }, plan, true)).toBe('Готово')
+})
+
+it('показывает все паузы и одну следующую подзадачу', () => {
+  const ready = { ...base, id: 'ready' }
+  const queue = { ...base, id: 'queue' }
+  const paused = { ...base, id: 'paused', elapsedMs: 100 }
+  const running = { ...base, id: 'running', startedAt: new Date(500).toISOString() }
+  const plan = planSteps([ready, paused, queue, running])
+  expect(plan.ordered.map((s) => stepLabel(s, plan))).toEqual(['В работе', 'На паузе', 'Дальше', 'В очереди'])
+  expect(plan.active).toBe(running)
+  expect(planSteps([ready, queue]).next).toBe(ready)
+})
+
+it('сохраняет остаток при досрочном завершении', () => {
+  expect(clock(remainingSeconds({ ...base, done: true, minutes: 90, elapsedMs: 16000 }, 100000))).toBe(
+    '89:44',
+  )
 })
