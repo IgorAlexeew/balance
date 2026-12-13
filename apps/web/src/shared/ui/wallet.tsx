@@ -3,7 +3,6 @@ import type { BudgetSummaryDTO } from '@balance/contracts'
 import { formatMoney } from '@/shared/lib/format'
 import { Button } from './button'
 import { RotateCcw, TrendingDown, TrendingUp } from './pen-icons'
-import { Pocket } from './pocket'
 import { PaintedWash } from './paper-ink'
 
 export function BudgetRetry({ balance, entries }: { balance?: () => void; entries?: () => void }) {
@@ -35,7 +34,7 @@ export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; lab
       <strong data-digits={value.length > 13 ? 'long' : value.length > 9 ? 'medium' : 'short'}>
         {value}
       </strong>
-      <Pocket />
+      <img className="pocket-art" src="/notebook/wallet.webp" width="624" height="624" alt="" />
     </>
   )
   const income = formatMoney(data.totalIncome)

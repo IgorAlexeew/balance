@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useSyncExternalStore } from 'react'
 import { Check, Play, Pause, RotateCcw, ArrowLeft, ListTodo, Plus } from '@/shared/ui/pen-icons'
 import type { StepDTO, StepCommand } from '@balance/contracts'
 import { clock, duration, remainingSeconds } from '@/entities/task'
-import { Sparks } from '@/shared/ui/notebook'
+import { PaperCorners, Sparks } from '@/shared/ui/notebook'
 import { PaintedWash } from '@/shared/ui/paper-ink'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 import { Spinner } from '@/shared/ui/spinner'
@@ -36,27 +36,10 @@ function useCountdown(step: StepDTO) {
   return useSyncExternalStore(subscribe, () => remainingSeconds(step, Date.now()))
 }
 
-function TimerCorners() {
-  return (
-    <svg className="timer-corners" viewBox="0 0 580 800" preserveAspectRatio="none" aria-hidden="true">
-      <path
-        filter="url(#brushwash)"
-        fill="#9ed8f1"
-        d="M-15-14h205c-15 28-34 36-68 49-26 10-53 8-79 10C4 48-11 72-18 89ZM-11 713c27 33 54 43 85 53 30 9 51 27 62 43H-17Z"
-      />
-      <path
-        filter="url(#brushwash)"
-        fill="#f6c0ca"
-        d="M598-16H424c6 32 16 63 44 82 36 25 72 13 96 63 10 20 19 31 32 40ZM592 691c-13 13-23 35-44 52-24 20-74 24-110 32-31 7-67 16-92 37h252Z"
-      />
-    </svg>
-  )
-}
-
 export function EmptyTimer({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="book-page timer-sheet timer-vacant" aria-label="Таймер">
-      <TimerCorners />
+      <PaperCorners timer />
       <div>
         <img width="454" height="578" src="/notebook/orb-v7.webp" alt="" />
         <h2>Таймер</h2>
@@ -115,7 +98,7 @@ export function StepTimer({
   const Primary = state === 'running' ? Pause : state === 'expired' ? RotateCcw : Play
   return (
     <section className="book-page timer-sheet" aria-label="Таймер" data-state={state}>
-      <TimerCorners />
+      <PaperCorners timer />
       <BookBar
         timer
         back={back}

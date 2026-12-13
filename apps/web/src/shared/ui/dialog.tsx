@@ -69,16 +69,16 @@ export function DialogPaper({ children }: { children: React.ReactNode }) {
       <div aria-hidden="true" className="dialog-corners">
         <svg viewBox="0 0 170 72">
           <path
-            filter="url(#brushwash)"
+            filter="url(#cover-grain)"
             fill="#c4e8f8"
             d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"
           />
         </svg>
         <svg viewBox="350 292 150 68">
           <path
-            filter="url(#brushwash)"
-            fill="#f6c0ca"
-            d="M520 299c-24 4-37 22-73 32-27 7-60 7-83 29l-4 13h161Z"
+            filter="url(#cover-grain)"
+            fill="#ffd2de"
+            d="M524 308C492 312 474 336 450 340C412 346 385 340 353 363L350 380H522Z"
           />
         </svg>
       </div>

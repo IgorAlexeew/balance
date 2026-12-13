@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
-import { PaperSurface } from './paper-surface'
+import { BrushLabel } from './paper-surface'
 
 export function Tabs(props: ComponentProps<typeof TabsPrimitive.Root>) {
   return <TabsPrimitive.Root data-slot="tabs" {...props} />
@@ -16,8 +16,7 @@ export function TabsList({
 export function TabsTrigger({ children, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger data-slot="tabs-trigger" {...props}>
-      <PaperSurface seed={props.value} hover={!props.disabled} />
-      {children}
+      <BrushLabel>{children}</BrushLabel>
     </TabsPrimitive.Trigger>
   )
 }

@@ -7,7 +7,7 @@ const lines = [
 ]
 
 const pressable =
-  '.task-cover, .step-card, .timer-actions button, .timer-add, .step-open, .add-step, .book-return, .book-icon, .quick-task, .pocket-trigger, [data-pen-button]:not([data-size^=icon],[data-variant=ghost],[data-variant=link]), [data-slot=tabs-trigger]'
+  '.task-cover, .step-card, .timer-actions button, .timer-add, .step-open, .add-step, .book-return, .book-icon, .quick-task, .pocket-trigger, [data-pen-button]:not([data-size^=icon],[data-variant=ghost],[data-variant=link])'
 
 /** One prototype for the whole notebook, including controls rendered through portals. */
 export function PressMarks() {

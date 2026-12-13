@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import type { useNotifications } from '@/entities/notification'
 import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features/notifications'
 import { fmtTime, relativeDay } from '@/shared/lib/format'
@@ -43,18 +43,16 @@ export function NoticeBook({ query }: Notices) {
   const mark = useMarkNotificationsRead()
   const unread = notes.filter((note) => !note.read).length
   const heading = useRef<HTMLHeadingElement>(null)
+  // Wait for React to replace the button with the read note. A timer can run before that commit.
+  useLayoutEffect(() => {
+    if (!mark.isSuccess || document.activeElement !== document.body) return
+    const id = mark.variables.ids?.[0]
+    const target = id ? document.getElementById('note-' + id) : heading.current
+    target?.focus({ preventScroll: true })
+  }, [mark.isSuccess, mark.variables])
+
   function read(id?: string) {
-    if (mark.isPending) return
-    mark.mutate(id ? { ids: [id] } : { all: true }, {
-      onSuccess: () => {
-        requestAnimationFrame(() => {
-          if (document.activeElement !== document.body) return
-          const item = id && document.getElementById('note-' + id)
-          if (item) item.focus({ preventScroll: true })
-          else heading.current?.focus({ preventScroll: true })
-        })
-      },
-    })
+    if (!mark.isPending) mark.mutate(id ? { ids: [id] } : { all: true })
   }
   return (
     <>

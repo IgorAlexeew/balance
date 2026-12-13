@@ -27,7 +27,6 @@
   grid-template-columns: minmax(0, 1fr);
   background: white;
   box-shadow: var(--shade);
-  border-radius: clamp(26px, 4.2vw, 52px);
   min-height: clamp(530px, 74svh, 706px);
   padding: clamp(65px, 8vw, 109px) clamp(28px, 4.1vw, 56px);
 }
@@ -286,18 +285,24 @@
   body:has(.entrance) {
     background: white;
   }
+  .entrance {
+    padding: 0;
+  }
+  .cover-spread,
+  .error-leaf {
+    width: 100%;
+    min-height: 100svh;
+  }
   .cover-spread {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 574px;
-    gap: 0;
-    padding: 0;
-    min-height: min(100svh - 16px, 900px);
+    padding-inline: max(8px, 50% - 287px, env(safe-area-inset-left), env(safe-area-inset-right));
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+    container-type: inline-size;
     grid-template-rows: auto auto;
     align-content: center;
     row-gap: clamp(5px, 3svh, 32px);
     position: relative;
     isolation: isolate;
-    border-radius: clamp(24px, 6.6vw, 43px);
   }
   .book-cover,
   .entry-leaf {
@@ -305,12 +310,8 @@
     isolation: auto;
     min-height: 0;
     box-shadow: none;
-    border-radius: inherit;
     background: transparent;
     container-type: normal;
-  }
-  .cover-spread {
-    container-type: inline-size;
   }
   .book-cover {
     padding: clamp(16px, 5cqw, 34px) 5cqw 0;
@@ -360,6 +361,7 @@
     clip-path: inset(50%);
   }
   .error-leaf {
+    padding-inline: max(28px, 50% - 240px);
     box-shadow: none;
   }
 }

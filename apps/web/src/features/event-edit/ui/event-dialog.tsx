@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/ui/disclosure'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, parseISO } from 'date-fns'
@@ -238,7 +239,7 @@ export function EventDialog({
               render={({ field }) => <EventPalette color={field.value} onChange={field.onChange} />}
             />
 
-            <details className="event-description" open={!!event?.description}>
+            <Disclosure className="event-description" open={!!event?.description}>
               <summary>
                 <ChevronDown />
                 <BrushLabel>Описание</BrushLabel>
@@ -259,7 +260,7 @@ export function EventDialog({
                   </Field>
                 )}
               />
-            </details>
+            </Disclosure>
           </FieldGroup>
 
           <DialogFooter>

@@ -26,11 +26,11 @@ function NotebookTask({
   onEdit,
   tone,
   defaultOpen,
-  showDate,
+  inAgenda,
 }: TaskProps & {
   tone: 'active' | 'next' | 'later'
   defaultOpen: boolean
-  showDate: boolean
+  inAgenda: boolean
 }) {
   const id = useId()
   const article = useRef<HTMLElement>(null)
@@ -76,7 +76,7 @@ function NotebookTask({
         onClick={toggle}
       >
         <span aria-hidden="true" className="cover-wash">
-          <PaperSurface seed={task.id + '-wash'} hover={false} />
+          {inAgenda && <PaperSurface seed={task.id + '-wash'} hover={false} />}
         </span>
         <PaperSurface shape="tag" seed={task.id} />
         <span className="cover-title">
@@ -89,7 +89,7 @@ function NotebookTask({
             ) : done ? (
               'Готово'
             ) : null}
-            {deadline && (showDate || !task.steps.length) && (
+            {deadline && (!inAgenda || !task.steps.length) && (
               <span className={isOverdueTask(task) ? 'is-late' : ''}>
                 <Clock3 />
                 {deadline}
@@ -104,11 +104,7 @@ function NotebookTask({
       <div className="unfold" id={id} inert={!expanded} aria-hidden={!expanded}>
         <div>
           {visited && (
-            <TaskDetails
-              task={task}
-              onEdit={onEdit}
-              date={!showDate && task.steps.length ? deadline : null}
-            />
+            <TaskDetails task={task} onEdit={onEdit} date={inAgenda && task.steps.length ? deadline : null} />
           )}
         </div>
       </div>
@@ -257,7 +253,7 @@ export function NotebookList({
           onEdit={onEdit}
           tone={i === 0 ? 'active' : i === 1 ? 'next' : 'later'}
           defaultOpen={focus && i === 0}
-          showDate={!focus}
+          inAgenda={focus}
         />
       ))}
     </div>

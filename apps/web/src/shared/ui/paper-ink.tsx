@@ -241,43 +241,42 @@ export function PaperInk() {
           <rect width="360" height="58" fill="#cfeadc" />
           <use href="#completed-strokes" color="#1f5740" opacity=".20" />
         </pattern>
-        <filter id="brushwash" x="-10%" y="-20%" width="120%" height="140%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain" />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="grain"
-            scale="5.5"
-            xChannelSelector="R"
-            yChannelSelector="G"
-            result="paint"
-          />
-          <feMorphology in="paint" operator="erode" radius="6" result="core" />
-          <feComposite in="paint" in2="core" operator="out" result="rim" />
-          <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim" />
-          <feColorMatrix
-            in="grain"
-            type="matrix"
-            values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13"
-            result="bristles"
-          />
-          <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints" />
-          <feComposite in="rim-glints" in2="paint" operator="in" result="glints" />
-          <feMerge>
-            <feMergeNode in="paint" />
-            <feMergeNode in="glints" />
-          </feMerge>
-        </filter>{' '}
-        <symbol id="corners" viewBox="0 0 580 800">
-          <path fill="#9ed8f1" d="M-18-20H179c-15 17-31 18-50 38-26 25-38 75-65 98-26 21-62 41-82 90Z" />
-          <path
-            fill="#f6c0ca"
-            d="M593-32h-39c-18 31-9 50-35 79-21 23-62 34-66 69-3 20 14 31 18 57 6 31 25 53 66 56 30 2 42-13 61-32Z"
-          />
-          <path fill="#f6c0ca" d="M-15 732c34 31 77 24 107 45 17 11 25 24 40 36H-22Z" />
-          <path fill="#9ed8f1" d="M598 702c-31 3-38 41-66 56-30 17-72 9-108 24l-45 30h222Z" />
-        </symbol>
+        <BrushWash id="brushwash" grain={5.5} />
+        <BrushWash id="cover-grain" grain={2.5} />
       </defs>
     </svg>
+  )
+}
+
+// The page corners have a finer painted edge next to the thin lines of the portraits.
+function BrushWash({ id, grain }: { id: string; grain: number }) {
+  return (
+    <filter id={id} x="-10%" y="-20%" width="120%" height="140%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain" />
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="grain"
+        scale={grain}
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="paint"
+      />
+      <feMorphology in="paint" operator="erode" radius="6" result="core" />
+      <feComposite in="paint" in2="core" operator="out" result="rim" />
+      <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim" />
+      <feColorMatrix
+        in="grain"
+        type="matrix"
+        values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13"
+        result="bristles"
+      />
+      <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints" />
+      <feComposite in="rim-glints" in2="paint" operator="in" result="glints" />
+      <feMerge>
+        <feMergeNode in="paint" />
+        <feMergeNode in="glints" />
+      </feMerge>
+    </filter>
   )
 }
 

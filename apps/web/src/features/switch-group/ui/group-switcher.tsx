@@ -51,12 +51,14 @@ export function GroupOptions({ close }: { close: () => void }) {
         }}
       >
         <button type="button" onClick={() => choose(null)} aria-current={!groupId}>
+          <PaperSurface seed="personal" />
           <User />
           Личное{!groupId && <Check />}
         </button>
         {isLoading && <p role="status">Загружаем семьи…</p>}
         {groups.map((g) => (
           <button type="button" key={g.id} onClick={() => choose(g.id)} aria-current={groupId === g.id}>
+            <PaperSurface seed={g.id} />
             <Users />
             <span>{g.name}</span>
             {groupId === g.id ? (
@@ -71,6 +73,7 @@ export function GroupOptions({ close }: { close: () => void }) {
         ))}
         {isError && (
           <button type="button" onClick={() => void refetch()}>
+            <PaperSurface seed="update-families" />
             <RotateCcw />
             Обновить список семей
           </button>
@@ -82,6 +85,7 @@ export function GroupOptions({ close }: { close: () => void }) {
             void navigate(routes.family)
           }}
         >
+          <PaperSurface seed="join-family" />
           <Plus />
           Создать или вступить в группу
         </button>

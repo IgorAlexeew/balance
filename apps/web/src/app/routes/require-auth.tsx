@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { CoverContext, couple, findCover, type Cover } from '@/shared/lib/cover'
 import { Characters, PaperCorners } from '@/shared/ui/notebook'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useViewer } from '@/entities/session'
@@ -70,5 +72,31 @@ export function RequireAuth() {
       />
     )
   if (!viewer) return <Navigate to={routes.login} replace state={{ from: { pathname, search, hash } }} />
-  return <Outlet />
+  return <PersonalNotebook key={viewer.id} owner={viewer.id} />
+}
+
+/** Only an authenticated reader's pages carry their personal drawing. */
+function PersonalNotebook({ owner }: { owner: string }) {
+  const key = 'balance:cover:' + owner
+  const [cover, setCover] = useState(() => {
+    try {
+      return findCover(localStorage.getItem(key))
+    } catch {
+      return couple
+    }
+  })
+  function select(next: Cover) {
+    setCover(next)
+    try {
+      localStorage.setItem(key, next.id)
+    } catch {
+      // Private browsing may allow the drawing only for this visit.
+    }
+  }
+
+  return (
+    <CoverContext.Provider value={{ cover, select }}>
+      <Outlet />
+    </CoverContext.Provider>
+  )
 }

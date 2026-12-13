@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/ui/disclosure'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { Link } from 'react-router'
@@ -50,36 +51,38 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
         (tx.isLoading ? (
           <Skeleton className="h-10" />
         ) : tx.data?.length ? (
-          <details>
+          <Disclosure>
             <summary>
               <BrushLabel>Последние операции</BrushLabel>
               <ChevronDown />
             </summary>
-            {tx.data.slice(0, 6).map((t) => (
-              <button
-                type="button"
-                className="tx-line"
-                key={t.id}
-                data-type={t.type}
-                onClick={() => dialog.openWith(t)}
-              >
-                <CategoryIcon category={t.category} />
-                <span>
-                  <span className="sr-only">Изменить запись {t.description && t.category} </span>
-                  {t.description || t.category}
-                  <small>{[relativeDay(t.date), groupId && t.userName].filter(Boolean).join(' · ')}</small>
-                </span>
-                <b>
-                  {t.type === 'income' ? '+' : '−'}
-                  {formatMoney(t.amount)}
-                </b>
-              </button>
-            ))}
-            <Link className="tx-all" to={routes.budget + '#operations'}>
-              <BrushLabel>Все операции</BrushLabel>
-              <ArrowRight />
-            </Link>
-          </details>
+            <div>
+              {tx.data.slice(0, 6).map((t) => (
+                <button
+                  type="button"
+                  className="tx-line"
+                  key={t.id}
+                  data-type={t.type}
+                  onClick={() => dialog.openWith(t)}
+                >
+                  <CategoryIcon category={t.category} />
+                  <span>
+                    <span className="sr-only">Изменить запись {t.description && t.category} </span>
+                    {t.description || t.category}
+                    <small>{[relativeDay(t.date), groupId && t.userName].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <b>
+                    {t.type === 'income' ? '+' : '−'}
+                    {formatMoney(t.amount)}
+                  </b>
+                </button>
+              ))}
+              <Link className="tx-all" to={routes.budget + '#operations'}>
+                <BrushLabel>Все операции</BrushLabel>
+                <ArrowRight />
+              </Link>
+            </div>
+          </Disclosure>
         ) : (
           <p className="money-empty">В этом месяце ещё нет записей</p>
         ))}

@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/ui/disclosure'
 import { useState } from 'react'
 import { isSameDay } from 'date-fns'
 import { Plus, ArrowRight, AlarmClock, Check, ChevronRight, Users } from '@/shared/ui/pen-icons'
@@ -79,7 +80,7 @@ export function DashboardPage() {
             aria-expanded={showAll}
             onClick={() => setShowAll(!showAll)}
           >
-            {showAll ? 'Свернуть список' : 'Ещё ' + (agenda.length - visible.length)}
+            <BrushLabel>{showAll ? 'Свернуть список' : 'Ещё ' + (agenda.length - visible.length)}</BrushLabel>
             <ChevronRight />
           </button>
         )}
@@ -91,14 +92,14 @@ export function DashboardPage() {
           </Link>
         )}
         {completed.length > 0 && (
-          <details className="finished">
+          <Disclosure className="finished">
             <summary className="nb-footer">
               <Check />
-              Готово сегодня <b>{completed.length}</b>
+              <BrushLabel>Готово сегодня</BrushLabel> <b>{completed.length}</b>
               <ChevronRight />
             </summary>
             <NotebookList tasks={completed} onEdit={dialog.openWith} />
-          </details>
+          </Disclosure>
         )}
         <div className="today-actions">
           <Link className="ink-link" to={routes.tasks}>

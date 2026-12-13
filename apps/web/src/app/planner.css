@@ -197,19 +197,21 @@ i.due-mark {
   grid-template-columns: minmax(0, 1fr) 35%;
   align-items: center;
   gap: 1cqw;
-  padding: 1cqw 2cqw 2cqw 7cqw;
+  padding: 3.75cqw 2cqw 2.5cqw 7cqw;
   margin: 0 -1cqw 3cqw;
 }
 .agenda-heading::before {
   content: '';
   position: absolute;
-  inset: 3% 0 0;
+  inset: 0;
+  opacity: 0.8;
   z-index: -1;
   background: url('/notebook/wash.png') center / 100% 100% no-repeat;
 }
 .datebook {
-  width: 100%;
-  overflow: visible;
+  width: 80%;
+  height: auto;
+  justify-self: center;
   pointer-events: none;
 }
 .agenda-heading h2 {
@@ -415,8 +417,9 @@ i.due-mark {
   color: var(--raspberry);
 }
 .diary-heading .datebook {
-  width: 25%;
-  max-width: 110px;
+  width: 21%;
+  max-width: 92px;
+  margin-inline: 2%;
 }
 .diary .week {
   margin: 2cqw -3px 4cqw;
@@ -499,7 +502,7 @@ i.due-mark {
   color: var(--navy);
 }
 
-.event-editor [inert] {
+.event-editor form > [inert] {
   opacity: 0.72;
 }
 .event-palette {
@@ -585,15 +588,15 @@ i.due-mark {
   color: var(--navy);
   --brush-ink: var(--pink);
   font-weight: 900;
-  min-height: 40px;
-  margin-top: -7px;
+  min-height: 44px;
+  margin-top: -4px;
 }
 .event-description summary::-webkit-details-marker {
   display: none;
 }
 .event-description .pen-icon {
   rotate: -90deg;
-  transition: rotate 160ms ease-out;
+  transition: rotate 260ms cubic-bezier(0.18, 0.72, 0.25, 1);
 }
 .event-description[open] .pen-icon {
   rotate: 0deg;
@@ -608,6 +611,9 @@ i.due-mark {
 }
 .family-book > .nb-characters {
   width: clamp(170px, 54cqw, 278px);
+}
+.family-book > .nb-characters[data-large='true'] {
+  width: min(85cqw, 360px);
 }
 .family-book > .nb-characters + .page-heading {
   text-align: center;

@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { Button } from '@/shared/ui/button'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 import { Check, Copy } from '@/shared/ui/pen-icons'
-import { InviteLetter } from './invite-letter'
 
 export function InviteCode({ code, action }: { code: string; action?: ReactNode }) {
   const [copiedCode, setCopiedCode] = useState<string>()
@@ -35,7 +34,7 @@ export function InviteCode({ code, action }: { code: string; action?: ReactNode 
         />
         <path fill="#80c2dd" d="m34 45 8 4-5 16-8-4ZM362 46l-7 4 5 15 7-4Z" />
       </svg>
-      <InviteLetter />
+      <img className="invite-letter" src="/notebook/invite.webp" alt="" width="500" height="362" />
       <h3>Код приглашения</h3>
       <p>Поделитесь им с близкими, чтобы они вступили в группу.</p>
       <div className="family-code">

@@ -26,12 +26,28 @@ function BlankLeaf({ checked }: { checked: boolean }) {
         <path d="M57 18q-6 0-6 5l-2 89q0 6 6 6l70-1 16-17 4-77q0-5-5-5Q90 16 57 18Z" fill="white" />
         <path d="M125 117l.5-12q0-4 4-4l11.5-1" fill="#e1f4fe" />
         <path strokeWidth="5.6" d="M68 12l.7 13M88 12l-.4 13M108 12l.2 13M128 12l-.2 13" />
-        <path strokeWidth="4.3" stroke="#f591a1" d="M66 41q18-1 40 .2" />
-        <path strokeWidth="3" stroke="#85bbd1" d="M87 61l40-1.6M87 79l31-1M87 98l19-1" />
+        <path
+          className="pencil-lines"
+          pathLength="1"
+          strokeWidth="4.3"
+          stroke="#f591a1"
+          d="M66 41q18-1 40 .2"
+        />
+        {['M87 61l40-1.6', 'M87 79l31-1', 'M87 98l19-1'].map((d) => (
+          <path key={d} d={d} className="pencil-lines" pathLength="1" strokeWidth="3" stroke="#85bbd1" />
+        ))}
         <path strokeWidth="2" d="M66 57h9v8h-9ZM66 75h9l-.2 9-9-.2ZM66 94h9l-.2 8-9 .3Z" />
-        {checked && (
-          <path strokeWidth="3.7" stroke="#20955a" d="m66 59 5 5 12-15M66 77l5 4.5L82 68M66 96l5 5 10-13" />
-        )}
+        {checked &&
+          ['m66 59 5 5 12-15', 'M66 77l5 4.5L82 68', 'M66 96l5 5 10-13'].map((d) => (
+            <path
+              key={d}
+              className="pencil-lines pencil-checks"
+              pathLength="1"
+              strokeWidth="3.7"
+              stroke="#20955a"
+              d={d}
+            />
+          ))}
       </g>
       <g transform="rotate(32,154,80)" stroke="#174566" strokeWidth="2.4">
         <path fill="#fc91a5" d="M148 32q0-4 4-4h7q4 0 4 4l-.7 72-7.5 18-7.1-18Z" />

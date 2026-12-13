@@ -1,5 +1,5 @@
 import { bindHatch } from '@/shared/lib/hatch'
-import { brushFrame, type Stroke } from '@/shared/lib/brush'
+import { bindBrush, type Stroke } from '@/shared/lib/brush'
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   buildOutlinePath,
@@ -78,7 +78,7 @@ export function PaperSurface({
   }, [shape, seed, hover])
   return (
     <svg ref={ref} className="paper-surface" aria-hidden="true" focusable="false" preserveAspectRatio="none">
-      <path className="paper-face" />
+      <path className="paper-face" pathLength="1" />
       {hover && (
         <>
           <mask id={mask} style={{ maskType: 'alpha' }}>
@@ -109,66 +109,17 @@ function brushWindow([start, end]: Stroke) {
     H${left + tip * 0.4} L${left + tip * 0.8} 10.4 L${left + tip * 0.25} 9.5 L${left + tip} 7 L${left + tip * 0.4} 6.2 Z`
 }
 
-function followBrush(label: HTMLElement, mask: SVGPathElement) {
-  const control = label.closest('a,button,summary')
-  if (!control) return
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const events = new AbortController()
-  const opts = { signal: events.signal }
-  let frame = 0
-  let segments: Stroke[] = []
-  let hovered = false
-  let visible = false
-  function update() {
-    const draw = hovered || !!control?.matches(':focus-visible,[aria-current=page]')
-    if (visible === draw) return
-    visible = draw
-    cancelAnimationFrame(frame)
-    const start = performance.now()
-    const before = segments
-    const duration = draw ? 380 : 230
-    function paint(now: number) {
-      const fraction = reduced.matches ? 1 : (now - start) / duration
-      segments = brushFrame(before, draw, fraction)
-      mask.setAttribute('d', segments.map(brushWindow).join(' '))
-      if (fraction < 1) frame = requestAnimationFrame(paint)
-    }
-    paint(start)
-  }
-  control.addEventListener(
-    'pointerenter',
-    (event) => {
-      if ((event as PointerEvent).pointerType === 'touch') return
-      hovered = true
-      update()
-    },
-    opts,
-  )
-  control.addEventListener(
-    'pointerleave',
-    () => {
-      hovered = false
-      update()
-    },
-    opts,
-  )
-  control.addEventListener('focus', update, opts)
-  control.addEventListener('blur', update, opts)
-  const current = new MutationObserver(update)
-  current.observe(control, { attributes: true, attributeFilter: ['aria-current'] })
-  update()
-  return () => {
-    current.disconnect()
-    events.abort()
-    cancelAnimationFrame(frame)
-  }
-}
-
 export function BrushLabel({ children }: { children: ReactNode }) {
   const id = useId()
   const label = useRef<HTMLSpanElement>(null)
   const mask = useRef<SVGPathElement>(null)
-  useLayoutEffect(() => followBrush(label.current!, mask.current!), [])
+  useLayoutEffect(
+    () =>
+      bindBrush(label.current!, (segments) => {
+        mask.current!.setAttribute('d', segments.map(brushWindow).join(' '))
+      }),
+    [],
+  )
   return (
     <span ref={label} className="pencil-hover">
       {children}

@@ -1,7 +1,8 @@
 /* The task and timer are pages of one spread. The surrounding notebook keeps its scroll position. */
 .book-backdrop {
   position: fixed;
-  inset: 0;
+  /* A fractional scroll offset can expose one row of the previous page. */
+  inset: -1px;
   z-index: 44;
   background: #fff;
 }
@@ -18,8 +19,6 @@
 .book-spread {
   width: min(100%, 96rem);
   margin-inline: auto;
-  padding: max(6px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
-    max(6px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
 }
 .book-page {
   --gutter: clamp(17px, 5.4vw, 40px);
@@ -27,17 +26,18 @@
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  max-width: 39rem;
-  min-height: min(100svh - 12px, 56rem);
+  --side: max(7px, 50% - 19.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --foot: calc(max(6px, env(safe-area-inset-bottom)) + clamp(36px, 10vw, 56px));
+  min-height: 100svh;
   margin-inline: auto;
-  padding: 7px var(--gutter) clamp(36px, 10vw, 56px);
-  border-radius: clamp(22px, 4.8vw, 63px);
+  padding: calc(max(6px, env(safe-area-inset-top)) + 7px) calc(var(--gutter) + var(--side)) var(--foot);
   overflow: clip;
 }
 .book-bar {
   display: grid;
   grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
   align-items: start;
+  margin-inline: clamp(-7px, 8cqw - 31px, 0px);
   min-height: calc(19.5cqw + var(--space) * 0.64);
 }
 .book-icon {
@@ -54,13 +54,9 @@
   width: 1.12em;
   height: 1.12em;
   transform: rotate(-3deg);
-  transition: transform 190ms ease;
 }
 .book-icon:hover {
   color: #064977;
-}
-.book-icon:first-child:hover .pen-icon {
-  transform: translateX(-2px) rotate(-6deg);
 }
 .book-icon:last-child {
   justify-self: end;
@@ -69,12 +65,16 @@
   width: 1em;
   height: 1em;
 }
-.book-icon:last-child:is(:hover, [data-state='open']) .pen-icon {
-  transform: rotate(5deg);
+.book-icon[data-state='open'] {
+  color: var(--raspberry);
 }
 .book-bar .nb-characters {
   width: 48cqw;
   margin: 0;
+}
+.book-bar .nb-characters[data-large='true'] {
+  width: 60cqw;
+  margin-bottom: clamp(7px, 1.9cqw, 14px);
 }
 .book-page h1 {
   font-size: clamp(37px, 13.85cqw, 98px);
@@ -97,7 +97,6 @@
   transform: rotate(-2.5deg);
   filter: url(#brushwash);
 }
-.timer-corners,
 .painted-wash {
   position: absolute;
   inset: 0;
@@ -169,7 +168,6 @@
 .timer-status [data-slot='spinner'] {
   height: 0.85em;
   width: 0.85em;
-  height: 0.85em;
 }
 .timer-sheet .pen-play {
   fill: currentColor;
@@ -285,7 +283,6 @@
 .timer-actions [data-slot='spinner'] {
   height: 1.09em;
   width: 1.09em;
-  height: 1.09em;
 }
 .timer-actions .pen-icon:not(.pen-arrow, .pen-play) {
   stroke-width: 3;
@@ -297,7 +294,8 @@
 }
 @media (min-width: 880px) {
   .book-spread {
-    --size: min(100vw, 96rem, max(59rem, 143svh));
+    /* Leave room for both the controls and the save status on a short laptop screen. */
+    --size: min(100vw, 96rem, max(55rem, 120svh + 8vw));
     width: min(100%, var(--size));
     --gap: clamp(15px, 2.05vw, 33px);
     --edge: clamp(9px, 1.24vw, 20px);
@@ -309,11 +307,11 @@
   .book-page {
     --gutter: clamp(25px, 2.9vw, 53px);
     --space: 0px;
-    max-width: none;
+    --foot: clamp(24px, 3.7svh, 42px);
+    align-self: start;
     width: 100%;
-    min-height: min(calc(100dvh - 18px), calc((var(--size) - 2 * var(--edge) - var(--gap)) * 1000 / 1460));
-
-    padding: 10px var(--gutter) clamp(30px, 3vw, 55px);
+    min-height: min(100dvh - 18px, var(--size) * 0.8);
+    padding: 10px var(--gutter) var(--foot);
   }
   .task-sheet .book-bar {
     min-height: 18.7cqw;
@@ -321,11 +319,31 @@
   .task-sheet .book-swash {
     margin-bottom: 3.2cqw;
   }
-  .book-page {
-    align-self: start;
+  .task-sheet .step-rows {
+    gap: max(8px, 2.1cqw);
   }
-  .timer-sheet {
+  .task-sheet .step-row {
+    min-height: max(58px, 14.8cqw);
+  }
+  .task-sheet .book-return {
+    margin-top: 2.5cqw;
+  }
+  .timer-sheet[data-state] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    align-items: center;
+  }
+  @media (min-height: 720px) {
+    .timer-actions {
+      margin-bottom: min(7.5cqw, 4svh);
+    }
+  }
+  /* Scroll the whole sheet so the lower wash stays below even a long timer title. */
+  .timer-column {
     position: sticky;
+    align-self: start;
+    min-width: 0;
     top: 0;
     max-height: calc(100dvh - 18px);
     overflow: auto;
@@ -334,11 +352,11 @@
   }
 }
 
-.task-sheet .paper-corners > svg:first-child {
-  height: min(32.5%, 100cqw);
+.book-page .paper-corners > svg:first-child {
+  height: clamp(184px, 49cqw, 336px);
 }
-.task-sheet .paper-corners > svg:last-child {
-  height: min(13.75%, 42cqw);
+.book-page .paper-corners > svg:last-child {
+  height: min(13.75%, 32cqw, var(--foot) * 1.15);
 }
 .task-sheet h2 {
   display: flex;
@@ -572,11 +590,12 @@
   font-weight: 950;
   margin-bottom: 8px;
 }
-.task-notice {
-  max-width: min(100% - 14px, 39rem);
-  margin-block: 6px;
-  min-height: min(100svh - 12px, 56rem);
-  padding-top: max(7px, env(safe-area-inset-top));
+@media (min-width: 880px) {
+  .task-notice {
+    max-width: 39rem;
+    margin-block: 6px;
+    min-height: min(100svh - 12px, 56rem);
+  }
 }
 .task-notice .loading-tasks p {
   margin-block: 4cqw 2cqw;

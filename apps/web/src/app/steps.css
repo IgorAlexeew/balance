@@ -8,6 +8,7 @@
   --vpad: clamp(10px, 2.8cqw, 20px);
   --hpad: clamp(9px, 2.5cqw, 18px);
   --group: url(#project-next-fill);
+  --wash-tile: url('/notebook/wash-next.webp');
   --blue: #064977;
   --pencil: #62676d;
   --paint: #c4e8f8;
@@ -31,14 +32,17 @@
 }
 .nb-task[data-tone='later'] {
   --group: url(#project-later-fill);
+  --wash-tile: url('/notebook/wash-later.webp');
 }
 .nb-task[data-tone='done'] {
   --paint: #d5eee1;
   --group: url(#project-done-fill);
+  --wash-tile: url('/notebook/wash-done.webp');
   --label: #285f48;
 }
 .nb-task[data-tone='active'] {
   --group: url(#project-active-fill);
+  --wash-tile: url('/notebook/wash-active.webp');
 }
 .nb-task:not([data-tone='done']) {
   --label: white;
@@ -50,6 +54,15 @@
   pointer-events: none;
   z-index: -2;
   --paper: var(--group);
+}
+/* In the filterable lists the same washes are imprinted at 2x (704 × 140 + 4px bleed).
+   Keep the corners intact. Only the side edges have to span extra lines of text. */
+.cover-wash:empty {
+  border-image-source: var(--wash-tile);
+  border-image-slice: 106 350 fill;
+  border-image-width: min(max(7.53cqw, 35px), 42%) max(24.86cqw, 91px);
+  border-image-repeat: stretch round;
+  border-image-outset: 0.57cqw;
 }
 .cover-wash > .paper-surface {
   filter: url(#brushwash);
@@ -573,7 +586,7 @@
   --expired-tab: #ffb1c6;
 }
 
-/* Four tabs cut into the top of the index. The line beneath them belongs to the page. */
+/* Ink belongs to the selected word. Keep the whole column available for touch. */
 .task-index {
   container-type: inline-size;
 }
@@ -585,65 +598,158 @@
 }
 .task-index [data-slot='tabs-list'] {
   display: grid;
-  width: 100%;
-  height: auto;
   grid-template-columns: 0.73fr 1fr 1.25fr 1.36fr;
   gap: 3px;
-  background: none;
-  position: relative;
-  padding: 0 0 4px;
+  padding-bottom: 4px;
 }
-.task-index [data-slot='tabs-list']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 1px;
-  height: 4px;
-  background: #73a4b9;
-  clip-path: polygon(0 42%, 10% 27%, 43% 22%, 68% 41%, 100% 11%, 99% 54%, 49% 84%, 1% 70%);
-  filter: url(#ink-edge);
-}
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger'] {
-  position: relative;
-  isolation: isolate;
+.task-index [role='tab'] {
   display: grid;
   place-items: center;
-  --paper: none;
-  --paper-outline: none;
-  --hatch: url(#hover-hatch);
-  color: #36576a;
-  padding: 9px 3px;
-  min-width: 0;
-  min-height: 44px;
-  font-size: clamp(0.95rem, 3.05cqw, 1.21rem);
-  font-weight: 900;
+  padding: 8px 2px 11px;
+  font-size: clamp(0.98rem, 3.05cqw, 1.21rem);
+  line-height: 1.15;
   letter-spacing: -0.017em;
-  background: none;
-  border-radius: 17px 17px 7px 7px;
+  font-weight: 900;
 }
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger'][data-state='active'] {
-  --paper: #bae4f7;
-  color: #063c60;
-  font-weight: 1000;
-}
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger']:nth-child(3)[data-state='active'] {
-  --paper: #c9efda;
+.task-index [role='tab']:nth-child(3)[aria-selected='true'] {
+  --brush-ink: #35aa78;
   color: #175539;
 }
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger']:last-child[data-state='active'] {
-  --paper: #ffdae2;
-  color: #8f2243;
+.task-index [role='tab']:last-child[aria-selected='true'] {
+  --brush-ink: #eb6689;
+  color: #982949;
 }
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger'] > .paper-surface {
-  transform-origin: bottom;
-  scale: 1 1.035;
+.task-index [role='tab'][aria-selected='true'] {
+  font-weight: 1000;
 }
-.task-index [data-slot='tabs-list'] [data-slot='tabs-trigger'] > .paper-surface .paper-face {
-  transition: fill 0.2s ease;
+.task-results {
+  position: relative;
+  min-width: 0;
 }
-.task-index [data-slot='tabs-content']:focus-visible {
-  outline: 2px solid #197ba5;
-  outline-offset: 6px;
+.task-results:has(.loading-tasks) {
+  overflow: clip;
+}
+.task-results [role='tabpanel'] {
   border-radius: 20px;
+}
+.task-results [role='tabpanel'][inert] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+/* Keep the same animation name if the user switches motion off mid-exit.
+   Radix needs its final event to unmount the outgoing list. */
+.task-results [role='tabpanel'][inert]:not([hidden]) {
+  animation: put-away 155ms steps(1, end) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-results [role='tabpanel'][inert] {
+    visibility: hidden;
+  }
+  .task-results * {
+    transition: none;
+  }
+}
+.task-results .blank-tasks,
+.task-results .loading-tasks {
+  min-height: clamp(306px, 44cqw + 133px, 380px);
+}
+.task-results .blank-tasks {
+  align-content: start;
+  padding-block: clamp(30px, 25cqw - 33px, 68px) 2px;
+}
+.task-results .blank-tasks h2 {
+  text-wrap: balance;
+}
+.task-results .blank-tasks button {
+  margin-top: 5px;
+}
+@media (max-height: 620px) {
+  @container (max-width: 415px) {
+    .task-results .blank-tasks,
+    .task-results .loading-tasks {
+      min-height: 269px;
+    }
+    .task-results .blank-tasks {
+      gap: 6px;
+      padding-top: 13px;
+    }
+    .task-results .blank-tasks > svg {
+      width: 118px;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Soften the moving edge where the last task is still being revealed. */
+  .task-results {
+    --edge: 20px;
+    padding-bottom: var(--edge);
+    margin-bottom: calc(-1 * var(--edge));
+  }
+  .task-results::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: var(--edge);
+    background: linear-gradient(transparent, var(--background));
+  }
+  /* Transition the contents so that a quick return resumes from their current opacity. */
+  .task-results [role='tabpanel'] > * {
+    transition: opacity 235ms 126ms cubic-bezier(0.18, 0.72, 0.25, 1);
+  }
+  /* Blend identical sketches early. A list has to clear first, including its captions. */
+  .task-results:has(> [inert] > .blank-tasks) [role='tabpanel']:not([inert]) > .blank-tasks {
+    transition-delay: 54ms;
+  }
+  .task-results [role='tabpanel'] > .blank-tasks > :is(h2, p) {
+    transition: opacity 190ms 126ms cubic-bezier(0.22, 0.65, 0.25, 1);
+  }
+  .task-results [role='tabpanel'] > .loading-tasks {
+    transition-delay: 160ms;
+  }
+  .task-results [role='tabpanel'][inert] > * {
+    opacity: 0;
+    transition: opacity 125ms ease-in-out;
+  }
+  @starting-style {
+    .task-results [role='tabpanel'] > *,
+    .task-results [role='tabpanel'] > .blank-tasks > :is(h2, p) {
+      opacity: 0;
+    }
+  }
+  .task-results [role='tabpanel'] .blank-tasks svg .pencil-lines {
+    stroke-dasharray: 1 1;
+    animation: jot-down 245ms 110ms cubic-bezier(0.2, 0.65, 0.24, 1) both;
+  }
+  .task-results [role='tabpanel'] .blank-tasks .pencil-lines + .pencil-lines:not(.pencil-checks) {
+    animation-delay: 143ms;
+  }
+  .task-results [role='tabpanel'] .blank-tasks svg .pencil-checks {
+    animation-duration: 215ms;
+    animation-delay: 188ms;
+  }
+  .task-results [role='tabpanel'] .blank-tasks .pencil-checks + .pencil-checks {
+    animation-delay: 250ms;
+  }
+  .task-results [role='tabpanel'] .blank-tasks .pencil-checks + .pencil-checks + .pencil-checks {
+    animation-delay: 312ms;
+  }
+}
+@keyframes put-away {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes jot-down {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 .task-index .cover-title strong {
   font-size: clamp(20px, 5.55cqw, 32px);
@@ -711,15 +817,13 @@
   border-radius: 18px 22px 16px 27px;
 }
 @container (max-width:495px) {
+  .task-index .task-cover .nb-sparks {
+    left: -3px;
+    top: -7px;
+  }
   .task-index [data-slot='tabs-list'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 8px;
-  }
-  .task-index [data-slot='tabs-list'] [data-slot='tabs-trigger'] {
-    border-radius: 14px;
-  }
-  .task-index [data-slot='tabs-list']::after {
-    display: none;
   }
   .task-index .page-heading {
     gap: 7px;

@@ -56,6 +56,25 @@
 .nb-task[data-tone='done'] .ink-rays {
   color: #188664;
 }
+/* A short mark beneath corner icons stays inside the page, away from the portrait. */
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays {
+  --angle: 90deg;
+  --ray-width: clamp(7px, 1.16vw, 9px);
+  --ray-height: clamp(20px, 0.95em, 32px);
+  --weight: 5.9;
+}
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays > svg:first-child {
+  display: none;
+}
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays > svg:last-child {
+  --dx: 0px;
+  --dy: 1.6px;
+  left: calc(50% - var(--ray-width) / 2);
+  top: calc(100% - (var(--ray-height) + var(--ray-width)) / 2 - 1px);
+}
+:is(.pocket-trigger, .book-icon:last-child) .ink-rays {
+  color: #b42c53;
+}
 .timer-actions .ink-rays {
   --angle: -90deg;
   --ray-width: clamp(13px, 3.75cqw, 24px);
@@ -77,9 +96,7 @@
   --dy: calc(-1 * var(--travel));
 }
 :is(.page-actions, [data-slot$='-footer']) button:has(+ button) .ink-rays svg:last-child,
-:is(.page-actions, [data-slot$='-footer']) button + button .ink-rays svg:first-child,
-[data-slot='tabs-trigger']:not(:first-child) .ink-rays svg:first-child,
-[data-slot='tabs-trigger']:not(:last-child) .ink-rays svg:last-child {
+:is(.page-actions, [data-slot$='-footer']) button + button .ink-rays svg:first-child {
   display: none;
 }
 @keyframes ink-lifetime {

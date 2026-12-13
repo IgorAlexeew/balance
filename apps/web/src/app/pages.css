@@ -952,7 +952,7 @@
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) 40cqw;
-  grid-template-rows: 1fr 1.65fr;
+  grid-template-rows: 1fr 1.32fr;
   min-height: 46cqw;
   margin-inline: -2cqw;
   padding: 4cqw 2cqw 2cqw 7cqw;
@@ -962,10 +962,13 @@
 }
 .wallet-balance .painted-wash {
   inset: 3% 0 0;
+  opacity: 0.8;
   height: 97%;
 }
 .wallet-balance .pocket-art {
-  width: 100%;
+  width: 95%;
+  height: auto;
+  justify-self: center;
   grid-column: 2;
   grid-row: 1 / -1;
   overflow: visible;
@@ -991,13 +994,13 @@
 .wallet-balance:has([data-digits='long']) {
   grid-template-columns: minmax(0, 1fr) 30cqw;
   grid-template-rows: auto auto;
-  padding-block: 0 5cqw;
+  padding-block: 4cqw 5cqw;
 }
 .wallet-balance:has([data-digits='long']) .pocket-art {
   grid-row: 1;
 }
 .wallet-balance:has([data-digits='long']) span {
-  margin-bottom: 3cqw;
+  margin-bottom: 4cqw;
 }
 .wallet-balance strong[data-digits='long'] {
   grid-column: 1 / -1;
@@ -1104,20 +1107,7 @@
 .money details[open] summary .pen-icon {
   rotate: 180deg;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .money details::details-content {
-    interpolate-size: allow-keywords;
-    overflow: clip;
-    overflow-clip-margin: 6px;
-    block-size: 0;
-    transition:
-      block-size 240ms cubic-bezier(0.2, 0.6, 0.35, 1),
-      content-visibility 240ms allow-discrete;
-  }
-  .money details[open]::details-content {
-    block-size: auto;
-  }
-}
+
 .tx-line {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) minmax(0, auto);

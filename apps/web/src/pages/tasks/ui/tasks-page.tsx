@@ -1,14 +1,17 @@
-import { useSearchParams } from 'react-router'
+import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
 import { Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
-import { useTasks } from '@/entities/task'
+import { taskKeys, useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
 import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
+import { animateUnlessReduced } from '@/shared/lib/motion'
 import { useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/notebook'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { useTaskFilter } from './use-task-filter'
 
 const filters: Record<TaskFilter, { label: string; title: string; hint: string }> = {
   all: {
@@ -29,14 +32,87 @@ const filters: Record<TaskFilter, { label: string; title: string; hint: string }
   overdue: { label: 'Просроченные', title: 'Всё в срок', hint: 'Просроченных задач нет.' },
 }
 
-export function TasksPage() {
-  const [params, setParams] = useSearchParams()
-  const { groupId, group } = useActiveGroup()
-  const filter = TASK_FILTERS.find((f) => f === params.get('filter')) ?? 'all'
-  const dialog = useDialogState<TaskDTO>()
+// Radix keeps the outgoing panel for its last brush stroke. Keep its own query and focus targets
+// separate from the incoming list, even if a different filter is chosen before the response arrives.
+function TaskResults({
+  filter,
+  groupId,
+  onEdit,
+  onReady,
+}: {
+  onReady?: () => void
+  filter: TaskFilter
+  groupId: string | null
+  onEdit: (task?: TaskDTO) => void
+}) {
   const query = useTasks(filter, groupId)
-  const tasks = query.data ?? []
+  useLayoutEffect(() => {
+    if (!query.isPending) onReady?.()
+  }, [onReady, query.isPending])
+
+  if (query.isError)
+    return (
+      <TaskPlaceholder title="Задачи не загрузились" hint={query.error.message}>
+        <Button variant="outline" onClick={() => void query.refetch()}>
+          Повторить
+        </Button>
+      </TaskPlaceholder>
+    )
+  if (query.isPending) return <LoadingTasks />
+  if (query.data.length)
+    return <NotebookList key={groupId ?? 'personal'} tasks={query.data} onEdit={onEdit} />
+
+  return (
+    <TaskPlaceholder {...filters[filter]} checked={filter === 'overdue'}>
+      {(filter === 'all' || filter === 'todo') && (
+        <Button variant="outline" onClick={() => onEdit()}>
+          <Plus />
+          Создать задачу
+        </Button>
+      )}
+    </TaskPlaceholder>
+  )
+}
+
+export function TasksPage() {
+  const { filter, select } = useTaskFilter()
+  const { groupId, group } = useActiveGroup()
+  const busy = useIsFetching({ queryKey: taskKeys.list(filter, groupId ?? 'personal') }) > 0
+  const dialog = useDialogState<TaskDTO>()
   const create = () => dialog.openWith()
+  const results = useRef<HTMLDivElement>(null)
+
+  const revealResults = useCallback(() => {
+    const box = results.current
+    if (!box?.style.height) return
+    const from = parseFloat(box.style.height)
+    box.style.height = ''
+    const to = box.getBoundingClientRect().height
+    if (Math.abs(to - from) < 1) return
+    // Let the old ink start fading before moving the lower edge of the page.
+    animateUnlessReduced(
+      box,
+      { height: [from + 'px', to + 'px'], overflow: ['clip', 'clip'] },
+      {
+        delay: 75,
+        fill: 'backwards',
+        duration: 310,
+        easing: 'cubic-bezier(0.27, 0.58, 0.24, 1)',
+      },
+    )
+  }, [])
+
+  function changeFilter(value: string) {
+    // Capture even a half-drawn page before switching. Its contents always stay at 1:1.
+    const box = results.current
+    if (box) {
+      box.style.height = matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? ''
+        : box.getBoundingClientRect().height + 'px'
+      box.getAnimations().forEach((animation) => animation.cancel())
+    }
+    select(value)
+  }
 
   return (
     <div className="task-index">
@@ -46,10 +122,7 @@ export function TasksPage() {
           Новая задача
         </Button>
       </PageHeading>
-      <Tabs
-        value={filter}
-        onValueChange={(v) => setParams(v === 'all' ? {} : { filter: v }, { replace: true })}
-      >
+      <Tabs value={filter} onValueChange={changeFilter}>
         <TabsList aria-label="Статус задач">
           {TASK_FILTERS.map((f) => (
             <TabsTrigger key={f} value={f}>
@@ -57,31 +130,18 @@ export function TasksPage() {
             </TabsTrigger>
           ))}
         </TabsList>
-        {TASK_FILTERS.map((f) => (
-          <TabsContent key={f} value={f} aria-busy={f === filter && query.isFetching}>
-            {f === filter &&
-              (query.isError ? (
-                <TaskPlaceholder title="Задачи не загрузились" hint={query.error.message}>
-                  <Button variant="outline" onClick={() => void query.refetch()}>
-                    Повторить
-                  </Button>
-                </TaskPlaceholder>
-              ) : query.isPending ? (
-                <LoadingTasks />
-              ) : tasks.length === 0 ? (
-                <TaskPlaceholder {...filters[f]} checked={f === 'overdue'}>
-                  {(f === 'all' || f === 'todo') && (
-                    <Button variant="outline" onClick={create}>
-                      <Plus />
-                      Создать задачу
-                    </Button>
-                  )}
-                </TaskPlaceholder>
-              ) : (
-                <NotebookList key={groupId ?? 'personal'} tasks={tasks} onEdit={dialog.openWith} />
-              ))}
-          </TabsContent>
-        ))}
+        <div ref={results} className="task-results">
+          {TASK_FILTERS.map((f) => (
+            <TabsContent key={f} value={f} inert={f !== filter} aria-busy={f === filter && busy}>
+              <TaskResults
+                onReady={f === filter ? revealResults : undefined}
+                filter={f}
+                groupId={groupId}
+                onEdit={dialog.openWith}
+              />
+            </TabsContent>
+          ))}
+        </div>
       </Tabs>
       <TaskWorkspace />
       <TaskDialog key={dialog.key} open={dialog.open} onOpenChange={dialog.setOpen} task={dialog.target} />

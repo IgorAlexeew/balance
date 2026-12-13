@@ -24,7 +24,6 @@
   --pink: #ea7993;
   --green: #237552;
   --shade: 0 6px 21px #1e53650a, 0 1px 3px #1e53650d;
-  --wash: 1;
   --chart-1: #10547d;
   --chart-2: #e58098;
   --chart-3: #66b99a;
@@ -117,7 +116,6 @@ body {
 }
 .topline[data-raised] {
   background: var(--desk);
-  border-radius: 0 0 24px 24px;
   box-shadow: 0 6px 12px -10px #0e3c5a48;
 }
 .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) {
@@ -292,41 +290,35 @@ html {
   position: relative;
   min-width: 0;
   background: var(--background);
-  border-radius: 32px 28px 34px 30px;
   box-shadow: var(--shade);
   isolation: isolate;
 }
-.page-paper::before {
+.chapter-wash {
   position: absolute;
-  content: '';
   z-index: -1;
   pointer-events: none;
   inset: 0 0 auto;
-  height: clamp(110px, 29cqw, 180px);
-  border-radius: inherit;
-  background: url('/notebook/top.png') center top / 100% 100% no-repeat;
-  opacity: var(--wash);
+  width: 100%;
+  height: clamp(62px, 8.5vw, 116px);
+  overflow: hidden;
 }
 .today {
   container-type: inline-size;
-}
-.today {
-  border-radius: clamp(22px, 4.8vw, 42px);
-  padding: 7px clamp(13px, 3.5vw, 24px) clamp(32px, 7vw, 50px);
+  padding: calc(7px + var(--page-top, 0px)) calc(var(--page-side, 0px) + clamp(13px, 3.5vw, 24px))
+    clamp(32px, 7vw, 50px);
 }
 .paper-corners {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  border-radius: inherit;
   overflow: hidden;
 }
 .paper-corners > svg {
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
-  height: clamp(155px, 44cqw, 285px);
+  height: clamp(165px, 44cqw, 285px);
 }
 .paper-corners > svg + svg {
   inset: auto 0 0;
@@ -334,6 +326,9 @@ html {
 }
 .today .nb-characters {
   width: 58cqw;
+}
+.today .nb-characters[data-large='true'] {
+  width: min(68cqw, 100cqw - 104px);
 }
 .today-head h1 {
   line-height: 0.87;
@@ -364,8 +359,10 @@ html {
 .nb-characters {
   width: clamp(145px, 49cqw, 246px);
   aspect-ratio: 520 /235;
-  background: url('/notebook/characters-choice.png') center bottom/117.12% auto no-repeat;
-  clip-path: polygon(8% 0, 84% 0, 100% 34%, 100% 100%, 0 100%, 0 24%);
+  display: block;
+  object-fit: contain;
+  object-position: center bottom;
+  height: auto;
   margin-inline: auto;
 }
 .page-paper h1,
@@ -425,7 +422,11 @@ html {
 .money summary::-webkit-details-marker {
   display: none;
 }
-.finished[open] .nb-footer svg:last-child {
+.nb-footer > .pen-icon:last-child,
+.more-today > .pen-icon {
+  transition: transform 230ms cubic-bezier(0.18, 0.72, 0.25, 1);
+}
+.finished[open] .nb-footer > .pen-icon:last-child {
   transform: rotate(90deg);
 }
 .quiet {
@@ -470,10 +471,11 @@ html {
 
 .page-paper {
   padding: clamp(22px, 4vw, 48px);
-}
-.page-paper::before {
-  height: 130px;
-  opacity: calc(0.36 * var(--wash));
+  box-shadow:
+    -2px 3px 0 -1px #fff,
+    -4px 5px 0 -1px #8bbfd8,
+    -6px 6px 0 -2px #acd8ea,
+    0 12px 26px -6px #26495e29;
 }
 .page-paper h1 {
   filter: url(#ink-edge);
@@ -504,10 +506,10 @@ html {
 .more-today {
   margin: 12px auto 0;
 }
-.more-today svg {
+.more-today > .pen-icon {
   transform: rotate(90deg);
 }
-.more-today[aria-expanded='true'] svg {
+.more-today[aria-expanded='true'] > .pen-icon {
   transform: rotate(-90deg);
 }
 @media (max-width: 910px) {
@@ -528,9 +530,12 @@ html {
   .nb-brand img {
     width: 32px;
   }
+  /* The paint reaches the edge of the screen. Only the writing has margins. */
   .notebook[data-home='true'] {
-    width: min(100% - 20px, 700px);
-    padding-top: 9px;
+    width: 100%;
+    --page-side: max(10px, 50% - 350px);
+    --page-top: max(9px, env(safe-area-inset-top));
+    --icon-edge: calc(var(--page-side) + (100% - 2 * var(--page-side)) * 0.04);
   }
   [data-home='true'] .topline {
     min-height: 0;
@@ -541,11 +546,10 @@ html {
     position: absolute;
     display: flex;
     align-items: center;
-    padding-left: 4%;
+    padding-left: var(--icon-edge);
     inset: 0 0 auto;
     min-height: calc(16px + clamp(44px, 7vw, 56px));
     background: #fff;
-    border-radius: 0 0 16px 19px;
     box-shadow: 0 4px 11px -6px #0e3c5a68;
     visibility: hidden;
     opacity: 0;
@@ -560,10 +564,25 @@ html {
   [data-home='true'] .topline[data-raised][data-tucked] > a {
     transition-delay: 180ms;
   }
+  [data-home='true'] .pocket-trigger,
+  .quick-task {
+    top: calc(var(--page-top) + clamp(10px, 2.7vw, 25px));
+  }
   [data-home='true'] .pocket-trigger {
-    right: 4%;
-    top: clamp(10px, 2.7vw, 25px);
+    right: var(--icon-edge);
     translate: none;
+  }
+  .quick-task {
+    left: var(--icon-edge);
+  }
+  /* The menu would cut through the faces and repeat the drawing in its preview.
+     Keep the portrait's place so the page stays still when the menu closes. */
+  .today-head .nb-characters {
+    transition: opacity 195ms ease-out;
+  }
+  .topline:has(.pocket-trigger[data-state='open']) + .spread .today-head .nb-characters {
+    opacity: 0;
+    transition-duration: 95ms;
   }
   [data-home='true'] .topline[data-raised] .pocket-trigger {
     top: 8px;
@@ -575,8 +594,28 @@ html {
   .spread {
     display: block;
   }
+  /* A translucent page under the pocket menu. A tap outside closes the menu
+     without also starting a timer or activating a partly covered action. */
+  .topline + main::after {
+    content: '';
+    position: fixed;
+    inset: calc(40px + 4vw) 0 0;
+    z-index: 39;
+    background: linear-gradient(transparent, #f5fafbd9 75px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 180ms ease,
+      visibility 180ms;
+  }
+  .topline:has(.pocket-trigger[data-state='open']) + main::after {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
   .daily-rail {
-    margin-top: 20px;
+    margin: 20px var(--page-side) 0;
     gap: 18px;
   }
   .daily-rail .paper {
@@ -593,12 +632,12 @@ html {
   }
 }
 @media (max-width: 600px) {
-  .notebook,
-  .notebook[data-home='true'] {
+  .notebook {
     width: calc(100% - 14px);
   }
   .notebook[data-home='true'] {
-    padding-top: 6px;
+    --page-side: 7px;
+    --page-top: max(6px, env(safe-area-inset-top));
   }
   .nb-footer {
     font-size: clamp(0.895rem, 4vw, 1.05rem);

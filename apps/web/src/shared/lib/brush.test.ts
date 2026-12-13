@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { brushFrame } from './brush'
+import { brushDashes, brushFrame } from './brush'
 
 it('стирает от левого края и сохраняет контур при повторном входе', () => {
   const partial = brushFrame([], true, 0.2)
@@ -27,4 +27,16 @@ it('не создаёт перекрытий после серии коротк�
       expect(b).toBeLessThanOrEqual(1)
     }
   }
+})
+
+it('не смыкает пробелы между двумя касаниями при обводке аватара', () => {
+  expect(brushDashes([])).toBe('0 2')
+  expect(brushDashes([[0, 1]])).toBe('0 0 1 2')
+  expect(brushDashes([[0.5, 1]])).toBe('0 0.5 0.5 2')
+  expect(
+    brushDashes([
+      [0, 0.25],
+      [0.5, 1],
+    ]),
+  ).toBe('0 0 0.25 0.25 0.5 2')
 })

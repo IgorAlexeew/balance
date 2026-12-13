@@ -6,7 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useNewNotificationsToaster } from '@/features/notifications'
 import { GroupSwitcher, GroupOptions, GroupButton } from '@/features/switch-group'
 import { useSyncTimezone } from '@/features/sync-timezone'
-import { Brand } from '@/shared/ui/notebook'
+import { Brand, ChapterWash } from '@/shared/ui/notebook'
 import { routes } from '@/shared/config'
 import { Profile, ProfileButton, ProfileMenu } from './profile-menu'
 import { usePaperColor } from './use-paper-color'
@@ -109,7 +109,7 @@ function PocketMenu({
           }
         }}
       >
-        <div ref={body} className="popover-scroll">
+        <div key={page} ref={body} className="popover-scroll">
           {page === 'sections' ? (
             <>
               <Sections navigate={close} />
@@ -122,7 +122,8 @@ function PocketMenu({
           ) : (
             <>
               <button type="button" className="pocket-back" onClick={() => show('sections')}>
-                <ArrowLeft />К разделам
+                <ArrowLeft />
+                <BrushLabel>К разделам</BrushLabel>
               </button>
               {page === 'profile' && <Profile {...paper} />}
               {page === 'notices' && <NoticeBook query={notifications} />}
@@ -210,6 +211,7 @@ export function AppLayout() {
         )}
       </header>
       <main id="content" className={pathname === routes.dashboard ? 'spread' : 'page-paper'}>
+        {pathname !== routes.dashboard && <ChapterWash />}
         <Outlet />
       </main>
     </div>

@@ -138,26 +138,28 @@ function Spread({ task, stepId, select, close }: ViewProps & { task: TaskDTO }) 
           saving={change.status}
         />
       )}
-      {(wide || current) &&
-        (timer ? (
-          <StepTimer
-            key={timer.id}
-            parentTitle={task.title}
-            step={timer}
-            pending={change.isPending ? change.variables.action : undefined}
-            submit={(cmd) => {
-              if (!selected) select(timer.id)
-              change.mutate(cmd)
-            }}
-            back={() => {
-              if (selected) select()
-              else focusStep(root.current!, timer.id)
-            }}
-            close={close}
-          />
-        ) : (
-          <EmptyTimer onAdd={() => edit('new')} />
-        ))}
+      {(wide || current) && (
+        <div className="timer-column" key={timer?.id}>
+          {timer ? (
+            <StepTimer
+              parentTitle={task.title}
+              step={timer}
+              pending={change.isPending ? change.variables.action : undefined}
+              submit={(cmd) => {
+                if (!selected) select(timer.id)
+                change.mutate(cmd)
+              }}
+              back={() => {
+                if (selected) select()
+                else focusStep(root.current!, timer.id)
+              }}
+              close={close}
+            />
+          ) : (
+            <EmptyTimer onAdd={() => edit('new')} />
+          )}
+        </div>
+      )}
       {editing && (
         <StepEditor
           step={editing === 'new' ? undefined : editing}

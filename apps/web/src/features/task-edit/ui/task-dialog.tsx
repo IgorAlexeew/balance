@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/ui/disclosure'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -28,6 +29,7 @@ import {
   FieldSeparator,
 } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
+import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
@@ -182,14 +184,14 @@ export function TaskDialog({
               )}
             />
 
-            <details
+            <Disclosure
               className="more-task-options"
               open={showOptions}
               onToggle={(event) => setShowOptions(event.currentTarget.open)}
             >
               <summary>
                 <ChevronRight />
-                Описание, приоритет{groupId ? ', исполнитель' : ''} и напоминание
+                <BrushLabel>Описание, приоритет{groupId ? ', исполнитель' : ''} и напоминание</BrushLabel>
               </summary>
               <FieldGroup className="gap-4 mt-4">
                 <Controller
@@ -270,7 +272,7 @@ export function TaskDialog({
                 <FieldSeparator />
                 <TaskReminder form={form} />
               </FieldGroup>
-            </details>
+            </Disclosure>
           </FieldGroup>
 
           <DialogFooter>

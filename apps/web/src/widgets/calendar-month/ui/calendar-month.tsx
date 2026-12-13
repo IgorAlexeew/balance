@@ -1,3 +1,4 @@
+import { Disclosure } from '@/shared/ui/disclosure'
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import {
   addDays,
@@ -240,24 +241,26 @@ export function CalendarMonth({
           <BrushLabel>Добавить событие</BrushLabel>
         </button>
         {!!monthEvents.length && (
-          <details className="month-events">
+          <Disclosure className="month-events">
             <summary>
               <BrushLabel>События месяца</BrushLabel> <span>{monthEvents.length}</span> <ChevronDown />
             </summary>
-            {monthEvents.map((event) => (
-              <button type="button" key={event.id} onClick={() => onEventClick(event)}>
-                <i
-                  className="event-slash"
-                  style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }}
-                />
-                <span>
-                  <b>{event.title}</b>
-                  <small>{timeRange(event, true)}</small>
-                </span>
-                <Pencil />
-              </button>
-            ))}
-          </details>
+            <div>
+              {monthEvents.map((event) => (
+                <button type="button" key={event.id} onClick={() => onEventClick(event)}>
+                  <i
+                    className="event-slash"
+                    style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }}
+                  />
+                  <span>
+                    <b>{event.title}</b>
+                    <small>{timeRange(event, true)}</small>
+                  </span>
+                  <Pencil />
+                </button>
+              ))}
+            </div>
+          </Disclosure>
         )}
       </section>
     </div>

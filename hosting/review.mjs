@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium, firefox, webkit } from 'playwright-core'
+import {
+  checkDisclosure,
+  checkDrawings,
+  checkPageEdges,
+  checkSpread,
+  checkTaskFilters,
+} from './review-details.mjs'
 import { coverFrames, pressFrames } from './review-motion.mjs'
 import { localDb } from './local-db.mjs'
 import worker from './dist/server/index.js'
@@ -112,6 +119,7 @@ async function capture(p, name, width, selectors = []) {
     return { overflow, boxes }
   }, selectors)
   assert.ok(report.overflow < 2, name + ' ' + width + ' horizontal overflow ' + report.overflow)
+  if (width <= 768) await checkPageEdges(p, name)
   await p.screenshot({ path: resolve(dir, name + '-' + width + '.png'), caret: 'hide' })
   return report.boxes
 }
@@ -143,6 +151,14 @@ const checks = {
 async function compare(ref, app, name, measurements) {
   const pairs = checks[name]
   for (const width of widths) {
+    // Start both pages at the same width. When the demo's outer box stays at
+    // 39rem across resizes, Firefox can reuse the previous width for cqw units.
+    await Promise.all(
+      [ref, app].map(async (page) => {
+        await page.setViewportSize({ width: 390, height: 1000 })
+        await page.evaluate(() => document.body.offsetWidth)
+      }),
+    )
     const original = await capture(
       ref,
       'v7-' + name,
@@ -253,6 +269,7 @@ async function checkNotebook() {
   await click(ref, '.project-open')
   await click(app, '.open-subtasks')
   await compare(ref, app, 'list', metrics)
+  await checkSpread(app, dir)
   // Even the default timer preview must return focus to its row on the facing page.
   await app.locator('.timer-sheet .book-icon:last-child').press('Enter')
   await app.getByRole('menuitem', { name: 'К подзадачам' }).click()
@@ -289,11 +306,16 @@ async function checkNotebook() {
   await app.locator('#task-title[aria-invalid=true]').waitFor()
   await capture(app, 'validation', 390)
   await app.locator('#task-title').fill('Отвезти коробки')
+  await checkDisclosure(app, dir)
   await checkWriteFailure(app, 'task', '**/api/tasks', '#task-title', '.task-editor button[type=submit]')
   assert.equal(await app.locator('#task-title').inputValue(), 'Отвезти коробки')
   await app.keyboard.press('Escape')
   await checkTaskRetry(app, taskLink)
   await checkPalettes(app)
+  await checkDrawings(app, dir)
+  await app.setViewportSize({ width: 1366, height: 900 })
+  await app.goto(origin + '/tasks')
+  await checkTaskFilters(app, dir)
   await post('auth/logout', {})
   await app.goto(origin + '/tasks?filter=todo')
   await app.waitForSelector('#demo-name')
