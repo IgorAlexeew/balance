@@ -1,8 +1,16 @@
 import { Disclosure } from '@/shared/ui/disclosure'
 import { useState } from 'react'
 import { isSameDay } from 'date-fns'
-import { Plus, ArrowRight, AlarmClock, Check, ChevronDown, ChevronRight, Users } from '@/shared/ui/pen-icons'
-import { PenTrace } from '@/shared/ui/pen-trace'
+import {
+  Plus,
+  DrawnPlus,
+  ArrowRight,
+  AlarmClock,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Users,
+} from '@/shared/ui/pen-icons'
 import { PageLink } from '@/shared/ui/page-link'
 import type { TaskDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
@@ -10,7 +18,7 @@ import { isOverdueTask, useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
 import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
 import { routes } from '@/shared/config'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Characters, PaperCorners } from '@/shared/ui/notebook'
@@ -40,14 +48,13 @@ export function DashboardPage() {
         <div className="today-head">
           <button
             type="button"
+            {...dialogTriggerProps}
             className="quick-task"
             aria-label="Новая задача"
             title="Новая задача"
             onClick={() => dialog.openWith()}
           >
-            <Plus>
-              <PenTrace d="M4.6 12.5l15-.4" color="#bf2850" />
-            </Plus>
+            <DrawnPlus />
           </button>
           <Characters />
           <h1 tabIndex={-1}>
@@ -110,7 +117,7 @@ export function DashboardPage() {
           <PageLink className="ink-link" to={routes.tasks}>
             <BrushLabel>Все задачи</BrushLabel> <ArrowRight />
           </PageLink>
-          <Button onClick={() => dialog.openWith()}>
+          <Button {...dialogTriggerProps} onClick={() => dialog.openWith()}>
             <Plus />
             Новая задача
           </Button>

@@ -1,5 +1,5 @@
 import { bindHatch } from '@/shared/lib/hatch'
-import { bindBrush, type Stroke } from '@/shared/lib/brush'
+import { bindBrush, brushDashes, brushOffset, type Stroke } from '@/shared/lib/brush'
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import {
   buildOutlinePath,
@@ -14,10 +14,12 @@ export function PaperSurface({
   shape = 'slip',
   seed,
   hover = true,
+  trace = false,
 }: {
   shape?: 'tag' | 'card' | 'slip'
   seed: string
   hover?: boolean
+  trace?: boolean
 }) {
   const mask = useId()
   const ref = useRef<SVGSVGElement>(null)
@@ -31,6 +33,9 @@ export function PaperSurface({
     const line = svg.querySelector<SVGPathElement>('.paper-line')
     const tint = svg.querySelector<SVGPathElement>('.paper-tab')
     const hatch = wave ? bindHatch(target, svg.querySelector('circle')!, wave) : undefined
+    const release = trace
+      ? bindBrush(edge, (strokes) => edge.setAttribute('stroke-dasharray', brushDashes(strokes)))
+      : undefined
     // Revealing a previously filtered ledger row doesn't change its outline.
     let width = 0,
       height = 0
@@ -74,11 +79,18 @@ export function PaperSurface({
     return () => {
       observer.disconnect()
       hatch?.destroy()
+      release?.()
     }
-  }, [shape, seed, hover])
+  }, [shape, seed, hover, trace])
   return (
     <svg ref={ref} className="paper-surface" aria-hidden="true" focusable="false" preserveAspectRatio="none">
-      <path className="paper-face" pathLength="1" />
+      <path
+        className="paper-face"
+        pathLength="1"
+        strokeDashoffset={trace ? brushOffset : undefined}
+        strokeDasharray={trace ? brushDashes([]) : undefined}
+        strokeLinecap={trace ? 'round' : undefined}
+      />
       {hover && (
         <>
           <mask id={mask} style={{ maskType: 'alpha' }}>

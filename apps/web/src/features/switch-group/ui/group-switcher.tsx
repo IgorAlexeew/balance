@@ -89,7 +89,7 @@ export function GroupOptions({ close }: { close: () => void }) {
         >
           <PaperSurface seed="join-family" />
           <Plus />
-          Создать или вступить в группу
+          Создать группу или&nbsp;вступить по&nbsp;коду
         </button>
       </div>
     </>

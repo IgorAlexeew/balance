@@ -41,6 +41,13 @@ export function PaperInk() {
           <rect width="600" height="130" fill="#d5eee1" />
           <use href="#project-bristles" color="#57927b" opacity=".25" />
         </pattern>
+        <linearGradient id="menu-pencil" x2="95%" y2="60%">
+          <stop stopColor="#6f9fb4" />
+          <stop offset=".23" stopColor="#b6d6e0" />
+          <stop offset=".51" stopColor="#8cb7c8" />
+          <stop offset=".84" stopColor="#b2d2df" />
+          <stop offset="1" stopColor="#6996a8" />
+        </linearGradient>
         <g id="hover-hatch-lines">
           <g fill="currentColor">
             <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z" />

@@ -89,7 +89,11 @@ export function Sparks() {
 export function MenuMark() {
   return (
     <Menu>
-      <PenTrace d="M3.3 12.1Q9 11.85 15.6 12.7" color="#bd2855" width={2.75} />
+      <PenTrace
+        d={['M3.5 12.1Q9 11.9 15.1 12.8', 'M3.6 5.9Q9 5.3 20.1 5.9', 'M3.7 19.1Q11 18.3 20.3 18.9']}
+        color="var(--raspberry)"
+        width={5}
+      />
     </Menu>
   )
 }
@@ -98,7 +102,7 @@ export function Brand() {
   return (
     <span className="nb-brand">
       <span className="brand-stamp" aria-hidden="true">
-        <img src="/favicon.svg" width="38" height="38" alt="" />
+        <img src="/notebook/sunrise.svg" width="38" height="38" alt="" />
         <svg viewBox="0 0 48 48" fill="none" strokeLinecap="round" strokeWidth="2.1">
           <PenTrace
             d={['M16 11l-2.7-3.5', 'M31 10l2.8-3.3', 'M13 16 8.6 14', 'M35 14.8l4.25-1.6']}

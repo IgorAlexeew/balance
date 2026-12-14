@@ -78,6 +78,7 @@ function SelectContent({
           {...props}
         >
           <PaperSurface seed="options" hover={false} />
+          <span className="select-edges" aria-hidden="true" />
           {/* A native viewport keeps its scroll position during a fast touch swipe. */}
           <SelectPrimitive.Viewport ref={watchMenuEdges} data-slot="select-viewport">
             {children}

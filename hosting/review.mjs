@@ -13,6 +13,7 @@ import {
   checkTaskFilters,
 } from './review-details.mjs'
 import { coverFrames, pressFrames } from './review-motion.mjs'
+import { checkPalette } from './review-palette.mjs'
 import { checkExpiry, checkReceipt, checkTurns } from './review-turns.mjs'
 import { localDb } from './local-db.mjs'
 import worker from './dist/server/index.js'
@@ -348,6 +349,7 @@ async function checkNotebook() {
   await checkTaskRetry(app, taskLink)
   await checkPalettes(app)
   await checkDrawings(app, dir)
+  await checkPalette(app)
   // Delay the first download of the task section while it is still cold.
   // WebKit can reuse the module in memory after a full visit to /tasks.
   await checkTurns(app, origin)

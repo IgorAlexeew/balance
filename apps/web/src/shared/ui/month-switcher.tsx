@@ -50,7 +50,7 @@ function TurnButton({
       aria-label={(next ? 'Следующий' : 'Предыдущий') + (year ? ' год' : ' месяц')}
       onClick={turn}
     >
-      {!year && <PaperSurface seed={next ? 'next' : 'prev'} />}
+      <PaperSurface seed={next ? 'next' : 'prev'} trace />
       <Arrow>
         <path
           ref={trail}
@@ -112,7 +112,9 @@ export function MonthSwitcher({ month, onChange, onToday }: MonthSwitcherProps) 
         <PopoverTrigger asChild>
           <button type="button" className="flip-title" aria-label={'Выбрать месяц, ' + title}>
             <strong aria-live="polite">
-              <InkText align="center">{title}</InkText>
+              <BrushLabel>
+                <InkText align="center">{title}</InkText>
+              </BrushLabel>
             </strong>
             <ChevronDown />
           </button>

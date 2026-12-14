@@ -1,3 +1,4 @@
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import { Disclosure } from '@/shared/ui/disclosure'
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import {
@@ -64,7 +65,13 @@ function timeRange(event: CalendarEventDTO, includeDate = false) {
 
 function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () => void }) {
   return (
-    <button type="button" className="agenda-event" data-color={event.color} onClick={onOpen}>
+    <button
+      type="button"
+      {...dialogTriggerProps}
+      className="agenda-event"
+      data-color={event.color}
+      onClick={onOpen}
+    >
       <PaperSurface seed={event.id} />
       <i className="event-slash" style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }} />
       <span>
@@ -283,7 +290,12 @@ export function CalendarMonth({
             </div>
           ))}
         </AgendaRecords>
-        <button type="button" className="agenda-add" onClick={() => onEventClick(null)}>
+        <button
+          type="button"
+          {...dialogTriggerProps}
+          className="agenda-add"
+          onClick={() => onEventClick(null)}
+        >
           <svg className="agenda-pencil" aria-hidden="true" viewBox="0 0 310 50">
             <path
               fill="url(#add-hatch)"
@@ -300,7 +312,12 @@ export function CalendarMonth({
             </summary>
             <div>
               {monthEvents.map((event) => (
-                <button type="button" key={event.id} onClick={() => onEventClick(event)}>
+                <button
+                  type="button"
+                  {...dialogTriggerProps}
+                  key={event.id}
+                  onClick={() => onEventClick(event)}
+                >
                   <i
                     className="event-slash"
                     style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }}

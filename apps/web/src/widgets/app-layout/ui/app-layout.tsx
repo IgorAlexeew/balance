@@ -2,7 +2,7 @@ import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { animateUnlessReduced, captureMotion } from '@/shared/lib/motion'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
-import { ArrowLeft, CalendarDays, X, Sun, ListTodo, Users, Wallet } from '@/shared/ui/pen-icons'
+import { ArrowLeft, CalendarDays, DrawnCross, Sun, ListTodo, Users, Wallet } from '@/shared/ui/pen-icons'
 import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useNewNotificationsToaster } from '@/features/notifications'
 import { GroupSwitcher, GroupOptions, GroupButton } from '@/features/switch-group'
@@ -157,7 +157,7 @@ function PocketMenu({
           aria-label="Меню блокнота"
           data-unread={unread > 0 && !open}
         >
-          {open ? <X /> : <MenuMark />}
+          {open ? <DrawnCross /> : <MenuMark />}
         </button>
       </PopoverTrigger>
       <PopoverContent

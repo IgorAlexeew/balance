@@ -3,7 +3,7 @@ import type { CalendarEventDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { EventDialog } from '@/features/event-edit'
 import { CalendarMonth } from '@/widgets/calendar-month'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { useSelectionParam } from '@/shared/lib/use-selection-param'
 import { PageHeading } from '@/shared/ui/notebook'
 import { Button } from '@/shared/ui/button'
@@ -24,7 +24,7 @@ export function CalendarPage() {
         title="Календарь"
         scope={group ? 'События группы «' + group.name + '»' : groupId ? 'События группы' : 'Личные события'}
       >
-        <Button onClick={() => dialog.openWith()} aria-label="Добавить событие">
+        <Button {...dialogTriggerProps} onClick={() => dialog.openWith()} aria-label="Добавить событие">
           <Plus /> <span>Событие</span>
         </Button>
       </PageHeading>

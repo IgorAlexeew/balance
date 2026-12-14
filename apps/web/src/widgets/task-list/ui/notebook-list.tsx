@@ -1,3 +1,4 @@
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useId, useState, useLayoutEffect, useRef } from 'react'
 import { preload } from 'react-dom'
@@ -194,6 +195,7 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
           {!task.steps.length && <TaskDoneCheckbox task={task} withLabel />}
           <button
             type="button"
+            {...dialogTriggerProps}
             className="open-subtasks"
             onClick={task.steps.length ? detail : () => setAdding(true)}
           >
@@ -201,7 +203,11 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
             <BrushLabel>{task.steps.length ? 'Все подзадачи' : 'Подзадача'}</BrushLabel>
             {!!task.steps.length && <ArrowRight />}
           </button>
-          <button aria-label={'Редактировать задачу «' + task.title + '»'} onClick={() => onEdit(task)}>
+          <button
+            {...dialogTriggerProps}
+            aria-label={'Редактировать задачу «' + task.title + '»'}
+            onClick={() => onEdit(task)}
+          >
             <Pencil>
               <PenTrace d="M6.5 21.3Q13 20.7 21 21" />
             </Pencil>

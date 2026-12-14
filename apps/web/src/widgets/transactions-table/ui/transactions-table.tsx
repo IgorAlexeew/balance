@@ -1,3 +1,4 @@
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { TransactionDTO } from '@balance/contracts'
 import { CategoryIcon } from '@/entities/transaction'
@@ -74,7 +75,7 @@ const JournalEntry = memo(function JournalEntry({
 }) {
   return (
     <>
-      <button type="button" className="edit-entry" onClick={() => onEdit(t)}>
+      <button type="button" {...dialogTriggerProps} className="edit-entry" onClick={() => onEdit(t)}>
         <PaperSurface seed={t.id} />
         <CategoryIcon category={t.category} />
         <span>

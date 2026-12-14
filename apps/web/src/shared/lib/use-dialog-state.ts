@@ -1,4 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type MouseEvent } from 'react'
+
+/** WebKit may focus the page when a button is clicked. Give a controlled
+ * dialog the same return target for the mouse, touch and keyboard. */
+export const dialogTriggerProps = {
+  'aria-haspopup': 'dialog',
+  onClickCapture({ currentTarget }: MouseEvent<HTMLButtonElement>) {
+    currentTarget.focus({ preventScroll: true })
+  },
+} as const
 
 /**
  * Состояние диалога «создать/редактировать». key меняется при каждом открытии —

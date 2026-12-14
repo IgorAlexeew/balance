@@ -1,3 +1,4 @@
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import { BellRing, Clock, Pencil, UserRound } from '@/shared/ui/pen-icons'
 import type { TaskDTO } from '@balance/contracts'
 import { humanizeReminder, isOverdueTask, PriorityChip } from '@/entities/task'
@@ -70,6 +71,7 @@ export function TaskCard({
             variant="ghost"
             size="icon"
             className="size-8"
+            {...dialogTriggerProps}
             onClick={() => onEdit(task)}
             aria-label={`Редактировать задачу «${task.title}»`}
           >

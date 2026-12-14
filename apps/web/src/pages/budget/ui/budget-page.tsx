@@ -9,7 +9,7 @@ import { TransactionDialog } from '@/features/transaction-edit'
 import { BudgetCharts } from '@/widgets/budget-charts'
 import { TransactionsTable } from '@/widgets/transactions-table'
 import { currentMonth } from '@/shared/lib/format'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/notebook'
 import { BrushLabel } from '@/shared/ui/paper-surface'
@@ -117,6 +117,7 @@ export function BudgetPage() {
           />
           <Button
             ref={addButton}
+            {...dialogTriggerProps}
             aria-label="Добавить запись"
             size="sm"
             className="gap-1.5"

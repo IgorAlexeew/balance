@@ -1,7 +1,23 @@
-import type { SVGProps } from 'react'
+import { useId, type ReactNode, type SVGProps } from 'react'
 import { PenTrace } from './pen-trace'
 
 export type PenIcon = (props: SVGProps<SVGSVGElement>) => React.JSX.Element
+
+// A wide moving stroke reaches both uneven edges of a filled silhouette.
+function Cutout({ d, children }: { d: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <>
+      <clipPath id={id}>
+        <path d={d} />
+      </clipPath>
+      <g clipPath={'url(#' + id + ')'}>
+        <rect width="24" height="24" />
+        {children}
+      </g>
+    </>
+  )
+}
 
 // The first seven paths and the hand-cut cross are shared with the notebook demo.
 function pen(name: string, path: string | React.JSX.Element, weight = 2.35): PenIcon {
@@ -21,13 +37,28 @@ function pen(name: string, path: string | React.JSX.Element, weight = 2.35): Pen
         fill={weight ? 'none' : 'currentColor'}
         {...props}
       >
-        {typeof path === 'string' ? <path d={path} /> : path}
-        {children}
+        {typeof path === 'string' && !weight && children ? (
+          <Cutout d={path}>{children}</Cutout>
+        ) : (
+          <>
+            {typeof path === 'string' ? <path d={path} /> : path}
+            {children}
+          </>
+        )}
       </svg>
     )
   }
 }
-export const Plus = pen('plus', 'M12 4.6 11.8 20M4.5 12.5l15.1-.4', 3)
+const plusStrokes = ['M12 4.6 11.8 20', 'M4.5 12.5l15.1-.4']
+export const Plus = pen('plus', plusStrokes.join(''), 3)
+export function DrawnPlus() {
+  return (
+    <Plus>
+      <PenTrace d={plusStrokes} color="var(--primary)" />
+    </Plus>
+  )
+}
+
 export const Check = pen('check', 'm3 12 6 6 12-13', 3.3)
 export const Pencil = pen('pencil', 'm3 21 1.4-5.8L17.9 2.6l3.5 3.8L8 19.2 3 21Zm1.4-5.8L8 19.2m7.1-14L19 9')
 export const Play = pen('play', 'M7 4.5q-2-1-2 1.4V18q0 2.4 2 1.4l11.7-6.3q1.8-1.1 0-2.2Z')
@@ -39,6 +70,18 @@ export const X = pen(
   'M4.4 4.2c.5-.5 1.4-.5 2 .1l5.6 5.8 5.9-5.7c.6-.6 1.4-.6 2-.1.5.6.5 1.5-.1 2L14 12l5.7 5.9c.5.6.5 1.5-.1 2-.6.5-1.4.4-1.9-.2L12 13.9l-5.8 5.7c-.6.6-1.5.6-2 .1-.5-.6-.5-1.4.1-2l5.8-5.8-5.7-5.7c-.6-.6-.6-1.4 0-2Z',
   0,
 )
+export function DrawnCross() {
+  return (
+    <X>
+      <PenTrace
+        d={['M5.2 5.2Q12 12.2 18.9 18.9', 'M18.9 5.2Q12 11.6 5.15 18.9']}
+        color="var(--raspberry)"
+        width={5}
+      />
+    </X>
+  )
+}
+
 export const ChevronRight = pen('right', 'M9 5q2 2.8 6.8 7L9 19', 3)
 export const ChevronDown = pen('down', 'M5 9q3.5 3.1 7 6.8L19.5 9', 2.8)
 export const ChevronLeft = pen('left', 'M15 5Q12.4 7.3 8 12l7.2 6.8', 3)

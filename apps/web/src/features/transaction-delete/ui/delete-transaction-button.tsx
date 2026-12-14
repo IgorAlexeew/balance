@@ -1,3 +1,4 @@
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import type { TransactionDTO } from '@balance/contracts'
 import { Button } from '@/shared/ui/button'
 import { Trash2 } from '@/shared/ui/pen-icons'
@@ -18,7 +19,7 @@ export function DeleteTransactionButton({
       size="icon"
       className="remove-entry"
       aria-label={'Удалить запись ' + recordLabel(transaction)}
-      aria-haspopup="dialog"
+      {...dialogTriggerProps}
       disabled={disabled}
       onClick={() => onRequest(transaction)}
     >

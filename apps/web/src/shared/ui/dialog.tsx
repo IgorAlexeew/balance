@@ -1,13 +1,12 @@
 import * as React from 'react'
 import { revealFocus } from '@/shared/lib/reveal-focus'
 import { cn } from '@/shared/lib/cn'
-import { XIcon } from '@/shared/ui/pen-icons'
+import { DrawnCross, XIcon } from '@/shared/ui/pen-icons'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import { PaperSurface } from './paper-surface'
-import { PenTrace } from './pen-trace'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -138,13 +137,7 @@ function DialogContent({
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close data-slot="dialog-close">
-              <XIcon>
-                <PenTrace
-                  d={['M5.2 5.2Q12 12.2 18.9 18.9', 'M18.9 5.2Q12 11.6 5.15 18.9']}
-                  color="var(--raspberry)"
-                  width={3.1}
-                />
-              </XIcon>
+              <DrawnCross />
               <span className="sr-only">Закрыть</span>
             </DialogPrimitive.Close>
           )}

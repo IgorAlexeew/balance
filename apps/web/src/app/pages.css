@@ -39,13 +39,21 @@
   border-radius: 17px;
   transition: color 160ms ease;
 }
+.flip-month button:focus-visible,
+.month-picker button:focus-visible {
+  outline-color: var(--ring);
+}
 .flip-arrow,
 .flip-year button {
-  --paper: #d3eff9;
+  --paper: var(--accent);
+  --paper-outline: var(--pencil-blue);
+  --hatch: url(#hover-hatch);
+  --hatch-opacity: 0.52;
   width: 44px;
   font-size: 1.28rem;
 }
 .flip-title {
+  --brush-ink: #77bdd9;
   flex-shrink: 0;
   gap: 6px;
   width: clamp(155px, 100cqw - 212px, 9.3em);
@@ -57,20 +65,20 @@
   font-weight: 1000;
 }
 .flip-title .pen-icon {
-  color: var(--navy);
   width: 0.82em;
 }
 .flip-today {
   padding: 5px 12px;
   --brush-ink: var(--pink);
 }
-.flip-title[data-state='open'] {
-  color: var(--raspberry);
+.flip-title:is([data-state='open'], :focus-visible) {
+  color: var(--navy);
 }
 @media (hover: hover) {
-  .flip-title:hover,
-  .flip-today:hover,
-  .flip-year button:hover {
+  .flip-title:hover {
+    color: var(--navy);
+  }
+  .flip-today:hover {
     color: var(--raspberry);
   }
 }

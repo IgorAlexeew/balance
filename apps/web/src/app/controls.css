@@ -2,6 +2,7 @@
 :root {
   --ink: #151410;
   --navy: #064977;
+  --pencil-blue: #428cb0;
   --raspberry: #a02f53;
   --pencil: #525c62;
   --stroke-grey: #807d75;
@@ -137,8 +138,11 @@
 }
 [data-pen-button]:focus-visible {
   box-shadow: none;
-  outline: 3px solid #b24263;
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
+}
+[data-pen-button][data-variant='destructive']:focus-visible {
+  outline-color: #b24263;
 }
 :is([data-pen-button], [data-slot='select-trigger'], .choice-ink):is(:disabled, [aria-busy='true']) {
   opacity: 1;
@@ -199,9 +203,6 @@
 .tools [data-slot='avatar']::after {
   display: none;
 }
-.tools > button[data-state='open'] {
-  --paper: #d4effa;
-}
 [data-pen-button] > .paper-surface > .paper-face {
   transition:
     fill 175ms ease,
@@ -257,13 +258,14 @@
   position: relative;
   isolation: isolate;
   --paper: #fff;
-  --paper-outline: var(--stroke-grey);
+  --paper-outline: #718e9b;
   --hatch: url(#hover-hatch);
   border-radius: 16px;
   min-width: 0;
   box-shadow: none;
 }
 .pen-field {
+  --paper-outline: var(--stroke-grey);
   display: block;
   width: 100%;
   line-height: 1.25;
@@ -286,10 +288,15 @@
 .pen-field:not(:has(:disabled)):hover {
   --paper-outline: #314e60;
 }
-.pen-field:focus-within:not(:has(:disabled)),
+.pen-field:focus-within:not(:has(:disabled)) {
+  --paper-outline: #a66980;
+}
 [data-slot='select-trigger'][data-state='open'],
 .date-box > [data-pen-button][data-state='open'] {
-  --paper-outline: #a66980;
+  --paper-outline: var(--pencil-blue);
+}
+[data-slot='select-trigger']:focus-visible {
+  outline-color: var(--ring);
 }
 .pen-field:focus-within .paper-face,
 [data-slot='select-trigger'][data-state='open'] .paper-face,
@@ -356,8 +363,11 @@
 .pen-field :is(input, textarea):focus::placeholder {
   color: #77716d;
 }
-:where([data-slot='field']):has(.pen-field:focus-within, [data-state='open']) > [data-slot='field-label'] {
+:where([data-slot='field']):has(.pen-field:focus-within) > [data-slot='field-label'] {
   color: #744053;
+}
+:where([data-slot='field']):has([data-state='open']) > [data-slot='field-label'] {
+  color: var(--navy);
 }
 [data-slot='field'][data-invalid='true'] > [data-slot='field-label'] {
   color: var(--raspberry);
@@ -1501,21 +1511,21 @@
     }
   }
 }
-/* Match the small menu on the notebook spread. Only the list scrolls, so the outline stays put. */
+/* Keep the paper and its pencil line still while the options scroll. */
 :is(
   [data-slot='dropdown-menu-content'],
   [data-slot='dropdown-menu-sub-content'],
   [data-slot='select-content'],
   [data-slot='popover-content']
 ) {
-  --paper: #fffefa;
-  --paper-outline: #345365;
+  --paper: #fff;
+  --paper-outline: url(#menu-pencil) #87afbf;
   position: relative;
   z-index: 50;
   isolation: isolate;
   border-radius: 17px 20px 17px 20px / 18px 17px 20px 17px;
   padding: 0.48rem;
-  filter: drop-shadow(2px 4px 0 #23344116);
+  filter: drop-shadow(0 2px 3px #0e55731c);
   max-width: calc(100vw - 20px);
   color: var(--ink);
   font-weight: 800;
@@ -1527,9 +1537,13 @@
     [data-slot='select-content'],
     [data-slot='popover-content']
   )
-  > .paper-surface
-  .paper-face {
-  stroke-width: 1.7;
+  > .paper-surface {
+  /* WebKit clips even a no-clip mask. Leave room for both pencil crests. */
+  top: 2px;
+  height: calc(100% - 4px);
+  > .paper-face {
+    stroke-width: 1.45;
+  }
 }
 /* One stationary sheet of ink. The diagonal edge travels from the trigger,
    following Radix collision handling. Escape reverses the unfinished reveal. */
@@ -1542,29 +1556,55 @@
   ) {
     --menu-edge: 175deg;
     --menu-hidden: 50% 100%;
-    --menu-visible: 50% 0%;
+    --menu-visible: 50% -12px;
     &[data-side='top'] {
       --menu-edge: 5deg;
       --menu-hidden: 50% 0%;
-      --menu-visible: 50% 100%;
+      --menu-visible: 50% calc(100% + 12px);
     }
     &[data-side='left'] {
       --menu-edge: -85deg;
       --menu-hidden: 0% 50%;
-      --menu-visible: 100% 50%;
+      --menu-visible: calc(100% + 12px) 50%;
     }
     &[data-side='right'] {
       --menu-edge: 85deg;
       --menu-hidden: 100% 50%;
-      --menu-visible: 0% 50%;
+      --menu-visible: -12px 50%;
     }
-    mask-image: linear-gradient(var(--menu-edge), black 45%, transparent 53%);
-    mask-size: 245% 245%;
+    mask-image: linear-gradient(var(--menu-edge), black calc(50% - 5px), transparent calc(50% + 5px));
+    /* The wet edge travels past the ink and its shadow, even on a short menu. */
+    mask-size: calc(100% + 24px) calc(220% + 128px);
+    &:is([data-side='left'], [data-side='right']) {
+      mask-size: calc(220% + 128px) calc(100% + 24px);
+    }
+    mask-repeat: no-repeat;
     mask-clip: no-clip;
     mask-position: var(--menu-visible);
     transition: mask-position 235ms cubic-bezier(0.22, 0.55, 0.31, 1);
     @starting-style {
       mask-position: var(--menu-hidden);
+    }
+    /* A narrow strip of blank paper separates two lines of type during
+       the wipe. Follow the same mask on entry, interruption and exit. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      z-index: 2;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(95deg, #e1f4fc, #fff 55%, #ffeff2);
+      mask-image: linear-gradient(
+        var(--menu-edge),
+        transparent calc(50% - 29px),
+        black calc(50% - 10px),
+        black calc(50% + 6px),
+        transparent calc(50% + 12px)
+      );
+      mask-size: inherit;
+      mask-position: inherit;
+      mask-repeat: no-repeat;
     }
     > .paper-surface > .paper-face {
       stroke-linecap: round;
@@ -1595,7 +1635,8 @@
 }
 [data-slot='select-content'] {
   min-width: min(var(--radix-select-trigger-width), 100vw - 20px);
-  max-height: min(347px, var(--radix-select-content-available-height, 100dvh - 20px));
+  /* Seven single-line options, with room for the ink dots in both margins. */
+  max-height: min(calc(7 * 44px + 0.96rem), var(--radix-select-content-available-height, 100dvh - 20px));
 }
 [data-slot='select-viewport'] {
   --top-edge: #000;
@@ -1617,8 +1658,8 @@
   --bottom-edge: transparent;
 }
 /* Three drops in the paper margin leave the last row fully legible. */
-[data-slot='select-content']::before,
-[data-slot='select-content']::after {
+.select-edges::before,
+.select-edges::after {
   content: '';
   position: absolute;
   z-index: 1;
@@ -1633,14 +1674,14 @@
   clip-path: inset(0 50%);
   transition: clip-path 165ms cubic-bezier(0.17, 0.62, 0.3, 1);
 }
-[data-slot='select-content']::before {
-  top: 3px;
+.select-edges::before {
+  top: 5px;
 }
-[data-slot='select-content']::after {
-  bottom: 3px;
+.select-edges::after {
+  bottom: 5px;
 }
-[data-slot='select-content'][data-more-above]::before,
-[data-slot='select-content'][data-more-below]::after {
+[data-more-above] > .select-edges::before,
+[data-more-below] > .select-edges::after {
   clip-path: inset(0);
 }
 [data-slot='select-viewport'][data-radix-select-viewport] {
@@ -1725,7 +1766,7 @@
     color 170ms ease;
 }
 [data-slot='select-item'][data-state='checked']:hover .pen-check {
-  color: #00745c;
+  color: var(--primary);
   stroke-width: 4.2;
 }
 [data-slot='select-item'][data-state='checked'] [data-slot='select-item-indicator'] .pen-check path {
@@ -1754,18 +1795,18 @@
 }
 .menu-items [data-menu-option].bg-accent,
 [data-slot='select-item'][data-state='checked'] {
-  --option-wash: #d6f2e9;
-  color: #164b36;
+  --option-wash: var(--accent);
+  color: var(--navy);
 }
 :is(.menu-items [data-menu-option], [data-slot='select-item'])[data-highlighted] {
-  --option-wash: #e1f3fc;
+  --option-wash: var(--secondary);
   color: var(--navy);
 }
 :is(.menu-items [data-menu-option], [data-slot='select-item']):active {
   --option-wash: #cbe8f6;
 }
 :is(.menu-items [data-menu-option], [data-slot='select-item']):focus-visible {
-  outline: 2px solid #b24263;
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
 .menu-items [data-variant='destructive'],
@@ -1786,8 +1827,6 @@
 }
 /* The picker is a small tear-off calendar. DayPicker owns keyboard and selection state. */
 .date-picker[data-slot='popover-content'] {
-  --paper: #fff;
-  --paper-outline: #346780;
   --leaf-width: min(336px, 100vw - 20px);
   width: var(--leaf-width);
   padding: 12px;
@@ -1851,7 +1890,6 @@
 }
 .calendar-options[data-slot='select-content'] {
   min-width: 7rem;
-  max-height: min(348px, var(--radix-select-content-available-height, 100dvh - 20px));
   text-transform: capitalize;
 }
 [data-slot='calendar'] :is(.rdp-button_next, .rdp-button_previous) {

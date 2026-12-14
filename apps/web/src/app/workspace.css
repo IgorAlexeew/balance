@@ -59,8 +59,8 @@
   height: 1.12em;
   transform: rotate(-3deg);
 }
-.book-icon:hover {
-  color: #064977;
+.book-icon:first-child:focus-visible {
+  outline-color: var(--ring);
 }
 .book-icon:last-child {
   justify-self: end;
@@ -68,9 +68,6 @@
 .book-icon:last-child .pen-icon {
   width: 1em;
   height: 1em;
-}
-.book-icon[data-state='open'] {
-  color: var(--raspberry);
 }
 .book-bar .nb-characters {
   width: 48cqw;

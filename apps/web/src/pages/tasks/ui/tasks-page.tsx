@@ -7,7 +7,7 @@ import { taskKeys, useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
 import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
 import { animateUnlessReduced } from '@/shared/lib/motion'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/notebook'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
@@ -65,7 +65,7 @@ function TaskResults({
   return (
     <TaskPlaceholder {...filters[filter]} checked={filter === 'overdue'}>
       {(filter === 'all' || filter === 'todo') && (
-        <Button variant="outline" onClick={() => onEdit()}>
+        <Button {...dialogTriggerProps} variant="outline" onClick={() => onEdit()}>
           <Plus />
           Создать задачу
         </Button>
@@ -118,7 +118,7 @@ export function TasksPage() {
   return (
     <div className="task-index">
       <PageHeading title="Задачи" scope={groupId ? (group?.name ?? 'Задачи семьи') : 'Личные задачи'}>
-        <Button onClick={create}>
+        <Button {...dialogTriggerProps} onClick={create}>
           <Plus />
           Новая задача
         </Button>

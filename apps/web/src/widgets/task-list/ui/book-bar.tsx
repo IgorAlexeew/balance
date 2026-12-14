@@ -37,7 +37,11 @@ export function BookBar({
         onClick={back}
       >
         <ArrowLeft>
-          <PenTrace d="M20 12.2Q13 11.9 4.2 12.3L12 4.5" color="#087eaa" width={2.32} />
+          <PenTrace
+            d={['M20 12.2Q13 11.9 4.2 12.3L12 4.5', 'M4.2 12.3L11.8 20']}
+            color="var(--primary)"
+            width={5}
+          />
         </ArrowLeft>
       </button>
       <Characters />

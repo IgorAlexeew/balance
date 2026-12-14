@@ -20,7 +20,7 @@ export function CoverPicker() {
       <Characters />
       <div className="cover-choices">
         <button type="button" aria-label="Предыдущий рисунок" onClick={() => turn(-1)}>
-          <PaperSurface seed="previous-cover" />
+          <PaperSurface seed="previous-cover" trace />
           <ChevronLeft />
         </button>
         <Select value={cover.id} onValueChange={(id) => select(findCover(id))}>
@@ -36,7 +36,7 @@ export function CoverPicker() {
           </SelectContent>
         </Select>
         <button type="button" aria-label="Следующий рисунок" onClick={() => turn(1)}>
-          <PaperSurface seed="next-cover" />
+          <PaperSurface seed="next-cover" trace />
           <ChevronRight />
         </button>
       </div>

@@ -7,7 +7,7 @@ import { CategoryIcon, useBudgetSummary, useTransactions } from '@/entities/tran
 import { TransactionDialog } from '@/features/transaction-edit'
 import { routes } from '@/shared/config'
 import { currentMonth, formatMoney, relativeDay } from '@/shared/lib/format'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { ArrowRight, ChevronDown, Plus } from '@/shared/ui/pen-icons'
@@ -29,7 +29,12 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
             <ArrowRight />
           </PageLink>
         </h2>
-        <Button size="sm" onClick={() => dialog.openWith()} aria-label="Добавить запись">
+        <Button
+          {...dialogTriggerProps}
+          size="sm"
+          onClick={() => dialog.openWith()}
+          aria-label="Добавить запись"
+        >
           <Plus /> Запись
         </Button>
       </div>
@@ -60,6 +65,7 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
               {tx.data.slice(0, 6).map((t) => (
                 <button
                   type="button"
+                  {...dialogTriggerProps}
                   className="tx-line"
                   key={t.id}
                   data-type={t.type}

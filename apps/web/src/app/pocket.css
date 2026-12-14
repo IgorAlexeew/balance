@@ -16,6 +16,10 @@
   min-width: 44px;
   border-radius: 20px;
 }
+:is(.scope-button, .scope-list button, .cover-choices button) {
+  --hatch: url(#hover-hatch);
+  --hatch-opacity: 0.52;
+}
 .scope-button {
   --paper: #fff;
   --paper-outline: #76a5b8;
@@ -24,7 +28,7 @@
   gap: 8px;
   max-width: min(16vw, 196px);
   padding: 8px 13px;
-  color: #144a6b;
+  color: var(--navy);
   font-size: 1.04rem;
   line-height: 1.15;
   font-weight: 900;
@@ -42,10 +46,15 @@
 .scope-button > .pen-down {
   width: 0.9em;
   height: 0.9em;
-  transition: color 175ms ease-out;
 }
-.scope-button[data-state='open'] .pen-down {
-  color: var(--destructive);
+.scope-button .paper-face {
+  transition:
+    fill 180ms ease,
+    stroke 180ms ease;
+}
+.scope-button[data-state='open'] {
+  --paper: var(--accent);
+  --paper-outline: var(--pencil-blue);
 }
 .scope-options {
   width: min(20rem, 100vw - 20px);
@@ -74,20 +83,22 @@
   min-height: 46px;
   min-width: 0;
   gap: 12px;
-  padding: 10px 11px;
-  color: #184667;
+  padding: 10px;
+  color: var(--navy);
   border-radius: 12px 15px 14px 10px;
   font-weight: 900;
   line-height: 1.17;
   transition: color 180ms ease;
 }
-.scope-list button:is(:hover, :focus-visible) {
+.scope-list button[data-hatching] {
   color: #083a5a;
 }
 .scope-list button[aria-current='true'] {
-  color: #1f5740;
-  --paper: #d9f3e7;
-  --hatch: url(#hover-hatch-done);
+  --paper: var(--accent);
+}
+:is(.scope-button, .scope-list button, .pocket-back, .cover-choices button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
 }
 /* Follow the same short and long legs as the tick in the pen icon. */
 @media (prefers-reduced-motion: no-preference) {
@@ -101,7 +112,12 @@
   overflow-wrap: anywhere;
 }
 .scope-list .pen-icon {
-  flex: none;
+  width: 1.28em;
+  height: 1.28em;
+}
+.scope-list .pen-check {
+  width: 1.14em;
+  height: 1.14em;
 }
 .scope-list .pen-check,
 .scope-list small {
@@ -109,10 +125,11 @@
   color: inherit;
 }
 .scope-list button:last-child {
+  text-wrap: balance;
   font-weight: 850;
   margin-top: 8px;
 }
-.scope-list button:last-child:before {
+.scope-list button:nth-child(n + 3):last-child::before {
   content: '';
   position: absolute;
   inset: -6px 6px auto;
@@ -139,8 +156,13 @@
   width: 1.25em;
   height: 1.25em;
 }
-.pocket-back:hover {
-  color: #a1294d;
+.pocket-back:focus-visible {
+  --brush-ink: #77bdd9;
+}
+@media (hover: hover) {
+  .pocket-back:hover {
+    color: #a1294d;
+  }
 }
 .profile-button,
 .notice-button .pen-bell g path:last-child {
@@ -248,10 +270,8 @@
 .portrait [data-slot='avatar-image'] {
   object-fit: cover;
 }
-[data-slot='popover-content']:is(.profile-menu, .section-index, .notice-book) {
+[data-slot='popover-content']:is(.profile-menu, .section-index, .notice-book, .scope-options) {
   padding: 5px;
-  --paper: #fff;
-  --paper-outline: #203c4a;
 }
 .section-index[data-slot] {
   width: min(292px, 100vw - 20px);
@@ -336,6 +356,12 @@
 .cover-picker::before {
   inset: auto 0 2px;
 }
+.cover-picker::before {
+  transition: opacity 155ms ease;
+}
+.cover-picker:has([aria-expanded='true'])::before {
+  opacity: 0;
+}
 .palette-choices legend,
 .cover-picker legend {
   font-size: 1.05rem;
@@ -384,11 +410,13 @@
   color: #064977;
 }
 .palette-choices label:has(:focus-visible) {
-  outline: 2px solid #aa2549;
+  outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.palette-choices label:hover {
-  color: #9e2747;
+@media (hover: hover) {
+  .palette-choices label:hover {
+    color: var(--navy);
+  }
 }
 .palette-choices label .pen-check {
   position: absolute;
@@ -396,8 +424,8 @@
   right: 4px;
   width: 16px;
   height: 16px;
-  color: #19745a;
-  background: #f6fcfb;
+  color: var(--primary);
+  background: #fff;
   border-radius: 47% 56% 43% 51%;
 }
 .palette-choices label span {
@@ -418,11 +446,18 @@
   width: min(91%, 234px);
   margin: 0 auto 8px;
 }
+/* Line up the list in its portal with both arrows, so half an icon
+   from the profile never sticks out behind the first or last item. */
+.cover-choices,
+.cover-names {
+  --turn-size: 44px;
+  --turn-gap: 6px;
+}
 .cover-choices {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: var(--turn-size) minmax(0, 1fr) var(--turn-size);
   align-items: center;
-  gap: 6px;
+  gap: var(--turn-gap);
 }
 .cover-choices button {
   position: relative;
@@ -447,16 +482,16 @@
   }
 }
 .cover-choices button:not([role]) {
-  --paper: #e6f4fb;
   border-radius: 50%;
   font-size: 1.15rem;
 }
-.cover-choices button:is(:hover, :focus-visible, [aria-expanded='true']) {
-  color: var(--raspberry);
+.cover-choices button:not([role]),
+.cover-choices button[aria-expanded='true'] {
+  --paper: var(--accent);
+  --paper-outline: var(--pencil-blue);
 }
 .cover-names[data-slot] {
-  max-height: min(calc(7 * 44px + 0.96rem), var(--radix-select-content-available-height, 100dvh - 20px));
-  width: min(15.5rem, 100vw - 28px);
+  width: min(var(--radix-select-trigger-width) + 2 * (var(--turn-size) + var(--turn-gap)), 100vw - 28px);
 }
 .leave-profile,
 .mark-all {
@@ -654,11 +689,11 @@
   }
   .cover-picker {
     margin-top: 6px;
-    padding: 3px 0 6px;
+    padding: 3px 0 10px;
   }
   .cover-picker .nb-characters {
     width: min(79%, 187px);
-    margin-bottom: 4px;
+    margin-bottom: 7px;
   }
   .leave-profile {
     margin-top: 1px;
@@ -713,11 +748,6 @@
   }
   .palette-choices label:is(:hover, :has(:focus-visible)) .sample-leaves path:last-child {
     animation-delay: 75ms;
-  }
-  .cover-choices button:not([role]):is(:hover, :focus-visible) .paper-face {
-    stroke: #c24e73;
-    stroke-dasharray: 1.01 1.04;
-    animation: jot-down 290ms cubic-bezier(0.16, 0.66, 0.29, 1) backwards;
   }
 }
 @keyframes cut-across {

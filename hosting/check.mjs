@@ -20,6 +20,19 @@ const execute = async (...args) => {
 }
 const html = await (await call('/tasks')).text()
 assert.match(html, /id="root"/)
+assert.match(html, /name="color-scheme" content="light only"/)
+assert.match(html, /rel="manifest" href="\/manifest.webmanifest"/)
+const manifest = await call('/manifest.webmanifest')
+assert.match(manifest.headers.get('content-type') ?? '', /^application\/manifest\+json/)
+const app = await manifest.json()
+assert.equal(app.start_url, '/')
+assert.equal(app.display, 'standalone')
+for (const { src, type } of app.icons) {
+  const icon = await call(src)
+  assert.equal(icon.status, 200, src)
+  assert.equal(icon.headers.get('content-type'), type, src)
+}
+
 for (const [, url] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g))
   assert.equal((await call(url)).status, 200, url)
 assert.equal((await call('/api/session', 'GET', undefined, '')).status, 401)

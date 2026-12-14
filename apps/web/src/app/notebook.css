@@ -23,9 +23,9 @@
   --desk: #eff6f7;
   --pink: #ea7993;
   --green: #237552;
-  /* Freestanding sheets have a second, slightly offset paper edge. In a spread
-     the two sides facing the fold have a smaller bend than the outer ones. */
-  --sheet-edge: 0 1px 0 #c6dfe789, 0 6px 0 -3px #fff, 0 8px 0 -3px #bfdae6, 0 13px 22px -7px #26495e18;
+  /* The soft contact shadow follows the same curve as the ink. Offset white
+     copies leave a ledge at the bottom, especially at fractional zoom. */
+  --sheet-edge: 0 6px 12px -3px #10537322;
   --left-page: 44px 21px 25px 49px / 39px 27px 22px 40px;
   --right-page: 25px 48px 45px 23px / 30px 42px 48px 21px;
   --chart-1: #10547d;
@@ -271,6 +271,9 @@ html {
 .pocket-trigger .pen-icon {
   rotate: -4deg;
 }
+.quick-task:focus-visible {
+  outline-color: var(--ring);
+}
 .quick-task .pen-icon {
   rotate: -6deg;
 }
@@ -285,10 +288,13 @@ html {
   height: 9px;
   box-shadow: 0 0 0 2px #fff9;
 }
-.pocket-trigger:hover,
-.quick-task:hover {
+:is(.pocket-trigger, .quick-task):is(:focus-visible, :active) {
   background: #ffffffaf;
-  color: var(--primary);
+}
+@media (hover: hover) {
+  :is(.pocket-trigger, .quick-task):hover {
+    background: #ffffffaf;
+  }
 }
 .section-index nav a {
   gap: 14px;
@@ -394,11 +400,6 @@ html {
 .today {
   container-type: inline-size;
   border-radius: 49px 35px 42px 38px / 39px 42px 35px 49px;
-  box-shadow:
-    -1px 2px 0 #a6cfe583,
-    -2px 5px 0 -1px #fff,
-    -3px 7px 0 -1px #a5d6e8,
-    0 15px 26px -8px #26495e20;
   padding: calc(7px + var(--page-top, 0px)) calc(var(--page-side, 0px) + clamp(13px, 3.5vw, 24px))
     clamp(32px, 7vw, 50px);
 }
@@ -572,11 +573,6 @@ html {
 
 .page-paper {
   padding: clamp(22px, 4vw, 48px);
-  box-shadow:
-    -2px 3px 0 -1px #fff,
-    -4px 5px 0 -1px #8bbfd8,
-    -6px 6px 0 -2px #acd8ea,
-    0 12px 26px -6px #26495e29;
 }
 .page-paper h1 {
   filter: url(#ink-edge);
@@ -761,9 +757,6 @@ html {
   }
   .daily-rail .paper {
     border-radius: 21px 25px 23px 22px;
-    box-shadow:
-      0 -1px 0 #13578018,
-      0 4px 20px #18517710;
   }
 }
 @media (prefers-reduced-motion: reduce) {
