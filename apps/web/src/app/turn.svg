@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 2400" preserveAspectRatio="none">
+  <!-- The default view masks the old page. #print reuses the same outline
+       with a 72-unit ridge of wet pigment for a single live layer. -->
+  <defs>
+    <g id="pigment">
+      <path d="M-5 1322C53 1327 97 1310 175 1302L156 1306L211 1302L181 1296
+          C248 1286 322 1293 458 1240Q317 1279 286 1274L324 1268L281 1273
+          Q222 1279 193 1275C282 1265 345 1259 412 1238Q522 1207 642 1200L611 1196
+          C779 1179 802 1164 951 1110L934 1112Q1025 1076 1098 1068L1060 1068L1092 1061
+          C939 1084 888 1123 794 1126Q856 1111 902 1087L887 1091C952 1068 1020 1048 1205 1029V2405H-5Z"/>
+        <path d="M104 1287Q153 1279 231 1276Q179 1282 104 1287ZM287 1269Q343 1250 438 1230L302 1269ZM521 1198Q623 1190 695 1174Q614 1195 521 1198ZM718 1167Q799 1144 828 1139L761 1163ZM1020 1051Q1074 1032 1202 1022L1156 1032Z"/>
+        <path opacity=".68" d="M0 1306Q90 1302 184 1284Q65 1302 0 1300ZM376 1241Q458 1215 534 1208Q452 1213 376 1241ZM770 1121Q852 1092 912 1080Q875 1083 770 1121Z"/>
+        <path opacity=".44" d="M1056 1032Q1168 1024 1202 1012V1021ZM24 1287Q85 1282 144 1266Q84 1279 24 1287ZM385 1219Q501 1187 619 1184Q490 1193 385 1219Z"/>
+        <path d="M0 1291Q26 1290 88 1284M31 1312Q96 1307 129 1300M172 1271Q246 1269 332 1251M364 1234Q402 1226 420 1221M506 1198Q553 1189 584 1188M576 1197Q630 1190 673 1180M706 1164Q729 1162 764 1152M814 1099Q848 1087 901 1078M995 1053Q1037 1041 1084 1036M1147 1021L1184 1015" fill="none" stroke="currentColor" stroke-width="1.7" opacity=".8"/>
+    </g>
+    <linearGradient id="tint" x1="0" x2="1200" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9bdffa"/>
+      <stop offset=".39" stop-color="#dbf3fe"/>
+      <stop offset=".70" stop-color="#ffedf4"/>
+      <stop offset="1" stop-color="#ffb9cf"/>
+    </linearGradient>
+    <mask id="ridge" maskUnits="userSpaceOnUse" x="0" y="900" width="1200" height="1500">
+      <rect x="0" y="900" width="1200" height="1500" fill="white"/>
+      <use href="#pigment" y="72" opacity=".42"/>
+    </mask>
+  </defs>
+  <use href="#pigment"/>
+  <view id="print" viewBox="1300 900 1200 1500" preserveAspectRatio="none"/>
+  <g transform="translate(1300 0)">
+    <use href="#pigment" fill="url(#tint)" color="#e1eff8" mask="url(#ridge)"/>
+  </g>
+</svg>

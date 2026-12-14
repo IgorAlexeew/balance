@@ -37,6 +37,7 @@ function Button({
 /** Keep the point of retry when a form is saving, including submission with Enter in a field. */
 export function SubmitButton({
   busy,
+  children,
   ...props
 }: Omit<ButtonProps, 'asChild' | 'type' | 'ref' | 'onClick'> & { busy: boolean }) {
   const ref = React.useRef<HTMLButtonElement>(null)
@@ -58,7 +59,9 @@ export function SubmitButton({
       onClick={(event) => {
         if (busy) event.preventDefault()
       }}
-    />
+    >
+      <span className="submit-caption">{children}</span>
+    </Button>
   )
 }
 

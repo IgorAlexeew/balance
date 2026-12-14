@@ -1,6 +1,7 @@
 import { useCallback, useState, useRef } from 'react'
-import { ArrowLeft, Menu, type PenIcon } from '@/shared/ui/pen-icons'
-import { Characters } from '@/shared/ui/notebook'
+import { ArrowLeft, type PenIcon } from '@/shared/ui/pen-icons'
+import { PenTrace } from '@/shared/ui/pen-trace'
+import { Characters, MenuMark } from '@/shared/ui/notebook'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -35,7 +36,9 @@ export function BookBar({
         aria-label={timer ? 'Назад к подзадачам' : 'Назад к списку задач'}
         onClick={back}
       >
-        <ArrowLeft />
+        <ArrowLeft>
+          <PenTrace d="M20 12.2Q13 11.9 4.2 12.3L12 4.5" color="#087eaa" width={2.32} />
+        </ArrowLeft>
       </button>
       <Characters />
       {actions && (
@@ -46,7 +49,7 @@ export function BookBar({
               className="book-icon"
               aria-label={timer ? 'Действия с таймером' : 'Действия с задачей'}
             >
-              <Menu />
+              <MenuMark />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

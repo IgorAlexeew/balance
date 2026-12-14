@@ -6,11 +6,14 @@ import { chromium, firefox, webkit } from 'playwright-core'
 import {
   checkDisclosure,
   checkDrawings,
+  checkJournal,
   checkPageEdges,
   checkSpread,
+  checkTaskInk,
   checkTaskFilters,
 } from './review-details.mjs'
 import { coverFrames, pressFrames } from './review-motion.mjs'
+import { checkExpiry, checkReceipt, checkTurns } from './review-turns.mjs'
 import { localDb } from './local-db.mjs'
 import worker from './dist/server/index.js'
 
@@ -119,7 +122,7 @@ async function capture(p, name, width, selectors = []) {
     return { overflow, boxes }
   }, selectors)
   assert.ok(report.overflow < 2, name + ' ' + width + ' horizontal overflow ' + report.overflow)
-  if (width <= 768) await checkPageEdges(p, name)
+  await checkPageEdges(p, name)
   await p.screenshot({ path: resolve(dir, name + '-' + width + '.png'), caret: 'hide' })
   return report.boxes
 }
@@ -221,15 +224,47 @@ async function checkWriteFailure(page, name, path, trigger, selector) {
   } finally {
     gate.resolve()
   }
-  const alert = page.locator('[data-sonner-toast][data-type=error]').first()
+  const inForm = name === 'task'
+  const alert = page.locator(inForm ? '.dialog-notice' : '[data-sonner-toast][data-type=error]').first()
   await alert.waitFor()
   await capture(page, name + '-error', 390)
   assert.equal(calls, 1)
   assert.ok(await button.isEnabled())
   assert.ok(await button.evaluate((element) => element === document.activeElement))
-  await alert.locator('[data-close-button]').click()
+  if (inForm) {
+    await page.setViewportSize({ width: 320, height: 568 })
+    const note = await alert.boundingBox()
+    const retry = await button.boundingBox()
+    assert.ok(note.y > 0 && note.y + note.height <= retry.y)
+    assert.ok(retry.y + retry.height <= 568)
+    await page.screenshot({ path: resolve(dir, 'task-error-320.png') })
+  }
+  await alert.locator(inForm ? 'button' : '[data-close-button]').click()
   await alert.waitFor({ state: 'detached' })
   assert.ok(await button.isVisible(), 'Closing the notification dismissed the page')
+  await page.unroute(path, fail)
+}
+
+async function checkClosingEditor(page) {
+  // A retry can fail after Escape but before the last closing frame.
+  const path = '**/api/tasks'
+  const gate = Promise.withResolvers()
+  const fail = async (route) => {
+    await gate.promise
+    await route.fulfill({ status: 503, json: { error: 'Задача не сохранилась' } })
+  }
+  await page.route(path, fail)
+  try {
+    await page.locator('.task-editor button[type=submit]').press('Enter')
+    await page.locator('.task-editor button[type=submit][aria-busy=true]').waitFor()
+    await page.keyboard.press('Escape')
+  } finally {
+    gate.resolve()
+  }
+  const alert = page.locator('[data-sonner-toast][data-type=error]')
+  await alert.getByText('Задача не сохранилась').waitFor()
+  await page.locator('.dialog-sheet').waitFor({ state: 'detached' })
+  await alert.locator('[data-close-button]').click()
   await page.unroute(path, fail)
 }
 
@@ -309,13 +344,18 @@ async function checkNotebook() {
   await checkDisclosure(app, dir)
   await checkWriteFailure(app, 'task', '**/api/tasks', '#task-title', '.task-editor button[type=submit]')
   assert.equal(await app.locator('#task-title').inputValue(), 'Отвезти коробки')
-  await app.keyboard.press('Escape')
+  await checkClosingEditor(app)
   await checkTaskRetry(app, taskLink)
   await checkPalettes(app)
   await checkDrawings(app, dir)
+  // Delay the first download of the task section while it is still cold.
+  // WebKit can reuse the module in memory after a full visit to /tasks.
+  await checkTurns(app, origin)
   await app.setViewportSize({ width: 1366, height: 900 })
   await app.goto(origin + '/tasks')
   await checkTaskFilters(app, dir)
+
+  await checkReceipt(app, origin)
   await post('auth/logout', {})
   await app.goto(origin + '/tasks?filter=todo')
   await app.waitForSelector('#demo-name')
@@ -329,6 +369,9 @@ async function checkNotebook() {
     await app.locator('[data-slot=skeleton]').first().waitFor({ state: 'hidden' })
     for (const w of widths) await capture(app, path, w)
   }
+  await checkExpiry(app, origin, post)
+  await checkJournal(app, origin, post)
+  await checkTaskInk(app, origin, post)
   await app.close()
   assert.deepEqual(errors, [])
   console.log('Verified', engine, dir)

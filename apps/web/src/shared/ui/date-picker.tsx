@@ -37,12 +37,16 @@ interface DatePickerProps {
   className?: string
 }
 
-function ClearDate({ target, onClear }: { target: string; onClear: () => void }) {
+function ClearDate({ target, onClear, empty }: { target: string; onClear: () => void; empty: boolean }) {
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-sm"
+      className="clear-date"
+      inert={empty}
+      aria-hidden={empty || undefined}
+      disabled={empty}
       aria-label="Очистить дату"
       onClick={() => {
         document.getElementById(target)?.focus()
@@ -131,7 +135,7 @@ export function DatePicker({
           </button>
         </PopoverContent>
       </Popover>
-      {clearable && value && <ClearDate target={triggerId} onClear={() => onChange('')} />}
+      {clearable && <ClearDate empty={!value} target={triggerId} onClear={() => onChange('')} />}
     </div>
   )
 }
@@ -143,6 +147,7 @@ interface DateTimePickerProps extends Omit<DatePickerProps, 'value' | 'onChange'
   /** Время по умолчанию при выборе даты */
   defaultTime?: string
   timeLabel?: string
+  hideTime?: boolean
 }
 
 /** Дата + время: значение в формате datetime-local (yyyy-MM-ddTHH:mm) */
@@ -151,6 +156,7 @@ export function DateTimePicker({
   onChange,
   defaultTime = '09:00',
   timeLabel = 'Время',
+  hideTime,
   id,
   clearable,
   ...rest
@@ -161,7 +167,7 @@ export function DateTimePicker({
   const time = value.slice(11, 16)
 
   return (
-    <div className="nb-date" data-clearable={clearable && !!date}>
+    <div className="nb-date" data-hide-time={hideTime || undefined} data-clearable={clearable && !!date}>
       <DatePicker
         {...rest}
         id={triggerId}
@@ -176,10 +182,11 @@ export function DateTimePicker({
         aria-describedby={rest.descriptionId}
         className="w-full"
         value={time}
-        disabled={!date}
+        inert={hideTime}
+        disabled={hideTime || !date}
         onChange={(e) => onChange(date && e.target.value ? `${date}T${e.target.value}` : value)}
       />
-      {clearable && value && <ClearDate target={triggerId} onClear={() => onChange('')} />}
+      {clearable && <ClearDate empty={!value} target={triggerId} onClear={() => onChange('')} />}
     </div>
   )
 }

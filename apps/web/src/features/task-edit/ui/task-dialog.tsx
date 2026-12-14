@@ -17,6 +17,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  useDialogError,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
@@ -44,13 +45,26 @@ import {
 import { TaskReminder } from './task-reminder'
 import { TaskSteps } from './task-steps'
 
+const priorityHatch = {
+  low: 'm9 10 2.4-4.1',
+  medium: 'M8 10.1 10.5 6m.7 4.5 2.2-4',
+  high: 'M8 10.1 10.6 6m.5 4.5 2.5-4m.5 4.8 2.3-4',
+}
 function PriorityFlag({ priority }: { priority: TaskPriority }) {
   return (
     <svg className="priority-flag" data-priority={priority} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4c5-4 8 3 16-.3l-2 4.8 2.4 4.4c-7.3 2.9-10-3.1-15.5.4Z" fill="currentColor" />
+      <path
+        d="M4.6 3.5c5.8-3.4 9.4 3.6 17 0l-2.6 5 2.3 5.2c-7.3 2.5-10.1-3.2-15.8.2Z"
+        fill="currentColor"
+        stroke="#264d60"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
       <path d="M4.6 3.5 6 21" fill="none" stroke="#264d60" strokeWidth="2.25" strokeLinecap="round" />
-      {priority === 'urgent' && (
-        <path d="M12.5 5.3v3.2m0 1.8v.1" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
+      {priority === 'urgent' ? (
+        <path d="M12.3 6.4 12.2 9m-.2 2.3v.1" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d={priorityHatch[priority]} stroke="#fffefa" strokeWidth="1.3" strokeLinecap="round" />
       )}
     </svg>
   )
@@ -89,14 +103,20 @@ export function TaskDialog({
   const [showOptions, setShowOptions] = useState(Boolean(task))
   const assigneeId = useWatch({ control: form.control, name: 'assigneeId' })
 
+  const failure = useDialogError()
   const save = useMutation({
     mutationFn: (input: TaskCreateInput) => (task ? taskApi.update(task.id, input) : taskApi.create(input)),
     onSuccess: () => {
-      toast.success(task ? 'Задача обновлена' : 'Задача создана')
+      // A receipt written on the cover should scroll away with its title.
+      // An edit made further down the list still needs a visible confirmation.
+      toast.success(task ? 'Задача обновлена' : 'Задача создана', {
+        className: today && window.scrollY === 0 ? 'cover-receipt' : undefined,
+      })
       onOpenChange(false)
       void queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
   const assigneeOptions = [
@@ -225,7 +245,7 @@ export function TaskDialog({
                           <SelectTrigger id="task-priority" className="w-full">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent aria-label="Приоритет">
                             {TASK_PRIORITIES.map((p) => (
                               <SelectItem key={p} value={p} textValue={PRIORITY_LABELS[p]}>
                                 <PriorityFlag priority={p} />
@@ -252,7 +272,7 @@ export function TaskDialog({
                             >
                               <SelectValue />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent aria-label="Исполнитель">
                               {assigneeOptions.map((o) => (
                                 <SelectItem key={o.value} value={o.value}>
                                   {o.label}
@@ -276,6 +296,7 @@ export function TaskDialog({
           </FieldGroup>
 
           <DialogFooter>
+            {failure.message}
             <Button
               type="button"
               variant="ghost"

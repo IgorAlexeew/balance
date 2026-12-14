@@ -1,3 +1,4 @@
+import { attachMenuExit } from './menu-exit'
 import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -25,6 +26,7 @@ function DropdownMenuContent({
   return (
     <DropdownMenuPrimitive.Portal container={container}>
       <DropdownMenuPrimitive.Content
+        ref={attachMenuExit}
         data-slot="dropdown-menu-content"
         collisionPadding={10}
         sideOffset={sideOffset}
@@ -54,6 +56,7 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
+      data-menu-option=""
       data-inset={inset}
       data-variant={variant}
       className={className}
@@ -71,6 +74,7 @@ function DropdownMenuCheckboxItem({
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
+      data-menu-option=""
       className={className}
       checked={checked}
       {...props}
@@ -95,7 +99,12 @@ function DropdownMenuRadioItem({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
   return (
-    <DropdownMenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" className={className} {...props}>
+    <DropdownMenuPrimitive.RadioItem
+      data-slot="dropdown-menu-radio-item"
+      data-menu-option=""
+      className={className}
+      {...props}
+    >
       <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
           <CircleIcon className="size-2 fill-current" />
@@ -161,6 +170,7 @@ function DropdownMenuSubTrigger({
   return (
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
+      data-menu-option=""
       data-inset={inset}
       className={className}
       {...props}
@@ -176,7 +186,12 @@ function DropdownMenuSubContent({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
   return (
-    <DropdownMenuPrimitive.SubContent data-slot="dropdown-menu-sub-content" className={className} {...props}>
+    <DropdownMenuPrimitive.SubContent
+      ref={attachMenuExit}
+      data-slot="dropdown-menu-sub-content"
+      className={className}
+      {...props}
+    >
       <PaperSurface seed="submenu" hover={false} />
       <div className="menu-items">{props.children}</div>
     </DropdownMenuPrimitive.SubContent>

@@ -6,6 +6,10 @@
   z-index: 44;
   background: #fff;
 }
+.book-workspace,
+.timer-column {
+  scroll-padding-block: 7px;
+}
 .book-workspace {
   position: fixed;
   inset: 0;
@@ -125,8 +129,25 @@
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
-.timer-parent:hover {
+.timer-parent:is(:hover, :focus-visible) {
   color: #064977;
+}
+@supports (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .timer-parent {
+      width: fit-content;
+      max-width: 100%;
+      background: linear-gradient(100deg, #07557e 40%, #1992b3 47%, #5e5b55 52%) right center / 270% 100%
+        no-repeat;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: background-position 195ms ease-in;
+    }
+    .timer-parent:is(:hover, :focus-visible) {
+      background-position: left center;
+      transition: background-position 310ms cubic-bezier(0.2, 0.6, 0.35, 1);
+    }
+  }
 }
 .timer-heading h1 {
   font-size: clamp(32px, 12.45cqw, 86px);
@@ -293,9 +314,29 @@
   translate: 0 1px;
 }
 @media (min-width: 880px) {
+  .book-backdrop,
+  .book-workspace {
+    background: var(--desk);
+  }
+  .task-sheet,
+  .timer-column,
+  .task-notice {
+    background: var(--background);
+    border-radius: var(--left-page);
+    box-shadow: var(--sheet-edge);
+  }
+  .timer-column {
+    border-radius: var(--right-page);
+  }
+  .timer-sheet {
+    border-radius: inherit;
+  }
+  :root {
+    /* Keep messages centred relative to the pages on short laptop screens. */
+    --spread-width: min(100vw, 96rem, max(55rem, 120svh + 8vw));
+  }
   .book-spread {
-    /* Leave room for both the controls and the save status on a short laptop screen. */
-    --size: min(100vw, 96rem, max(55rem, 120svh + 8vw));
+    --size: var(--spread-width);
     width: min(100%, var(--size));
     --gap: clamp(15px, 2.05vw, 33px);
     --edge: clamp(9px, 1.24vw, 20px);
@@ -344,7 +385,7 @@
     position: sticky;
     align-self: start;
     min-width: 0;
-    top: 0;
+    top: 9px;
     max-height: calc(100dvh - 18px);
     overflow: auto;
     scrollbar-width: thin;
@@ -717,9 +758,97 @@
   font-size: clamp(15px, 3.8cqw, 20px);
   min-height: 44px;
 }
-.book-fold button[aria-expanded='true'] svg {
-  rotate: 180deg;
-}
 .book-fold button:hover {
   color: #982745;
+}
+
+.timer-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.timer-icon > * {
+  grid-area: 1 / 1;
+}
+.timer-icon:has([data-slot='spinner']) .pen-icon {
+  visibility: hidden;
+}
+.timer-actions button:last-child [data-fresh-ink] {
+  color: #410c27;
+}
+.timer-reading [data-fresh-ink] {
+  color: #155677;
+}
+.timer-actions button:disabled [data-fresh-ink] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Do not flash a spinner or move the label for a command that saved straight away. */
+  .timer-icon [data-slot='spinner'] {
+    animation: wait-for-save 130ms step-end backwards;
+  }
+  .timer-icon:has([data-slot='spinner']) .pen-icon {
+    animation: wait-for-save 130ms step-start reverse backwards;
+  }
+  .time-field .painted-wash,
+  .timer-status .paper-surface {
+    mask-image: linear-gradient(103deg, black 44%, #0009 50%, #000b 51%, #0004 54%);
+    mask-size: 260% 100%;
+    animation: wet-edge 345ms 54ms cubic-bezier(0.16, 0.47, 0.29, 1) backwards;
+  }
+  .timer-status .paper-surface {
+    animation-duration: 225ms;
+    animation-delay: 0ms;
+  }
+  .timer-heading h1 {
+    mask-image: linear-gradient(105deg, black 40%, #0008 53%, #0006 54%);
+    mask-size: 254% 100%;
+    animation: wet-edge 235ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+  .timer-actions {
+    transition: grid-template-columns 190ms cubic-bezier(0.23, 0.66, 0.23, 1);
+  }
+  :is(.timer-status, .step-open, .timer-actions) .pen-check path {
+    stroke-dasharray: 30;
+    animation: draw-tick 255ms 38ms cubic-bezier(0.13, 0.62, 0.34, 1) backwards;
+  }
+  .timer-icon :is(.pen-play, .pen-arrow, .pen-again) {
+    animation: nib-pass 170ms cubic-bezier(0.15, 0.58, 0.3, 1) backwards;
+  }
+  .timer-actions .pen-pause path,
+  .step-open .pen-pause path {
+    stroke-dasharray: 18;
+    animation: pause-clock 180ms cubic-bezier(0.23, 0.65, 0.36, 1) backwards;
+  }
+  .timer-vacant .paper-face,
+  .step-row[aria-current='step']:not(:has(:focus-visible)) .paper-face {
+    stroke-dasharray: 1.02 1.04;
+    animation: jot-down 325ms cubic-bezier(0.17, 0.55, 0.28, 1) backwards;
+  }
+  .book-page .nb-sparks path {
+    stroke-dasharray: 1.04 1.08;
+    animation: draw-accent 212ms 98ms cubic-bezier(0.12, 0.62, 0.24, 1) backwards;
+  }
+  .book-page .nb-sparks path:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .book-page .nb-sparks path:nth-child(3) {
+    animation-delay: 111ms;
+  }
+}
+@keyframes wait-for-save {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes pause-clock {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }

@@ -5,6 +5,7 @@ import { Spinner } from './spinner'
 function Attention() {
   return (
     <svg
+      className="toast-attention"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

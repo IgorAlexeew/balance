@@ -17,19 +17,31 @@ export function brushFrame(previous: Stroke[], drawing: boolean, fraction: numbe
   return moving.concat(previous.filter(([left]) => left > end))
 }
 
-/** SVG alternates paint and gaps. End with a gap longer than the path, so the pattern never repeats. */
-export function brushDashes(segments: Stroke[]) {
-  const dashes = [0]
-  let at = 0
-  for (const [start, end] of segments) {
+// A zero-length leading dash leaves a dot behind with round caps.
+// Start instead in the gap after an invisible stroke outside the drawing.
+export const brushOffset = 2
+/** Draw only the portion of the moving brush belonging to this path. */
+export function brushDashes(segments: Stroke[], index = 0, count = 1) {
+  const dashes = [1]
+  let at = 1 - brushOffset
+  // Each pen lift restarts SVG's dash pattern. Map one moving edge onto the
+  // requested path, preserving any gaps left by a partial erase.
+  for (const [left, right] of segments) {
+    const start = Math.max(0, left * count - index)
+    const end = Math.min(1, right * count - index)
+    if (end <= start) continue
     dashes.push(start - at, end - start)
     at = end
   }
-  return [...dashes, 2].join(' ')
+  return [...dashes, 3].join(' ')
 }
 
 /** Both straight and circular strokes keep their wet edges through interrupted gestures. */
-export function bindBrush(label: Element, render: (segments: Stroke[]) => void) {
+export function bindBrush(
+  label: Element,
+  render: (segments: Stroke[]) => void,
+  heldBy = ':focus-visible,[aria-expanded=true],[aria-current=page],[aria-selected=true],details[open] > summary',
+) {
   const control = label.closest<HTMLElement>('a,button,summary')
   if (!control) return
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,21 +49,18 @@ export function bindBrush(label: Element, render: (segments: Stroke[]) => void) 
   const opts = { signal: events.signal }
   let frame = 0
   let segments: Stroke[] = []
+  let tap = 0
   let hovered = false
   let visible = false
   function update() {
     const draw =
-      !control?.matches(':disabled,[aria-disabled=true]') &&
-      (hovered ||
-        !!control?.matches(
-          ':focus-visible,[aria-current=page],[aria-selected=true],[aria-expanded=true],details[open] > summary',
-        ))
+      !control?.matches(':disabled,[aria-disabled=true]') && (hovered || !!tap || !!control?.matches(heldBy))
     if (visible === draw) return
     visible = draw
     cancelAnimationFrame(frame)
     const start = performance.now()
     const before = segments
-    const duration = draw ? 380 : 230
+    const duration = draw ? (tap ? 196 : 380) : 230
     function paint(now: number) {
       const fraction = reduced.matches ? 1 : (now - start) / duration
       segments = brushFrame(before, draw, fraction)
@@ -77,6 +86,35 @@ export function bindBrush(label: Element, render: (segments: Stroke[]) => void) 
     },
     opts,
   )
+  // A tap has no hover phase. Start the stroke on release so a touch that
+  // becomes a scroll (pointercancel) never leaves a mark.
+  control.addEventListener(
+    'pointerup',
+    (event) => {
+      if (event.pointerType !== 'touch' || !event.isPrimary || event.button !== 0) return
+      // A new selection already draws its own underline or fills the day.
+      // An extra pulse would keep the previous choice marked on rapid taps.
+      if (control.matches('[aria-selected],[aria-pressed=false],[aria-expanded],summary')) return
+      const box = control.getBoundingClientRect()
+      if (
+        event.clientX < box.left ||
+        event.clientX > box.right ||
+        event.clientY < box.top ||
+        event.clientY > box.bottom
+      )
+        return
+      clearTimeout(tap)
+      tap = window.setTimeout(
+        () => {
+          tap = 0
+          update()
+        },
+        reduced.matches ? 140 : 244,
+      )
+      update()
+    },
+    opts,
+  )
   control.addEventListener('focus', update, opts)
   control.addEventListener('blur', update, opts)
   const current = new MutationObserver(update)
@@ -88,6 +126,7 @@ export function bindBrush(label: Element, render: (segments: Stroke[]) => void) 
     current.observe(control.parentElement, { attributes: true, attributeFilter: ['open'] })
   update()
   return () => {
+    clearTimeout(tap)
     current.disconnect()
     events.abort()
     cancelAnimationFrame(frame)

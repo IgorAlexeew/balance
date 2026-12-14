@@ -1,5 +1,5 @@
-import { type ComponentProps, useId, useLayoutEffect, useRef } from 'react'
-import { bindBrush, brushDashes } from '@/shared/lib/brush'
+import { type ComponentProps, useId } from 'react'
+import { PenTrace } from '@/shared/ui/pen-trace'
 import { CoverPicker } from './cover-picker'
 import { inks, type Ink, type usePaperColor } from './use-paper-color'
 import { useViewer } from '@/entities/session'
@@ -43,24 +43,10 @@ function PaletteSample() {
 
 function PortraitRing() {
   const id = useId()
-  const nib = useRef<SVGPathElement>(null)
-  useLayoutEffect(() => {
-    const path = nib.current!
-    return bindBrush(path, (segments) => path.setAttribute('stroke-dasharray', brushDashes(segments)))
-  }, [])
-
   return (
     <svg className="portrait-ring" viewBox="0 0 60 60" aria-hidden="true" focusable="false">
-      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
-        <path
-          ref={nib}
-          d="M17 7C31-1 48 4 54 18C62 36 49 56 31 56C15 57 4 46 4 30C4 16 15 3 33 4"
-          fill="none"
-          stroke="white"
-          strokeWidth="9"
-          strokeDasharray="0 2"
-          pathLength="1"
-        />
+      <mask id={id} strokeWidth="9" maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
+        <PenTrace d="M17 7C31-1 48 4 54 18C62 36 49 56 31 56C15 57 4 46 4 30C4 16 15 3 33 4" color="white" />
       </mask>
       <g mask={'url(#' + id + ')'} fill="currentColor">
         <path d="M16 7Q28-.3 40 4C51 8 57 18 57 29C57 45 45 57 31 57C14 58 2.7 46 2.9 30Q3 14 16.4 7.3Q24 3 34.5 4.7Q15 4.5 8.3 18C.6 32 7 54.8 30.1 54.6C44 55 55.8 43.1 55 28C54.4 14 45 4.8 30.5 4.3Q25.3 4 16 7Z" />

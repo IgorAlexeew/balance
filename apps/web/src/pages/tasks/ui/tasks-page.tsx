@@ -106,6 +106,7 @@ export function TasksPage() {
     // Capture even a half-drawn page before switching. Its contents always stay at 1:1.
     const box = results.current
     if (box) {
+      box.dataset.from = box.querySelector('[role=tabpanel]:not([inert]) > .blank-tasks') ? 'sketch' : 'list'
       box.style.height = matchMedia('(prefers-reduced-motion: reduce)').matches
         ? ''
         : box.getBoundingClientRect().height + 'px'
@@ -130,7 +131,15 @@ export function TasksPage() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <div ref={results} className="task-results">
+        <div
+          ref={results}
+          className="task-results"
+          onFocusCapture={(event) => {
+            if (event.target.matches(':focus-visible')) {
+              event.currentTarget.getAnimations().forEach((animation) => animation.cancel())
+            }
+          }}
+        >
           {TASK_FILTERS.map((f) => (
             <TabsContent key={f} value={f} inert={f !== filter} aria-busy={f === filter && busy}>
               <TaskResults

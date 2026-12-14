@@ -1,8 +1,9 @@
 import { Disclosure } from '@/shared/ui/disclosure'
 import { useState } from 'react'
 import { isSameDay } from 'date-fns'
-import { Plus, ArrowRight, AlarmClock, Check, ChevronRight, Users } from '@/shared/ui/pen-icons'
-import { Link } from 'react-router'
+import { Plus, ArrowRight, AlarmClock, Check, ChevronDown, ChevronRight, Users } from '@/shared/ui/pen-icons'
+import { PenTrace } from '@/shared/ui/pen-trace'
+import { PageLink } from '@/shared/ui/page-link'
 import type { TaskDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { isOverdueTask, useTasks } from '@/entities/task'
@@ -44,10 +45,14 @@ export function DashboardPage() {
             title="Новая задача"
             onClick={() => dialog.openWith()}
           >
-            <Plus />
+            <Plus>
+              <PenTrace d="M4.6 12.5l15-.4" color="#bf2850" />
+            </Plus>
           </button>
           <Characters />
-          <h1 tabIndex={-1}>Сегодня</h1>
+          <h1 tabIndex={-1}>
+            <span>Сегодня</span>
+          </h1>
           {groupId && (
             <p className="today-family">
               <Users />
@@ -81,15 +86,15 @@ export function DashboardPage() {
             onClick={() => setShowAll(!showAll)}
           >
             <BrushLabel>{showAll ? 'Свернуть список' : 'Ещё ' + (agenda.length - visible.length)}</BrushLabel>
-            <ChevronRight />
+            <ChevronDown />
           </button>
         )}
         {late.length > 0 && (
-          <Link className="nb-footer late" to={routes.tasks + '?filter=overdue'}>
+          <PageLink className="nb-footer late" to={routes.tasks + '?filter=overdue'}>
             <AlarmClock />
-            Остались с прошлых дней <b>{late.length}</b>
+            <BrushLabel>Остались с прошлых дней</BrushLabel> <b>{late.length}</b>
             <ChevronRight />
-          </Link>
+          </PageLink>
         )}
         {completed.length > 0 && (
           <Disclosure className="finished">
@@ -102,9 +107,9 @@ export function DashboardPage() {
           </Disclosure>
         )}
         <div className="today-actions">
-          <Link className="ink-link" to={routes.tasks}>
+          <PageLink className="ink-link" to={routes.tasks}>
             <BrushLabel>Все задачи</BrushLabel> <ArrowRight />
-          </Link>
+          </PageLink>
           <Button onClick={() => dialog.openWith()}>
             <Plus />
             Новая задача

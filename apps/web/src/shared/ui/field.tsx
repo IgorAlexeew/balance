@@ -107,10 +107,9 @@ export function FieldError({
         ))}
       </ul>
     ))
-  if (!content) return null
   return (
-    <div role="alert" data-slot="field-error" {...props}>
-      {content}
+    <div data-slot="field-error" {...props}>
+      <div role={content ? 'alert' : undefined}>{content}</div>
     </div>
   )
 }

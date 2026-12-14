@@ -23,7 +23,11 @@
   --desk: #eff6f7;
   --pink: #ea7993;
   --green: #237552;
-  --shade: 0 6px 21px #1e53650a, 0 1px 3px #1e53650d;
+  /* Freestanding sheets have a second, slightly offset paper edge. In a spread
+     the two sides facing the fold have a smaller bend than the outer ones. */
+  --sheet-edge: 0 1px 0 #c6dfe789, 0 6px 0 -3px #fff, 0 8px 0 -3px #bfdae6, 0 13px 22px -7px #26495e18;
+  --left-page: 44px 21px 25px 49px / 39px 27px 22px 40px;
+  --right-page: 25px 48px 45px 23px / 30px 42px 48px 21px;
   --chart-1: #10547d;
   --chart-2: #e58098;
   --chart-3: #66b99a;
@@ -70,14 +74,66 @@ body {
 }
 .skip {
   position: fixed;
-  left: 8px;
+  left: max(16px, 50% - 600px);
   top: -100px;
   z-index: 99;
-  background: var(--background);
-  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  font-weight: 900;
+  color: var(--navy);
+  --paper-outline: var(--primary);
+  --brush-ink: var(--pink);
 }
 .skip:focus {
-  top: 8px;
+  top: max(17px, env(safe-area-inset-top));
+}
+.skip:focus + .topline .nb-brand {
+  opacity: 0;
+}
+/* The destination is a spread of separate pages. Mark its heading instead
+   of framing the empty space between the pages. */
+@media (forced-colors: none) {
+  .spread:focus-visible {
+    outline: none;
+  }
+  .spread:focus-visible .today-head h1 span {
+    position: relative;
+  }
+  .spread:focus-visible .today-head h1 span::after {
+    content: '';
+    position: absolute;
+    top: 88%;
+    left: -2%;
+    width: 108%;
+    height: 0.105em;
+    background: #c4355d;
+    mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nib-pass 276ms cubic-bezier(0.15, 0.55, 0.21, 1);
+    }
+  }
+}
+@media (max-width: 910px) {
+  .skip:focus {
+    top: max(11px, env(safe-area-inset-top));
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+  }
+  .skip:focus ~ .spread .today-head .nb-characters {
+    opacity: 0;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skip:focus > svg:last-child path {
+    stroke-dasharray: 1;
+    animation: draw-accent 212ms 68ms cubic-bezier(0.17, 0.62, 0.27, 1) backwards;
+  }
 }
 
 .notebook {
@@ -116,6 +172,7 @@ body {
 }
 .topline[data-raised] {
   background: var(--desk);
+  border-radius: 0 0 23px 20px;
   box-shadow: 0 6px 12px -10px #0e3c5a48;
 }
 .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) {
@@ -132,8 +189,36 @@ html {
   letter-spacing: -0.055em;
   gap: 9px;
 }
-.nb-brand img {
+.brand-stamp {
+  position: relative;
   rotate: -6deg;
+  width: 38px;
+  flex: none;
+}
+.brand-stamp img {
+  width: 100%;
+  height: auto;
+}
+.brand-stamp svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.brand-stamp svg > path:last-child {
+  stroke: #fff;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topline[data-raised]:not([data-tucked]) .brand-stamp svg > path:last-child,
+  .topline > a:is(:hover, :focus-visible) .brand-stamp svg > path:last-child {
+    stroke-dasharray: 1 1.1;
+    animation: draw-accent 245ms cubic-bezier(0.15, 0.55, 0.3, 1) forwards;
+  }
+  .topline[data-raised]:not([data-tucked]) .nb-brand {
+    animation: nib-pass 290ms 65ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
 }
 .topline nav {
   gap: clamp(13px, 1.85vw, 33px);
@@ -149,9 +234,9 @@ html {
   color: #445865;
 }
 .topline nav a > .pen-icon {
-  width: 1.04em;
-  height: 1.04em;
-  rotate: -5deg;
+  width: clamp(22px, 1.35em, 26px);
+  height: clamp(22px, 1.35em, 26px);
+  color: #184560;
 }
 .topline nav a[aria-current],
 .section-index nav a[aria-current],
@@ -212,11 +297,12 @@ html {
   min-height: 48px;
 }
 .section-index nav a .pen-icon {
-  color: var(--primary);
-  rotate: -3deg;
+  width: 28px;
+  height: 28px;
+  color: #184560;
 }
-@media (min-width: 911px) and (max-width: 1110px) {
-  .topline nav a > .pen-icon {
+@media (width > 910px) and (width < 1010px) {
+  .topline .brand-name {
     display: none;
   }
 }
@@ -290,7 +376,8 @@ html {
   position: relative;
   min-width: 0;
   background: var(--background);
-  box-shadow: var(--shade);
+  border-radius: 32px 28px 34px 30px;
+  box-shadow: var(--sheet-edge);
   isolation: isolate;
 }
 .chapter-wash {
@@ -300,15 +387,24 @@ html {
   inset: 0 0 auto;
   width: 100%;
   height: clamp(62px, 8.5vw, 116px);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
   overflow: hidden;
 }
 .today {
   container-type: inline-size;
+  border-radius: 49px 35px 42px 38px / 39px 42px 35px 49px;
+  box-shadow:
+    -1px 2px 0 #a6cfe583,
+    -2px 5px 0 -1px #fff,
+    -3px 7px 0 -1px #a5d6e8,
+    0 15px 26px -8px #26495e20;
   padding: calc(7px + var(--page-top, 0px)) calc(var(--page-side, 0px) + clamp(13px, 3.5vw, 24px))
     clamp(32px, 7vw, 50px);
 }
 .paper-corners {
   position: absolute;
+  border-radius: inherit;
   inset: 0;
   pointer-events: none;
   z-index: -1;
@@ -323,6 +419,15 @@ html {
 .paper-corners > svg + svg {
   inset: auto 0 0;
   height: clamp(60px, 18cqw, 118px);
+}
+@media (width > 910px) {
+  /* The desk has a separate menu. Keep the washes close to the paper's edge. */
+  .today .paper-corners > svg:first-child {
+    height: min(37cqw, 226px);
+  }
+  .today .paper-corners > svg:last-child {
+    height: min(14cqw, 101px);
+  }
 }
 .today .nb-characters {
   width: 58cqw;
@@ -422,26 +527,22 @@ html {
 .money summary::-webkit-details-marker {
   display: none;
 }
-.nb-footer > .pen-icon:last-child,
-.more-today > .pen-icon {
-  transition: transform 230ms cubic-bezier(0.18, 0.72, 0.25, 1);
-}
-.finished[open] .nb-footer > .pen-icon:last-child {
-  transform: rotate(90deg);
-}
 .quiet {
   margin-top: 12px;
   color: var(--muted-foreground);
 }
 .daily-rail {
   display: grid;
-  gap: 22px;
+  gap: 26px;
 }
 .daily-rail .paper {
   padding: clamp(20px, 2.35vw, 32px);
 }
-.daily-rail .paper::before {
-  display: none;
+.daily-rail .diary {
+  border-radius: 25px 42px 27px 32px / 32px 36px 34px 28px;
+}
+.daily-rail .money {
+  border-radius: 33px 28px 38px 26px / 27px 33px 36px 34px;
 }
 .aside-title,
 .diary-label,
@@ -492,7 +593,7 @@ html {
   width: 74%;
   height: 8px;
   background: var(--pink);
-  clip-path: polygon(1% 58%, 20% 27%, 60% 6%, 89% 19%, 100% 72%, 90% 60%, 40% 67%, 0 100%);
+  mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
 }
 .page-paper:has(.task-index) {
   max-width: 800px;
@@ -505,12 +606,6 @@ html {
 
 .more-today {
   margin: 12px auto 0;
-}
-.more-today > .pen-icon {
-  transform: rotate(90deg);
-}
-.more-today[aria-expanded='true'] > .pen-icon {
-  transform: rotate(-90deg);
 }
 @media (max-width: 910px) {
   .notebook {
@@ -527,7 +622,7 @@ html {
     top: 50%;
     translate: 0 -50%;
   }
-  .nb-brand img {
+  .brand-stamp {
     width: 32px;
   }
   /* The paint reaches the edge of the screen. Only the writing has margins. */
@@ -538,9 +633,12 @@ html {
     --icon-edge: calc(var(--page-side) + (100% - 2 * var(--page-side)) * 0.04);
   }
   [data-home='true'] .topline {
+    /* The cover has no header in the page flow. A sticky link would make
+       Chrome scroll back to the top when Shift+Tab reaches the logo. */
+    position: fixed;
+    inset-inline: 0;
     min-height: 0;
     height: 0;
-    top: 0;
   }
   [data-home='true'] .topline > a {
     position: absolute;
@@ -551,15 +649,16 @@ html {
     min-height: calc(16px + clamp(44px, 7vw, 56px));
     background: #fff;
     box-shadow: 0 4px 11px -6px #0e3c5a68;
+    /* Lift the strip in one piece so the plus and the logo never mix. */
     visibility: hidden;
-    opacity: 0;
+    translate: 0 -122%;
     transition:
-      opacity 150ms ease,
-      visibility 150ms;
+      translate 178ms cubic-bezier(0.19, 0.5, 0.34, 1),
+      visibility 178ms;
   }
   [data-home='true'] .topline[data-raised] > a {
     visibility: visible;
-    opacity: 1;
+    translate: 0 0;
   }
   [data-home='true'] .topline[data-raised][data-tucked] > a {
     transition-delay: 180ms;
@@ -578,11 +677,11 @@ html {
   /* The menu would cut through the faces and repeat the drawing in its preview.
      Keep the portrait's place so the page stays still when the menu closes. */
   .today-head .nb-characters {
-    transition: opacity 195ms ease-out;
+    transition: opacity 160ms 106ms ease-out;
   }
   .topline:has(.pocket-trigger[data-state='open']) + .spread .today-head .nb-characters {
     opacity: 0;
-    transition-duration: 95ms;
+    transition: opacity 95ms ease-out;
   }
   [data-home='true'] .topline[data-raised] .pocket-trigger {
     top: 8px;
@@ -606,13 +705,14 @@ html {
     visibility: hidden;
     pointer-events: none;
     transition:
-      opacity 180ms ease,
-      visibility 180ms;
+      opacity 170ms 90ms ease,
+      visibility 170ms 90ms;
   }
   .topline:has(.pocket-trigger[data-state='open']) + main::after {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    transition-delay: 0s;
   }
   .daily-rail {
     margin: 20px var(--page-side) 0;
@@ -622,10 +722,19 @@ html {
     padding: clamp(17px, 5vw, 30px);
   }
   .today {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding-bottom: max(clamp(32px, 7vw, 50px), env(safe-area-inset-bottom) + 12px);
+    border-radius: 0;
     box-shadow: none;
   }
-  body:has(.notebook[data-home='true']) {
-    background: white;
+  .today > :is(.blank-tasks, .loading-tasks) {
+    flex-grow: 1;
+  }
+  .today-actions {
+    margin-top: auto;
+    padding-top: 1.35rem;
   }
   html {
     scroll-padding-top: 74px;
@@ -648,8 +757,10 @@ html {
   }
   .page-paper {
     padding: 24px clamp(14px, 4.75vw, 24px);
+    border-radius: 22px 19px 24px 20px;
   }
   .daily-rail .paper {
+    border-radius: 21px 25px 23px 22px;
     box-shadow:
       0 -1px 0 #13578018,
       0 4px 20px #18517710;

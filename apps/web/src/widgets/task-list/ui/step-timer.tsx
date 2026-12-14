@@ -5,6 +5,7 @@ import { clock, duration, remainingSeconds } from '@/entities/task'
 import { PaperCorners, Sparks } from '@/shared/ui/notebook'
 import { PaintedWash } from '@/shared/ui/paper-ink'
 import { PaperSurface } from '@/shared/ui/paper-surface'
+import { InkText } from '@/shared/ui/ink-text'
 import { Spinner } from '@/shared/ui/spinner'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { BookTitle } from './book-title'
@@ -55,6 +56,16 @@ export function EmptyTimer({ onAdd }: { onAdd: () => void }) {
   )
 }
 
+/** Keep the action on the page during a quick save. Longer requests get a drawn circle. */
+function TimerIcon({ busy, icon: Icon }: { busy: boolean; icon: typeof Play }) {
+  return (
+    <span className="timer-icon">
+      <Icon />
+      {busy && <Spinner aria-label="Сохраняем" />}
+    </span>
+  )
+}
+
 export function StepTimer({
   step,
   parentTitle,
@@ -72,6 +83,7 @@ export function StepTimer({
 }) {
   const busy = !!pending
   const left = useCountdown(step)
+  const time = clock(left)
   const toggle = useRef<HTMLButtonElement>(null)
   const state = step.done
     ? 'done'
@@ -119,19 +131,22 @@ export function StepTimer({
         </button>
         <BookTitle title={step.title} />
         <p role="status" className="timer-status">
-          <PaperSurface seed="timer-status" hover={false} />
-          {pending === 'reset' && action !== 'reset' ? <Spinner aria-label="Сохраняем" /> : <Icon />}
-          {label}
+          <PaperSurface key={state} seed="timer-status" hover={false} />
+          <TimerIcon busy={pending === 'reset' && action !== 'reset'} icon={Icon} />
+          <InkText>{label}</InkText>
         </p>
       </div>
       <div className="time-field">
         <PaintedWash />
         <div className="timer-reading" data-long={left >= 6000}>
-          <Sparks />
+          <Sparks key={state} />
           <output role="timer" aria-label="Осталось" aria-live="off">
-            {clock(left)}
+            {time.slice(0, -2)}
+            <InkText>{time.slice(-2)}</InkText>
           </output>
-          <p>Из {duration(step.minutes)}</p>
+          <p>
+            Из <InkText>{duration(step.minutes)}</InkText>
+          </p>
         </div>
         <img src="/notebook/orb-v7.webp" alt="" width="454" height="578" />
       </div>
@@ -146,8 +161,8 @@ export function StepTimer({
           }}
         >
           <PaperSurface seed="timer-toggle" />
-          {pending === action ? <Spinner aria-label="Сохраняем" /> : <Primary />}
-          {caption}
+          <TimerIcon busy={pending === action} icon={Primary} />
+          <InkText align="center">{caption}</InkText>
         </button>
         <button
           type="button"
@@ -162,8 +177,8 @@ export function StepTimer({
           disabled={state === 'ready'}
         >
           <PaperSurface seed="timer-finish" />
-          {pending === 'finish' ? <Spinner aria-label="Сохраняем" /> : step.done ? <ArrowLeft /> : <Check />}
-          {step.done ? 'К списку' : 'Завершить'}
+          <TimerIcon busy={pending === 'finish'} icon={step.done ? ArrowLeft : Check} />
+          <InkText align="center">{step.done ? 'К списку' : 'Завершить'}</InkText>
         </button>
       </div>
       <ConfirmDialog

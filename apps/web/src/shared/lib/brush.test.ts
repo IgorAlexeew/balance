@@ -30,13 +30,39 @@ it('не создаёт перекрытий после серии коротк�
 })
 
 it('не смыкает пробелы между двумя касаниями при обводке аватара', () => {
-  expect(brushDashes([])).toBe('0 2')
-  expect(brushDashes([[0, 1]])).toBe('0 0 1 2')
-  expect(brushDashes([[0.5, 1]])).toBe('0 0.5 0.5 2')
+  expect(brushDashes([])).toBe('1 3')
+  expect(brushDashes([[0, 1]])).toBe('1 1 1 3')
+  expect(brushDashes([[0.5, 1]])).toBe('1 1.5 0.5 3')
   expect(
     brushDashes([
       [0, 0.25],
       [0.5, 1],
     ]),
-  ).toBe('0 0 0.25 0.25 0.5 2')
+  ).toBe('1 1 0.25 0.25 0.5 3')
+})
+
+it('рисует линии по очереди и не теряет фрагменты при обратном движении', () => {
+  expect(brushDashes([[0, 0.25]], 0, 2)).toBe('1 1 0.5 3')
+  expect(brushDashes([[0, 0.5]], 1, 2)).toBe('1 3')
+  expect(brushDashes([[0.5, 1]], 0, 2)).toBe('1 3')
+  expect(
+    brushDashes(
+      [
+        [0, 0.125],
+        [0.25, 0.75],
+      ],
+      0,
+      2,
+    ),
+  ).toBe('1 1 0.25 0.25 0.5 3')
+  expect(
+    brushDashes(
+      [
+        [0, 0.125],
+        [0.25, 0.75],
+      ],
+      1,
+      2,
+    ),
+  ).toBe('1 1 0.5 3')
 })

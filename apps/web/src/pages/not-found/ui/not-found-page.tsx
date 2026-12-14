@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { PageLink } from '@/shared/ui/page-link'
 import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 import { ArrowLeft } from '@/shared/ui/pen-icons'
@@ -17,9 +17,9 @@ export function NotFoundPage() {
         <span className="sr-only">Ошибка 404. </span>Страница не найдена
       </h1>
       <Button asChild size="lg">
-        <Link to={routes.dashboard}>
+        <PageLink to={routes.dashboard}>
           <ArrowLeft />К планам на сегодня
-        </Link>
+        </PageLink>
       </Button>
     </div>
   )

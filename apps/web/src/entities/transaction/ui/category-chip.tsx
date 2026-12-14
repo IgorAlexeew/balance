@@ -1,4 +1,5 @@
 import { getCategory } from '../model/categories'
+import { categoryDrawings } from './category-drawings'
 
 export function CategoryIcon({ category }: { category: string }) {
   return (
@@ -8,11 +9,11 @@ export function CategoryIcon({ category }: { category: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.86"
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      <path d={getCategory(category).iconPath} />
+      {categoryDrawings[getCategory(category).symbol]}
     </svg>
   )
 }

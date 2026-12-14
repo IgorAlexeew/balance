@@ -4,6 +4,7 @@ import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features
 import { fmtTime, relativeDay } from '@/shared/lib/format'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { Bell, Check, CheckCheck, Clock3 } from '@/shared/ui/pen-icons'
+import { PenTrace } from '@/shared/ui/pen-trace'
 import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -18,8 +19,15 @@ export function BellButton({ unread, ...props }: ComponentProps<'button'> & { un
       title="Уведомления"
       {...props}
     >
-      <Bell />
-      {unread > 0 && <b aria-hidden="true">{unread > 9 ? '9+' : unread}</b>}
+      <Bell>
+        <PenTrace d={['M2.4 10Q2 4.7 6.5 2', 'M-1.6 8.3Q-1.2 2.7 3.4-.7']} />
+        <PenTrace d={['M21.5 10Q22 4.6 17.4 1.8', 'M25.4 8.4Q25.3 2.4 20.7-.7']} />
+      </Bell>
+      {unread > 0 && (
+        <b key={unread} aria-hidden="true">
+          {unread > 9 ? '9+' : unread}
+        </b>
+      )}
     </button>
   )
 }
@@ -102,12 +110,19 @@ export function NoticeBook({ query }: Notices) {
               />
               <g transform="rotate(-8,60,45)">
                 <path
-                  fill="#fffefa"
+                  fill="#ffdc84"
                   d="M28 52Q37 45 38 32Q39 13 55 12Q74 11 75 29Q74 45 83 52Q55 56 28 52Z"
                 />
-                <path d="M50 54Q57 71 64 54M52 11Q54 3 60 11M44 31q0-9 7-11" />
+                <path fill="#fa92a4" d="M50 54Q57 71 64 54M52 11Q54 3 60 11" />
+                <path
+                  stroke="#b86a23"
+                  strokeWidth="1.8"
+                  d="M54 49q6-12 13-21m-7 21 9-15m-4 14 6-10m-1 10 3-5"
+                />
+                <path stroke="#fffdf3" strokeWidth="4.3" d="M44 31q0-9 7-11" />
               </g>
-              <path stroke="#db5677" d="m88 28 5-6-5-.2m9-7 9-9-8-.3m-10 23 6 .2m3-13 9 .3" />
+              <path pathLength="1" stroke="#db5677" d="M88 21.8l5 .2-5 6 6 .2" />
+              <path pathLength="1" stroke="#db5677" d="M98 5.5l8 .3-9 9 9 .3" />
             </svg>
             Пока нет уведомлений
           </div>

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { stepInputSchema, type StepDTO, type StepCommand } from '@balance/contracts'
 import { duration } from '@/entities/task'
 import { Button, SubmitButton } from '@/shared/ui/button'
@@ -11,12 +11,14 @@ export function StepEditor({
   close,
   submit,
   pending,
+  message,
   returnFocus,
 }: {
   step?: StepDTO
   close: () => void
   submit: (cmd: StepCommand) => void
   pending: boolean
+  message: ReactNode
   returnFocus?: () => void
 }) {
   const id = useId()
@@ -106,6 +108,7 @@ export function StepEditor({
                 : 'От 1 до 119 минут'}
           </small>
           <DialogFooter>
+            {message}
             <Button type="button" variant="outline" onClick={close}>
               Отмена
             </Button>

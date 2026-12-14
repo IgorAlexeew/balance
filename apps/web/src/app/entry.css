@@ -26,9 +26,20 @@
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
   background: white;
-  box-shadow: var(--shade);
+  box-shadow: var(--sheet-edge);
   min-height: clamp(530px, 74svh, 706px);
   padding: clamp(65px, 8vw, 109px) clamp(28px, 4.1vw, 56px);
+}
+@media (width > 860px) {
+  .book-cover {
+    border-radius: var(--left-page);
+  }
+  .entry-leaf {
+    border-radius: var(--right-page);
+  }
+  .error-leaf {
+    border-radius: 42px 36px 39px 44px;
+  }
 }
 .book-cover {
   padding-inline: clamp(22px, 3vw, 40px);

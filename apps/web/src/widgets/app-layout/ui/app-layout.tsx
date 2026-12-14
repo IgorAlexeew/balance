@@ -1,32 +1,78 @@
-import { BrushLabel } from '@/shared/ui/paper-surface'
-import { useState, useLayoutEffect, useRef } from 'react'
+import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { animateUnlessReduced, captureMotion } from '@/shared/lib/motion'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
-import { ArrowLeft, CalendarDays, Menu, X, Sun, ListTodo, Users, Wallet } from '@/shared/ui/pen-icons'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { ArrowLeft, CalendarDays, X, Sun, ListTodo, Users, Wallet } from '@/shared/ui/pen-icons'
+import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useNewNotificationsToaster } from '@/features/notifications'
 import { GroupSwitcher, GroupOptions, GroupButton } from '@/features/switch-group'
 import { useSyncTimezone } from '@/features/sync-timezone'
-import { Brand, ChapterWash } from '@/shared/ui/notebook'
+import { Brand, ChapterWash, MenuMark } from '@/shared/ui/notebook'
 import { routes } from '@/shared/config'
 import { Profile, ProfileButton, ProfileMenu } from './profile-menu'
+import { PageTurn } from './page-turn'
 import { usePaperColor } from './use-paper-color'
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/ui/popover'
 import { useNotifications } from '@/entities/notification'
 import { NotificationsBell, NoticeBook, BellButton } from './notifications-bell'
 
 const NAV_ITEMS = [
-  { to: routes.dashboard, label: 'Сегодня', icon: Sun },
-  { to: routes.tasks, label: 'Задачи', icon: ListTodo },
-  { to: routes.budget, label: 'Бюджет', icon: Wallet },
-  { to: routes.calendar, label: 'Календарь', icon: CalendarDays },
-  { to: routes.family, label: 'Семья', icon: Users },
+  {
+    to: routes.dashboard,
+    label: 'Сегодня',
+    icon: Sun,
+  },
+  {
+    to: routes.tasks,
+    label: 'Задачи',
+    icon: ListTodo,
+  },
+  {
+    to: routes.budget,
+    label: 'Бюджет',
+    icon: Wallet,
+  },
+  {
+    to: routes.calendar,
+    label: 'Календарь',
+    icon: CalendarDays,
+  },
+  {
+    to: routes.family,
+    label: 'Семья',
+    icon: Users,
+  },
 ]
 
+/** Only announce a slow page download. A normal brush stroke already
+ * confirms the change. A second choice cancels the previous message. */
+function SectionProgress() {
+  const { pathname } = useLocation()
+  const next = useNavigation().location?.pathname
+  const section = pathname !== next && NAV_ITEMS.find((item) => item.to === next)
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    if (!section) return
+    const id = window.setTimeout(() => setNotice(section.label), 210)
+    return () => {
+      window.clearTimeout(id)
+      setNotice('')
+    }
+  }, [section])
+  return (
+    <span className="sr-only section-opening" role="status">
+      {section && notice === section.label && 'Открываем раздел «' + notice + '»'}
+    </span>
+  )
+}
+
 function Sections({ navigate }: { navigate?: () => void }) {
+  const { pathname } = useLocation()
+  const turn = useMediaQuery(captureMotion)
   return (
     <nav aria-label="Основная навигация">
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} end onClick={navigate}>
+        <NavLink key={to} to={to} end viewTransition={turn && to !== pathname} onClick={navigate}>
           <Icon />
           <BrushLabel>{label}</BrushLabel>
         </NavLink>
@@ -57,18 +103,33 @@ function PocketMenu({
   notifications: ReturnType<typeof useNotifications>
 }) {
   const [open, setOpen] = useState(false)
-  const [page, show] = useState<PocketPage>('sections')
+  const [page, setPage] = useState<PocketPage>('sections')
+  const formerHeight = useRef(0)
   const body = useRef<HTMLDivElement>(null)
   const anchor = useRef<string | null>(null)
   const unread = notifications.data?.filter((n) => !n.read).length ?? 0
+  const show = (next: PocketPage) => {
+    formerHeight.current = body.current?.getBoundingClientRect().height ?? 0
+    setPage(next)
+  }
   const close = () => {
     setOpen(false)
-    show('sections')
     anchor.current = null
   }
   useLayoutEffect(() => {
     const root = body.current
     if (!root) return
+    if (formerHeight.current) {
+      animateUnlessReduced(
+        root,
+        {
+          height: [formerHeight.current + 'px', root.getBoundingClientRect().height + 'px'],
+          overflow: ['clip', 'clip'],
+        },
+        { duration: 222, easing: 'cubic-bezier(.15,.55,.3,1)' },
+      )
+      formerHeight.current = 0
+    }
     if (page === 'sections') {
       if (anchor.current)
         root.querySelector<HTMLButtonElement>('[data-page="' + anchor.current + '"]')?.focus()
@@ -83,8 +144,10 @@ function PocketMenu({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) setOpen(true)
-        else close()
+        if (next) {
+          setPage('sections')
+          setOpen(true)
+        } else close()
       }}
     >
       <PopoverTrigger asChild>
@@ -94,11 +157,11 @@ function PocketMenu({
           aria-label="Меню блокнота"
           data-unread={unread > 0 && !open}
         >
-          {open ? <X /> : <Menu />}
+          {open ? <X /> : <MenuMark />}
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className={panelClass[page]}
+        className={'pocket-sheet ' + panelClass[page]}
         align="end"
         collisionPadding={10}
         aria-label={titles[page]}
@@ -146,27 +209,38 @@ export function AppLayout() {
 
   const paper = usePaperColor()
   const compact = useMediaQuery(pocketLayout)
-  const { pathname } = useLocation()
+  const turn = useMediaQuery(captureMotion)
+  const { pathname, search } = useLocation()
   const header = useRef<HTMLElement>(null)
+  const brand = useRef<HTMLAnchorElement>(null)
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname])
   useLayoutEffect(() => {
     const bar = header.current
-    if (!bar) return
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    const onCover = pathname === routes.dashboard
+    const link = brand.current
+    if (!bar || !link) return
+    const cover = compact && pathname === routes.dashboard
+    const threshold = cover ? 64 : 30
     let anchor = 0
     const update = () => {
       const y = Math.max(0, window.scrollY)
-      const cover = onCover && pocketLayout.matches
-      const threshold = cover ? 64 : 30
       if (y > threshold && anchor > threshold && Math.abs(y - anchor) < 8) return
       bar.toggleAttribute('data-tucked', y > (cover ? threshold : 100) && y > anchor)
       bar.toggleAttribute('data-raised', y > threshold)
+      // The strip is still visible while it clears the portrait. Retire
+      // its link immediately so a quick Shift+Tab cannot follow it offscreen.
+      const hidden = cover && y <= threshold
+      if (hidden && document.activeElement === link) {
+        bar.querySelector<HTMLButtonElement>('.pocket-trigger')?.focus({ preventScroll: true })
+      }
+      link.toggleAttribute('inert', hidden)
       anchor = y
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
-  }, [pathname])
+  }, [compact, pathname])
   const tools = (
     <div className="tools">
       <GroupSwitcher />
@@ -176,12 +250,37 @@ export function AppLayout() {
   )
   return (
     <div className="notebook" data-ink={paper.ink} data-home={pathname === routes.dashboard}>
-      <a className="skip" href="#content">
-        Перейти к содержимому
+      <SectionProgress />
+      <PageTurn />
+      <a className="skip" href="#content" aria-label="Перейти к содержимому">
+        <PaperSurface seed="skip" />
+        <BrushLabel>К содержимому</BrushLabel>
+        <svg
+          aria-hidden="true"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2.7"
+        >
+          <path pathLength="1" d="M5 4Q4 14 12 14L19 13M14 8l5 5-5 5.5" />
+        </svg>
       </a>
-      <header ref={header} className="topline">
+      <header
+        ref={header}
+        className="topline"
+        data-book={new URLSearchParams(search).get('task') ? '' : undefined}
+      >
+        {/* On a phone the cover link belongs to the scrolling bar. Mount it
+            hidden instead of fading the previous chapter's logo over the faces. */}
         <Link
+          ref={brand}
+          key={compact && pathname === routes.dashboard ? 'cover' : 'bar'}
           to={routes.dashboard}
+          viewTransition={turn && pathname !== routes.dashboard}
           aria-label="Баланс, сегодня"
           onClick={(event) => {
             if (
@@ -210,8 +309,8 @@ export function AppLayout() {
           </>
         )}
       </header>
-      <main id="content" className={pathname === routes.dashboard ? 'spread' : 'page-paper'}>
-        {pathname !== routes.dashboard && <ChapterWash />}
+      <main id="content" tabIndex={-1} className={pathname === routes.dashboard ? 'spread' : 'page-paper'}>
+        {pathname !== routes.dashboard && <ChapterWash key={pathname} />}
         <Outlet />
       </main>
     </div>

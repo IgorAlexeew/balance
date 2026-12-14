@@ -1,10 +1,13 @@
 import * as React from 'react'
+import { revealFocus } from '@/shared/lib/reveal-focus'
 import { cn } from '@/shared/lib/cn'
 import { XIcon } from '@/shared/ui/pen-icons'
 import { Dialog as DialogPrimitive } from 'radix-ui'
+import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import { PaperSurface } from './paper-surface'
+import { PenTrace } from './pen-trace'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -53,16 +56,32 @@ export function useDialogFocus() {
   return { rememberOpener, restoreFocus }
 }
 
-function revealInvalidField(event: React.FocusEvent<HTMLDivElement>) {
+function revealDialogFocus(event: React.FocusEvent<HTMLDivElement>) {
   const field = event.target.closest<HTMLElement>(
     '[data-slot="field"][data-invalid="true"],.step-fields > div:has([role="alert"])',
   )
-  field?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  if (field) field.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  else revealFocus(event)
 }
 
 /** The painted corners live on the sheet. Scrolling the fields never moves or stretches them. */
 export function DialogPaper({ children }: { children: React.ReactNode }) {
   const seed = React.useId()
+  // A receipt from the preceding save must not cover the new sheet's close
+  // button. Keep errors and any notification which still offers an action.
+  React.useEffect(() => {
+    for (const note of toast.getToasts()) {
+      if (
+        'type' in note &&
+        note.type === 'success' &&
+        !note.action &&
+        !note.cancel &&
+        note.dismissible !== false
+      ) {
+        toast.dismiss(note.id)
+      }
+    }
+  }, [])
   return (
     <>
       <PaperSurface seed={seed} hover={false} />
@@ -82,7 +101,7 @@ export function DialogPaper({ children }: { children: React.ReactNode }) {
           />
         </svg>
       </div>
-      <div className="dialog-scroll" onFocusCapture={revealInvalidField}>
+      <div className="dialog-scroll" onFocusCapture={revealDialogFocus}>
         {children}
       </div>
     </>
@@ -119,7 +138,13 @@ function DialogContent({
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close data-slot="dialog-close">
-              <XIcon />
+              <XIcon>
+                <PenTrace
+                  d={['M5.2 5.2Q12 12.2 18.9 18.9', 'M18.9 5.2Q12 11.6 5.15 18.9']}
+                  color="var(--raspberry)"
+                  width={3.1}
+                />
+              </XIcon>
               <span className="sr-only">Закрыть</span>
             </DialogPrimitive.Close>
           )}
@@ -131,6 +156,70 @@ function DialogContent({
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="dialog-header" className={className} {...props} />
+}
+
+type ShowError = (error: Error | null) => boolean
+
+/** Keep the error inside the active focus trap. A late reply to an already
+ * closed editor (or an action without a form) still reaches the global toast. */
+export function useDialogError() {
+  const notice = React.useRef<ShowError>(null)
+  function onError(error: Error) {
+    if (!notice.current?.(error)) toast.error(error.message)
+  }
+  return {
+    onError,
+    onMutate: () => {
+      notice.current?.(null)
+    },
+    message: <DialogNotice ref={notice} />,
+  }
+}
+
+function DialogNotice({ ref }: { ref: React.Ref<ShowError> }) {
+  const [error, show] = React.useState<Error | null>(null)
+  const note = React.useRef<HTMLDivElement>(null)
+  React.useImperativeHandle(
+    ref,
+    () => (value) => {
+      // Radix keeps the editor mounted while its closing stroke is playing.
+      if (!note.current?.closest('.dialog-sheet[data-state=open]')) return false
+      show(value)
+      return true
+    },
+    [],
+  )
+  React.useLayoutEffect(() => {
+    if (error) note.current?.closest('[data-slot=dialog-footer]')?.scrollIntoView({ block: 'nearest' })
+  }, [error])
+  if (!error) return <div ref={note} hidden />
+  return (
+    <div className="dialog-notice" ref={note}>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#ffc1cd" d="M1 18C.6-2 34-4 31 16c-1 9-7 15-17 14C4 29 1 24 1 18Z" />
+        <path
+          pathLength="1"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="3.3"
+          d="M17 8l-1.6 10m-.6 5v.45"
+        />
+      </svg>
+      <span role="alert">{error.message}</span>
+      <button
+        type="button"
+        aria-label="Закрыть сообщение об ошибке"
+        onClick={(event) => {
+          event.currentTarget.form
+            ?.querySelector<HTMLButtonElement>('[type=submit]')
+            ?.focus({ preventScroll: true })
+          show(null)
+        }}
+      >
+        <XIcon />
+      </button>
+    </div>
+  )
 }
 
 function DialogFooter({

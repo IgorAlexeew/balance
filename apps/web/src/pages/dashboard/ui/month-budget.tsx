@@ -1,7 +1,7 @@
 import { Disclosure } from '@/shared/ui/disclosure'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
-import { Link } from 'react-router'
+import { PageLink } from '@/shared/ui/page-link'
 import type { TransactionDTO } from '@balance/contracts'
 import { CategoryIcon, useBudgetSummary, useTransactions } from '@/entities/transaction'
 import { TransactionDialog } from '@/features/transaction-edit'
@@ -9,7 +9,7 @@ import { routes } from '@/shared/config'
 import { currentMonth, formatMoney, relativeDay } from '@/shared/lib/format'
 import { useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
-import { BrushLabel } from '@/shared/ui/paper-surface'
+import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { ArrowRight, ChevronDown, Plus } from '@/shared/ui/pen-icons'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { BudgetRetry, WalletSummary } from '@/shared/ui/wallet'
@@ -24,10 +24,10 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
     <section className="paper money" aria-label="Бюджет на месяц">
       <div className="money-heading">
         <h2>
-          <Link to={routes.budget}>
+          <PageLink to={routes.budget}>
             <BrushLabel>Бюджет</BrushLabel>
             <ArrowRight />
-          </Link>
+          </PageLink>
         </h2>
         <Button size="sm" onClick={() => dialog.openWith()} aria-label="Добавить запись">
           <Plus /> Запись
@@ -65,6 +65,7 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
                   data-type={t.type}
                   onClick={() => dialog.openWith(t)}
                 >
+                  <PaperSurface seed={t.id} />
                   <CategoryIcon category={t.category} />
                   <span>
                     <span className="sr-only">Изменить запись {t.description && t.category} </span>
@@ -77,10 +78,10 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
                   </b>
                 </button>
               ))}
-              <Link className="tx-all" to={routes.budget + '#operations'}>
+              <PageLink className="tx-all" to={routes.budget + '#operations'}>
                 <BrushLabel>Все операции</BrushLabel>
                 <ArrowRight />
-              </Link>
+              </PageLink>
             </div>
           </Disclosure>
         ) : (

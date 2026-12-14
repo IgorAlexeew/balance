@@ -1,3 +1,5 @@
+import { revealFocus } from '@/shared/lib/reveal-focus'
+import { attachMenuExit } from './menu-exit'
 import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -20,7 +22,9 @@ function PopoverContent({
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        ref={attachMenuExit}
         data-slot="popover-content"
+        onFocusCapture={revealFocus}
         align={align}
         sideOffset={sideOffset}
         collisionPadding={10}

@@ -35,17 +35,17 @@
   text-overflow: ellipsis;
 }
 .scope-button > .pen-icon {
-  width: 1.05em;
-  height: 1.05em;
+  width: 1.34em;
+  height: 1.34em;
   flex: none;
 }
 .scope-button > .pen-down {
   width: 0.9em;
   height: 0.9em;
-  transition: rotate 175ms ease-out;
+  transition: color 175ms ease-out;
 }
 .scope-button[data-state='open'] .pen-down {
-  rotate: -180deg;
+  color: var(--destructive);
 }
 .scope-options {
   width: min(20rem, 100vw - 20px);
@@ -91,17 +91,9 @@
 }
 /* Follow the same short and long legs as the tick in the pen icon. */
 @media (prefers-reduced-motion: no-preference) {
-  .scope-list .pen-check path {
+  :is(.scope-list, .read-note, .palette-choices, .notice-permission) .pen-check path {
     stroke-dasharray: 30;
-    animation: mark-scope 245ms 135ms cubic-bezier(0.18, 0.62, 0.26, 1) backwards;
-  }
-}
-@keyframes mark-scope {
-  from {
-    stroke-dashoffset: 30;
-  }
-  to {
-    stroke-dashoffset: 0;
+    animation: draw-tick 245ms 135ms cubic-bezier(0.18, 0.62, 0.26, 1) backwards;
   }
 }
 .scope-list button > span {
@@ -151,12 +143,16 @@
   color: #a1294d;
 }
 .profile-button,
+.notice-button .pen-bell g path:last-child {
+  stroke: #f77992;
+}
 .notice-button {
   flex: none;
 }
 .notice-button > .pen-icon {
   width: 24px;
   height: 24px;
+  overflow: visible;
   transition: color 190ms ease;
 }
 .notice-button:hover > .pen-icon,
@@ -202,6 +198,23 @@
 }
 .profile-button:is(:focus-visible, [data-state='open'], :hover) .portrait {
   --letter: #f8ccda;
+}
+/* Limit size invalidation to the avatar group's own children. */
+[data-slot='avatar-group']:has(> [data-size='lg']) > [data-slot='avatar-group-count'] {
+  width: 2.5rem;
+  height: 2.5rem;
+  > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+[data-slot='avatar-group']:has(> [data-size='sm']) > [data-slot='avatar-group-count'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  > svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
 }
 .portrait {
   --letter: #c5e8f7;
@@ -250,6 +263,7 @@
   width: min(400px, 100vw - 20px);
 }
 .popover-scroll {
+  scroll-padding-block: 6px;
   padding: 13px;
   max-height: min(85dvh, var(--radix-popover-content-available-height, 90dvh) - 12px);
   overflow: auto;
@@ -338,6 +352,8 @@
   position: relative;
   cursor: pointer;
   min-width: 0;
+  isolation: isolate;
+  transition: color 160ms ease;
   padding: 5px 0;
   border-radius: 14px;
   display: grid;
@@ -349,8 +365,22 @@
   width: 86%;
   height: auto;
 }
+.palette-choices label::before {
+  content: '';
+  position: absolute;
+  inset: 1px 0 0;
+  z-index: -1;
+  background: #e4f5fb;
+  border-radius: 68% 28% 42% 33% / 24% 58% 30% 65%;
+  mask-image: linear-gradient(104deg, #000 43%, transparent 53%);
+  mask-size: 252% 100%;
+  mask-position: 100% 0;
+  transition: mask-position 220ms cubic-bezier(0.17, 0.61, 0.27, 1);
+}
+.palette-choices label:has(:checked)::before {
+  mask-position: 0 0;
+}
 .palette-choices label:has(:checked) {
-  background: #edf7fb;
   color: #064977;
 }
 .palette-choices label:has(:focus-visible) {
@@ -359,6 +389,16 @@
 }
 .palette-choices label:hover {
   color: #9e2747;
+}
+.palette-choices label .pen-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  color: #19745a;
+  background: #f6fcfb;
+  border-radius: 47% 56% 43% 51%;
 }
 .palette-choices label span {
   display: flex;
@@ -631,5 +671,68 @@
   }
   .popover-scroll {
     padding: 10px;
+  }
+}
+
+/* Keep the right-hand edge of the pocket in place as the user turns to the profile. */
+.pocket-sheet[data-slot] {
+  width: min(338px, 100vw - 20px);
+  padding: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The pocket starts to clear as soon as the user picks a section. */
+  .pocket-sheet.section-index {
+    --menu-erase: cubic-bezier(0.15, 0.43, 0.35, 0.92);
+  }
+  .pocket-sheet .popover-scroll {
+    mask-image: linear-gradient(102deg, #000 43%, #0007 51%, #0003 55%, #0002 56%);
+    mask-size: 250% 100%;
+    animation: wet-edge 235ms cubic-bezier(0.18, 0.58, 0.35, 1) backwards;
+  }
+  .pocket-trigger .pen-icon {
+    animation: nib-pass 196ms cubic-bezier(0.15, 0.58, 0.31, 1) backwards;
+  }
+  .pocket-trigger .pen-cross {
+    animation-name: cut-across;
+  }
+  .notice-button b,
+  .notice-book [role='alert'],
+  .notice-permission > span {
+    animation: nib-pass 190ms cubic-bezier(0.15, 0.61, 0.28, 1) backwards;
+  }
+  .no-notes svg > path[stroke] {
+    stroke-dasharray: 1.04 1.05;
+    animation: jot-down 210ms 95ms cubic-bezier(0.18, 0.59, 0.22, 1) backwards;
+  }
+  .no-notes svg > path[stroke]:last-child {
+    animation-delay: 190ms;
+  }
+  .palette-choices label:is(:hover, :has(:focus-visible)) .sample-leaves path[fill='none'] {
+    stroke-dasharray: 52;
+    animation: write-sample 280ms cubic-bezier(0.19, 0.62, 0.28, 1) backwards;
+  }
+  .palette-choices label:is(:hover, :has(:focus-visible)) .sample-leaves path:last-child {
+    animation-delay: 75ms;
+  }
+  .cover-choices button:not([role]):is(:hover, :focus-visible) .paper-face {
+    stroke: #c24e73;
+    stroke-dasharray: 1.01 1.04;
+    animation: jot-down 290ms cubic-bezier(0.16, 0.66, 0.29, 1) backwards;
+  }
+}
+@keyframes cut-across {
+  from {
+    clip-path: polygon(0 0, 0 0, 0 0, 0 0, 0 0);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 105%, 96% 109%, 0 100%);
+  }
+}
+@keyframes write-sample {
+  from {
+    stroke-dashoffset: 52;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }

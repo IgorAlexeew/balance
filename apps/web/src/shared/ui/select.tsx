@@ -1,3 +1,4 @@
+import { attachMenuExit } from './menu-exit'
 import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -35,28 +36,54 @@ function SelectTrigger({
   )
 }
 
+// The menu has room for a small ink mark in each margin. Keep the viewport
+// at its full height while a swipe, keyboard focus or resize changes the edges.
+function watchMenuEdges(viewport: HTMLDivElement | null) {
+  const menu = viewport?.closest('[data-slot="select-content"]')
+  if (!viewport || !menu) return
+  const mark = () => {
+    const { scrollTop, scrollHeight, clientHeight } = viewport
+    menu.toggleAttribute('data-more-above', scrollTop > 1)
+    menu.toggleAttribute('data-more-below', scrollHeight - clientHeight - scrollTop > 1)
+  }
+  const size = new ResizeObserver(mark)
+  size.observe(viewport)
+  viewport.addEventListener('scroll', mark, { passive: true })
+  return () => {
+    size.disconnect()
+    viewport.removeEventListener('scroll', mark)
+  }
+}
+
 function SelectContent({
   className,
   children,
   position = 'popper',
   align = 'center',
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & { 'aria-label': string }) {
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Content
-        data-slot="select-content"
-        className={className}
-        position={position}
-        align={align}
-        sideOffset={5}
-        collisionPadding={10}
-        {...props}
-      >
-        <PaperSurface seed="options" hover={false} />
-        {/* A native viewport keeps its scroll position during a fast touch swipe. */}
-        <SelectPrimitive.Viewport data-slot="select-viewport">{children}</SelectPrimitive.Viewport>
-      </SelectPrimitive.Content>
+      {/* The portal sits outside the field's dialog. Keep the active list
+          discoverable by landmark and name it after the field. */}
+      <section aria-label="Варианты выбора" className="empty:hidden">
+        <SelectPrimitive.Content
+          ref={attachMenuExit}
+          data-slot="select-content"
+          className={className}
+          position={position}
+          align={align}
+          sideOffset={5}
+          collisionPadding={10}
+          {...props}
+        >
+          <PaperSurface seed="options" hover={false} />
+          {/* A native viewport keeps its scroll position during a fast touch swipe. */}
+          <SelectPrimitive.Viewport ref={watchMenuEdges} data-slot="select-viewport">
+            {children}
+          </SelectPrimitive.Viewport>
+        </SelectPrimitive.Content>
+      </section>
     </SelectPrimitive.Portal>
   )
 }

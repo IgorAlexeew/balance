@@ -1,4 +1,6 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { animateUnlessReduced } from '@/shared/lib/motion'
+import { FieldError } from '@/shared/ui/field'
 import { useFieldArray, type UseFormReturn } from 'react-hook-form'
 import { MAX_STEPS } from '@balance/contracts'
 import { Button } from '@/shared/ui/button'
@@ -10,18 +12,55 @@ export function TaskSteps({ form }: { form: UseFormReturn<TaskFormValues> }) {
   const steps = useFieldArray({ control: form.control, name: 'steps' })
   const add = useRef<HTMLButtonElement>(null)
   const { errors } = form.formState
+  const list = useRef<HTMLDivElement>(null)
+  const change = useRef<{ index: number; height: number } | null>(null)
+  const count = steps.fields.length
+
+  function rememberHeight(index: number) {
+    if (list.current) change.current = { index, height: list.current.offsetHeight }
+  }
+
+  // Update the actual fields and the keyboard target immediately. Only the gap
+  // left by the removed row, or the new row itself, takes time to open or close.
+  useLayoutEffect(() => {
+    const before = change.current
+    change.current = null
+    if (!before || !list.current) return
+    const row = list.current.children[before.index]
+    if (!(row instanceof HTMLElement)) return
+    const delta = list.current.offsetHeight - before.height
+    const frames =
+      delta > 0
+        ? {
+            height: ['0px', row.offsetHeight + 'px'],
+            clipPath: ['inset(0 0 100%)', 'inset(-5px)'],
+            opacity: [0.3, 1],
+          }
+        : { marginTop: [-delta + 'px', '0px'] }
+    const animation = animateUnlessReduced(row, frames, {
+      duration: 215,
+      easing: 'cubic-bezier(.15,.64,.27,1)',
+    })
+    return () => animation?.cancel()
+  }, [count])
+
+  function append() {
+    rememberHeight(count)
+    steps.append({ title: '', minutes: 15 })
+  }
 
   function remove(index: number) {
-    const count = steps.fields.length - 1
+    rememberHeight(index)
+    const remaining = count - 1
     steps.remove(index)
-    if (count) {
-      const next = Math.min(index, count - 1)
+    if (remaining) {
+      const next = Math.min(index, remaining - 1)
       requestAnimationFrame(() => form.setFocus(`steps.${next}.title`))
     } else add.current?.focus()
   }
 
   return (
-    <div className="step-fields" role="group" aria-label="Подзадачи">
+    <div ref={list} className="step-fields" role="group" aria-label="Подзадачи">
       {steps.fields.map((step, i) => {
         const error = errors.steps?.[i]
         const message = 'step-error-' + step.id
@@ -55,22 +94,19 @@ export function TaskSteps({ form }: { form: UseFormReturn<TaskFormValues> }) {
             >
               <X />
             </Button>
-            {error && (
-              <small id={message} role="alert">
-                {error.title && 'Введите название подзадачи. '}
-                {error.minutes && 'Укажите целое число минут от 1 до 119.'}
-              </small>
-            )}
+            <FieldError id={message}>
+              {error && (
+                <>
+                  {error.title && 'Введите название подзадачи. '}
+                  {error.minutes && 'Укажите целое число минут от 1 до 119.'}
+                </>
+              )}
+            </FieldError>
           </div>
         )
       })}
-      {steps.fields.length < MAX_STEPS ? (
-        <button
-          ref={add}
-          className="new-step"
-          type="button"
-          onClick={() => steps.append({ title: '', minutes: 15 })}
-        >
+      {count < MAX_STEPS ? (
+        <button ref={add} className="new-step" type="button" onClick={append}>
           <svg aria-hidden="true" focusable="false">
             <rect width="100%" height="100%" fill="url(#add-hatch)" mask="url(#add-hatch-center)" />
           </svg>

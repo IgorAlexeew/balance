@@ -21,6 +21,9 @@
 .month-page .flip-title {
   flex: 1;
 }
+.month-leaves button .paper-face {
+  transition: fill 190ms ease-out;
+}
 .week-heading,
 .month-dates,
 .week {
@@ -43,12 +46,32 @@
 .week-heading .paper-surface {
   rotate: -0.6deg;
 }
+/* Animate only the change in week count. Resizing keeps every row flush. */
+@property --month-weeks {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 5;
+}
+.month-dates {
+  --week-height: clamp(47px, 12.5cqw, 78px);
+  --month-weeks: 5;
+  align-content: start;
+  height: calc(var(--week-height) * var(--month-weeks));
+  overflow: clip;
+  transition: --month-weeks 235ms cubic-bezier(0.19, 0.62, 0.27, 1);
+}
+.month-dates[data-weeks='4'] {
+  --month-weeks: 4;
+}
+.month-dates[data-weeks='6'] {
+  --month-weeks: 6;
+}
 .month-dates button {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
-  min-height: clamp(47px, 12.5cqw, 78px);
+  height: var(--week-height);
   font-size: clamp(1.05rem, 4.7cqw, 1.75rem);
   line-height: 1;
   isolation: isolate;
@@ -59,8 +82,16 @@
 }
 .week-rule {
   grid-column: 1/-1;
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.week-rule::before,
+.week-rule i {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
   height: 2px;
-  margin-top: -2px;
   background: #d0dde2;
   clip-path: polygon(
     0 26%,
@@ -78,7 +109,14 @@
     0 79%
   );
 }
-.week-rule:nth-of-type(even) {
+.week-rule i {
+  opacity: 0;
+  height: 3px;
+  background: #408bb2;
+  clip-path: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 60%, transparent 100%);
+}
+.week-rule:nth-of-type(even)::before {
   scale: -1 1;
 }
 .month-dates button[data-outside] {
@@ -96,16 +134,47 @@
   font-variant-numeric: tabular-nums;
   width: min(1.81em, 12cqw);
   aspect-ratio: 1;
-  transition: color 150ms ease;
 }
-.date-number::before {
-  content: '';
+.day-ink {
   position: absolute;
   inset: 1px;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: var(--navy);
   border-radius: 47% 54% 46% 52% / 54% 46% 51% 47%;
-  z-index: -1;
-  rotate: -7deg;
-  transition: background-color 170ms ease;
+  /* Uneven advancing bristles clip the dark paint and its white number together. */
+  clip-path: polygon(
+    -33% 0,
+    -12% 0,
+    -18% 23%,
+    -7% 28%,
+    -16% 42%,
+    -12% 52%,
+    -22% 73%,
+    -15% 85%,
+    -27% 100%,
+    -33% 100%
+  );
+  transition: clip-path 160ms cubic-bezier(0.22, 0.6, 0.34, 1);
+}
+.day-ink::before {
+  content: attr(data-day);
+}
+button[aria-pressed='true'] .day-ink {
+  clip-path: polygon(
+    -33% 0,
+    118% 0,
+    110% 23%,
+    121% 28%,
+    112% 42%,
+    116% 52%,
+    106% 73%,
+    113% 85%,
+    101% 100%,
+    -33% 100%
+  );
+  transition-duration: 220ms;
 }
 .date-number svg {
   position: absolute;
@@ -114,17 +183,6 @@
   height: 108%;
   pointer-events: none;
   rotate: -9deg;
-}
-@media (hover: hover) {
-  button:hover > .date-number::before {
-    background: #cff0fc;
-  }
-}
-button[aria-pressed='true'] > .date-number {
-  color: #fff;
-}
-button[aria-pressed='true'] > .date-number::before {
-  background: var(--navy);
 }
 .date-marks {
   display: flex;
@@ -144,6 +202,7 @@ button[aria-pressed='true'] > .date-number::before {
   border-radius: 52% 50% 46% 49% / 47% 50% 51% 55%;
 }
 .date-marks i:not(.due-mark, .more-events) {
+  transition: background-color 185ms ease-out;
   box-shadow: inset 0 0 0 0.45px #18517777;
 }
 .date-marks i.more-events {
@@ -214,6 +273,16 @@ i.due-mark {
   justify-self: center;
   pointer-events: none;
 }
+.agenda-loop,
+.letter-ink {
+  opacity: 0;
+  stroke-dasharray: 1 1.23;
+  animation: ink-draw 630ms 40ms both;
+}
+.letter-ink {
+  animation-duration: 850ms;
+  animation-delay: 105ms;
+}
 .agenda-heading h2 {
   font-size: clamp(1.42rem, 8.35cqw, 2.4rem);
   line-height: 1.05;
@@ -229,7 +298,8 @@ i.due-mark {
   letter-spacing: -0.02em;
   margin-top: 0.32em;
 }
-.agenda-heading small::first-letter {
+.agenda-heading small .ink-text::first-letter,
+.agenda-heading small [data-fresh-ink]::first-letter {
   text-transform: uppercase;
 }
 .agenda-records {
@@ -262,12 +332,48 @@ i.due-mark {
   padding: 0.65em 0.8em;
 }
 .event-slash {
+  position: relative;
   display: block;
   width: 0.34em;
   height: 2.15em;
   align-self: center;
   border-radius: 56% 41% 55% 34%;
   rotate: 4deg;
+}
+.event-slash::after {
+  content: '';
+  position: absolute;
+  inset: -1px -5px;
+  pointer-events: none;
+  background: inherit;
+  clip-path: polygon(
+    13% 14%,
+    17% 5%,
+    20% 65%,
+    12% 84%,
+    14% 43%,
+    11% 49%,
+    7% 37%,
+    9% 16%,
+    13% 14%,
+    85% 13%,
+    89% 31%,
+    91% 87%,
+    86% 96%,
+    80% 47%,
+    85% 13%
+  );
+  mask: linear-gradient(transparent 46%, black 57%) 0 0 / 100% 235%;
+  transition: mask-position 165ms ease-out;
+}
+:is(.agenda-event, .month-events button, .diary-event):focus-visible .event-slash::after {
+  mask-position: 0 100%;
+}
+@media (hover: hover) {
+  :is(.agenda-event, .month-events button, .diary-event):hover .event-slash::after {
+    mask-position: 0 100%;
+    transition-duration: 225ms;
+  }
 }
 .agenda-event b,
 .agenda-deadline b,
@@ -327,13 +433,16 @@ i.due-mark {
   position: relative;
   isolation: isolate;
 }
-.agenda-add::before {
-  content: '';
+.agenda-pencil {
   position: absolute;
-  inset: 0 -6%;
-  background: repeating-linear-gradient(117deg, transparent 0 7px, #82c8e380 8px, transparent 10px 12px);
-  mask-image: radial-gradient(ellipse at center, #111, transparent 73%);
+  inset: 50% auto auto 50%;
+  width: min(107%, 300px);
+  height: auto;
+  max-width: none;
+  translate: -50% -50%;
   z-index: -1;
+  pointer-events: none;
+  opacity: 0.42;
 }
 .agenda-add:hover,
 .month-events summary:hover,
@@ -351,17 +460,19 @@ i.due-mark {
   border-top: 1px dashed #b6cad2;
   padding-top: 0.35em;
 }
+.month-events .event-slash {
+  clip-path: inset(0 -5px 100%);
+  transition: clip-path 160ms ease-out;
+}
+.month-events[open] .event-slash {
+  clip-path: inset(-1px -5px -1px);
+  transition-duration: 240ms;
+}
 .month-events summary::-webkit-details-marker {
   display: none;
 }
 .month-events summary > span:nth-child(2) {
   margin-left: auto;
-}
-.month-events summary .pen-icon {
-  transition: rotate 180ms ease-out;
-}
-.month-events[open] summary .pen-icon {
-  rotate: 180deg;
 }
 
 @container calendar (max-width: 720px) {
@@ -410,10 +521,10 @@ i.due-mark {
   width: 0.74em;
   height: 0.74em;
   color: var(--navy);
-  transition: translate 230ms ease-out;
+  overflow: visible;
+  transition: color 165ms ease-out;
 }
-.diary-heading:hover .pen-icon {
-  translate: 0.12em;
+.diary-heading:is(:hover, :focus-visible) .pen-icon {
   color: var(--raspberry);
 }
 .diary-heading .datebook {
@@ -458,6 +569,9 @@ i.due-mark {
   color: var(--navy);
   min-height: 38px;
   --brush-ink: var(--pink);
+}
+.diary-records {
+  display: flow-root;
 }
 .diary-event {
   display: grid;
@@ -505,6 +619,73 @@ i.due-mark {
 .event-editor form > [inert] {
   opacity: 0.72;
 }
+.event-range {
+  container: event-range / inline-size;
+}
+/* Keep the time at its real size as the date draws over it. */
+.event-editor .nb-date {
+  --field-turn: 225ms cubic-bezier(0.17, 0.61, 0.26, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  transition:
+    grid-template-columns var(--field-turn),
+    gap var(--field-turn);
+}
+.event-editor .date-box {
+  container: event-date / inline-size;
+}
+@container event-date (width >= 14rem) {
+  .event-editor .nb-date .full-date:has(+ .short-date) {
+    display: inline;
+  }
+  .event-editor .nb-date .date-box :is(.short-date, .numeric-date) {
+    display: none;
+  }
+}
+.event-editor .nb-date > .pen-field {
+  width: 7rem;
+  justify-self: end;
+  clip-path: inset(-8px);
+  transition:
+    clip-path var(--field-turn),
+    opacity var(--field-turn);
+}
+.event-editor .nb-date input[type='time'] {
+  transition: opacity 80ms 65ms ease-out;
+}
+.event-editor .nb-date[data-hide-time] input[type='time'] {
+  opacity: 0;
+  transition: opacity 45ms ease-out;
+}
+.event-editor .nb-date[data-hide-time] {
+  grid-template-columns: minmax(0, 1fr) 0rem;
+  gap: 0;
+}
+.event-editor .nb-date[data-hide-time] > .pen-field {
+  display: block;
+  pointer-events: none;
+  clip-path: inset(-8px -8px -8px calc(100% + 8px));
+  opacity: 0;
+}
+@container event-range (width < 15.5rem) {
+  .event-editor .event-range .nb-date {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    transition:
+      grid-template-rows var(--field-turn),
+      gap var(--field-turn);
+  }
+  .event-editor .nb-date > .pen-field {
+    width: 100%;
+    align-self: end;
+  }
+  .event-editor .event-range .nb-date[data-hide-time] {
+    grid-template-rows: auto minmax(0, 0fr);
+  }
+  .event-editor .nb-date[data-hide-time] > .pen-field {
+    clip-path: inset(calc(100% + 8px) -8px -8px);
+  }
+}
 .event-palette {
   min-width: 0;
 }
@@ -512,7 +693,7 @@ i.due-mark {
   color: var(--ink);
   font-weight: 950;
 }
-.event-palette legend span {
+.event-palette legend > .ink-text {
   color: var(--pencil);
   margin-left: 0.3em;
   font-size: 0.94rem;
@@ -537,7 +718,6 @@ i.due-mark {
   pointer-events: none;
   max-width: 52px;
   width: 100%;
-  transition: rotate 180ms ease-out;
 }
 .event-palette label:nth-child(2n) svg {
   rotate: 8deg;
@@ -557,28 +737,24 @@ i.due-mark {
   outline: 2px solid var(--navy);
   border-radius: 12px;
 }
-.event-palette label:hover svg {
-  rotate: -13deg;
-}
-.event-palette label:has(:checked) svg {
-  rotate: 0deg;
-}
+.palette-rim,
 .palette-check {
-  stroke-dasharray: 1.06 2;
-  stroke-dashoffset: -1.16;
-  transition: stroke-dashoffset 145ms cubic-bezier(0.18, 0.48, 0.28, 1);
+  stroke-dasharray: 1.04 2;
+  stroke-dashoffset: 1.14;
+  transition: stroke-dashoffset 140ms cubic-bezier(0.18, 0.48, 0.28, 1);
 }
-:checked + svg .palette-check {
+.palette-rim {
+  color: var(--navy);
+}
+:checked + svg .palette-check,
+:focus-visible + svg .palette-rim {
   stroke-dashoffset: 0;
-  transition: none;
-  animation: draw-tick 265ms cubic-bezier(0.16, 0.62, 0.22, 1);
+  transition-duration: 235ms;
 }
-@keyframes draw-tick {
-  from {
-    stroke-dashoffset: 1.16;
-  }
-  to {
+@media (hover: hover) {
+  .event-palette label:hover .palette-rim {
     stroke-dashoffset: 0;
+    transition-duration: 225ms;
   }
 }
 .event-description summary {
@@ -593,13 +769,6 @@ i.due-mark {
 }
 .event-description summary::-webkit-details-marker {
   display: none;
-}
-.event-description .pen-icon {
-  rotate: -90deg;
-  transition: rotate 260ms cubic-bezier(0.18, 0.72, 0.25, 1);
-}
-.event-description[open] .pen-icon {
-  rotate: 0deg;
 }
 
 /* Семейная страница. В списке слева контакты, справа открытка с приглашением. */
@@ -800,6 +969,7 @@ i.due-mark {
 }
 .invite-letter {
   display: block;
+  height: auto;
   margin: -30px auto 0.3em;
   width: clamp(112px, 48cqw, 162px);
 }
@@ -858,6 +1028,57 @@ i.due-mark {
   border-left: 1.5px dashed #93bccd;
   rotate: 1.4deg;
 }
+.family-code > .paper-surface .paper-face {
+  transition:
+    stroke 210ms ease-out,
+    fill 180ms ease-out;
+}
+.family-code[data-copied] {
+  --paper: #effdf5;
+  --paper-outline: #308362;
+}
+.family-code code {
+  position: relative;
+}
+.family-code code::after {
+  content: '';
+  position: absolute;
+  background: #369872;
+  opacity: 0.86;
+  pointer-events: none;
+  inset: auto -2% -2px;
+  height: 5px;
+  clip-path: polygon(2% 55%, 43% 33%, 81% 10%, 97% 21%, 100% 32%, 94% 53%, 96% 64%, 59% 67%, 24% 84%, 0 76%);
+  mask: linear-gradient(to right, #000 48%, transparent 50%) 100% 0 / 205% 100% no-repeat;
+  transition: mask-position 150ms ease-out;
+}
+.family-code[data-copied] code::after {
+  mask-position: 0 0;
+  transition: mask-position 275ms cubic-bezier(0.15, 0.55, 0.3, 1);
+}
+.copy-stamp path {
+  stroke-dasharray: 1.04 2;
+  transition:
+    stroke-dashoffset 175ms cubic-bezier(0.2, 0.6, 0.25, 1),
+    fill-opacity 125ms ease;
+}
+.copy-check {
+  color: #106545;
+  stroke-dashoffset: 1.15;
+}
+.family-code[data-copied] .copy-check {
+  stroke-dashoffset: 0;
+  transition-duration: 205ms;
+  transition-delay: 75ms;
+}
+.family-code[data-copied] :is(.copy-front, .copy-back) {
+  stroke-dashoffset: -1.15;
+  fill-opacity: 0;
+  transition-duration: 132ms;
+}
+.family-code:not([data-copied]) .copy-front {
+  transition-delay: 50ms;
+}
 .family-invite > button {
   margin-top: 0.65em;
 }
@@ -872,15 +1093,52 @@ i.due-mark {
   justify-content: space-between;
   gap: 14px;
 }
+.family-choice {
+  display: grid;
+  min-height: 48px;
+}
+.family-choice > * {
+  grid-area: 1/1;
+}
+.family-choice > button[inert] {
+  color: transparent;
+  transition: opacity 185ms ease-out;
+  opacity: 0;
+  pointer-events: none;
+}
 .current-family {
   gap: 0.46em;
+  justify-content: center;
+  opacity: 0;
+  border-radius: 18px;
   font-weight: 950;
   font-size: 1.12rem;
   color: #106545;
 }
-.current-family .pen-icon {
-  width: 1.5em;
-  height: 1.5em;
+.current-family:focus-visible {
+  outline: 2.5px solid #b24263;
+  outline-offset: 3px;
+}
+.current-family svg {
+  width: 1.9em;
+  height: 1.9em;
+}
+.current-family svg path {
+  stroke-dasharray: 1.06 2;
+  stroke-dashoffset: 1.12;
+  transition: stroke-dashoffset 140ms ease-out;
+}
+.family-choice[data-active] .current-family {
+  opacity: 1;
+  transition: opacity 145ms ease-out;
+}
+.family-choice[data-active] .current-family svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 200ms 55ms cubic-bezier(0.16, 0.6, 0.3, 1);
+}
+.family-choice[data-active] .current-family svg path + path {
+  transition-delay: 125ms;
+  transition-duration: 160ms;
 }
 .family-actions {
   gap: 4px;
@@ -950,7 +1208,7 @@ i.due-mark {
     flex-direction: column;
     gap: 12px;
   }
-  .family-entry footer > button {
+  .family-choice {
     width: 100%;
   }
 }

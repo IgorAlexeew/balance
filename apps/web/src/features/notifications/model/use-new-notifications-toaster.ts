@@ -1,3 +1,4 @@
+import { captureMotion } from '@/shared/lib/motion'
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -25,7 +26,12 @@ export function useNewNotificationsToaster(data: NotificationDTO[] | undefined) 
       toast(n.title, {
         description: n.body,
         duration: 12_000,
-        action: n.taskId ? { label: 'К задачам', onClick: () => void navigate(routes.tasks) } : undefined,
+        action: n.taskId
+          ? {
+              label: 'К задачам',
+              onClick: () => void navigate(routes.tasks, { viewTransition: captureMotion.matches }),
+            }
+          : undefined,
       })
       showBrowserNotification(n.title, n.body)
     }

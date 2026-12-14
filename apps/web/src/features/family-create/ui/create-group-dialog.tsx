@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  useDialogError,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -35,6 +36,7 @@ export function CreateGroupDialog() {
     resolver: zodResolver(familyCreateSchema),
     defaultValues: { name: '', description: '' },
   })
+  const failure = useDialogError()
   const create = useMutation({
     mutationFn: familyApi.create,
     onSuccess: (group) => {
@@ -43,7 +45,8 @@ export function CreateGroupDialog() {
       toast.success('Группа создана! Поделитесь кодом приглашения')
       void queryClient.invalidateQueries({ queryKey: familyKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
   return (
@@ -108,6 +111,7 @@ export function CreateGroupDialog() {
             </Field>
           </FieldGroup>
           <DialogFooter>
+            {failure.message}
             <DialogClose asChild>
               <Button type="button" variant="ghost">
                 Отмена

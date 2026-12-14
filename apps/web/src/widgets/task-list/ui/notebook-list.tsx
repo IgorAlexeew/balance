@@ -1,5 +1,6 @@
 import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
 import { useId, useState, useLayoutEffect, useRef } from 'react'
+import { preload } from 'react-dom'
 import { useElapsedStep, useStepActions, useTaskPages } from './use-step-actions'
 import { Check, ChevronDown, Clock3, Pencil, Play, Plus, BellRing, ArrowRight } from '@/shared/ui/pen-icons'
 import { type TaskDTO, type StepDTO } from '@balance/contracts'
@@ -14,9 +15,12 @@ import {
 } from '@/entities/task'
 import { TaskDoneCheckbox } from '@/features/task-complete'
 import { DeleteTaskButton } from '@/features/task-delete'
+import { printTaskWashes } from '@/shared/lib/motion'
 import { fmtTime, relativeDay } from '@/shared/lib/format'
 import { Spinner } from '@/shared/ui/spinner'
 import { Sparks } from '@/shared/ui/notebook'
+import { useCompletionInk, useListInk } from './use-list-ink'
+import { PenTrace } from '@/shared/ui/pen-trace'
 import { StepEditor } from './step-editor'
 
 type TaskProps = { task: TaskDTO; onEdit: (task: TaskDTO) => void }
@@ -49,21 +53,28 @@ function NotebookTask({
     }
   }, [])
   const [expanded, setExpanded] = useState(defaultOpen)
-  const [visited, setVisited] = useState(defaultOpen)
+  const [toggled, setToggled] = useState(false)
   function toggle() {
-    setVisited(true)
+    setToggled(true)
     setExpanded(!expanded)
   }
   const doneCount = task.steps.filter((s) => s.done).length
   const done = task.status === 'done'
+  useCompletionInk(article, done, expanded)
+  const pigment = done ? 'done' : tone
+  const print = inAgenda && !printTaskWashes ? undefined : '/notebook/wash-' + pigment + '.webp'
+  // Keep the print available for resizes. WebKit can otherwise drop the
+  // decoded border between paints, leaving the white tag without its wash.
+  if (print) preload(print, { as: 'image' })
   const deadline = task.deadline && relativeDay(task.deadline) + ', ' + fmtTime(task.deadline)
   return (
     <article
       ref={article}
       className="nb-task"
       data-task-id={task.id}
-      data-tone={done ? 'done' : tone}
+      data-tone={pigment}
       data-open={expanded}
+      data-toggled={toggled || undefined}
     >
       <span className="group-paint" aria-hidden="true">
         <i />
@@ -75,8 +86,12 @@ function NotebookTask({
         aria-controls={id}
         onClick={toggle}
       >
-        <span aria-hidden="true" className="cover-wash">
-          {inAgenda && <PaperSurface seed={task.id + '-wash'} hover={false} />}
+        <span
+          aria-hidden="true"
+          className="cover-wash"
+          style={print ? { borderImageSource: 'url(' + print + ')' } : undefined}
+        >
+          {!print && <PaperSurface seed={task.id + '-wash'} hover={false} />}
         </span>
         <PaperSurface shape="tag" seed={task.id} />
         <span className="cover-title">
@@ -103,7 +118,7 @@ function NotebookTask({
       </button>
       <div className="unfold" id={id} inert={!expanded} aria-hidden={!expanded}>
         <div>
-          {visited && (
+          {(expanded || toggled) && (
             <TaskDetails task={task} onEdit={onEdit} date={inAgenda && task.steps.length ? deadline : null} />
           )}
         </div>
@@ -127,8 +142,6 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
       change.mutate({ action: 'start', id: step.id }, { onSuccess: timer })
     } else timer()
   }
-  const done = task.status === 'done'
-
   return (
     <>
       <div className="nb-inside">
@@ -178,12 +191,7 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
           ))}
         </div>
         <div className="task-tools" data-steps={!!task.steps.length}>
-          {!task.steps.length ? (
-            <label>
-              <TaskDoneCheckbox task={task} />
-              {done ? 'Вернуть' : 'Готово'}
-            </label>
-          ) : null}
+          {!task.steps.length && <TaskDoneCheckbox task={task} withLabel />}
           <button
             type="button"
             className="open-subtasks"
@@ -194,7 +202,9 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
             {!!task.steps.length && <ArrowRight />}
           </button>
           <button aria-label={'Редактировать задачу «' + task.title + '»'} onClick={() => onEdit(task)}>
-            <Pencil />
+            <Pencil>
+              <PenTrace d="M6.5 21.3Q13 20.7 21 21" />
+            </Pencil>
           </button>
           <DeleteTaskButton task={task} />
         </div>
@@ -220,6 +230,7 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
       </div>
       {adding && (
         <StepEditor
+          message={change.message}
           pending={change.isPending}
           submit={(cmd) =>
             change.mutate(cmd, {
@@ -244,8 +255,9 @@ export function NotebookList({
   onEdit: (task: TaskDTO) => void
   focus?: boolean
 }) {
+  const rows = useListInk<HTMLDivElement>(tasks)
   return (
-    <div className="nb-list">
+    <div ref={rows} className="nb-list">
       {tasks.map((task, i) => (
         <NotebookTask
           key={task.id}

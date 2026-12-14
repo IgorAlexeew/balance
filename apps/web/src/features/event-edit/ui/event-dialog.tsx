@@ -2,7 +2,7 @@ import { Disclosure } from '@/shared/ui/disclosure'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format, parseISO } from 'date-fns'
-import { Trash2, ChevronDown } from '@/shared/ui/pen-icons'
+import { Trash2, ChevronRight } from '@/shared/ui/pen-icons'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -12,12 +12,13 @@ import { useActiveGroup } from '@/entities/family-group'
 import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Button, SubmitButton } from '@/shared/ui/button'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
-import { DatePicker, DateTimePicker } from '@/shared/ui/date-picker'
+import { DateTimePicker } from '@/shared/ui/date-picker'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
+  useDialogError,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
@@ -99,6 +100,7 @@ export function EventDialog({
   })
   const allDay = useWatch({ control: form.control, name: 'allDay' })
 
+  const failure = useDialogError()
   const save = useMutation({
     mutationFn: ({ groupId: targetGroupId, ...input }: EventCreateInput) =>
       event ? eventApi.update(event.id, input) : eventApi.create({ ...input, groupId: targetGroupId }),
@@ -107,7 +109,8 @@ export function EventDialog({
       onOpenChange(false)
       void queryClient.invalidateQueries({ queryKey: eventKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
   const remove = useMutation({
@@ -117,7 +120,8 @@ export function EventDialog({
       onOpenChange(false)
       void queryClient.invalidateQueries({ queryKey: eventKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
   const busy = save.isPending || remove.isPending
@@ -145,29 +149,19 @@ export function EventDialog({
           if (name === 'start' && form.getFieldState('end').invalid) void form.trigger('end')
         }
         return (
-          <Field data-invalid={fieldState.invalid}>
+          <Field className="event-range" data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={`event-${name}`}>{label}</FieldLabel>
-            {allDay ? (
-              <DatePicker
-                id={`event-${name}`}
-                ref={field.ref}
-                value={field.value.slice(0, 10)}
-                onChange={(d) => change(d ? `${d}${field.value.slice(10) || 'T00:00'}` : '')}
-                invalid={fieldState.invalid}
-                descriptionId={fieldState.invalid ? 'event-' + name + '-error' : undefined}
-              />
-            ) : (
-              <DateTimePicker
-                id={`event-${name}`}
-                ref={field.ref}
-                value={field.value}
-                onChange={change}
-                timeLabel={name === 'start' ? 'Время начала' : 'Время окончания'}
-                defaultTime={name === 'start' ? '18:00' : '19:00'}
-                invalid={fieldState.invalid}
-                descriptionId={fieldState.invalid ? 'event-' + name + '-error' : undefined}
-              />
-            )}
+            <DateTimePicker
+              hideTime={allDay}
+              id={`event-${name}`}
+              ref={field.ref}
+              value={field.value}
+              onChange={change}
+              timeLabel={name === 'start' ? 'Время начала' : 'Время окончания'}
+              defaultTime={allDay ? '00:00' : name === 'start' ? '18:00' : '19:00'}
+              invalid={fieldState.invalid}
+              descriptionId={fieldState.invalid ? 'event-' + name + '-error' : undefined}
+            />
             <FieldError id={'event-' + name + '-error'} errors={[fieldState.error]} />
           </Field>
         )
@@ -241,7 +235,7 @@ export function EventDialog({
 
             <Disclosure className="event-description" open={!!event?.description}>
               <summary>
-                <ChevronDown />
+                <ChevronRight />
                 <BrushLabel>Описание</BrushLabel>
               </summary>
               <Controller
@@ -264,6 +258,7 @@ export function EventDialog({
           </FieldGroup>
 
           <DialogFooter>
+            {failure.message}
             {event && (
               <ConfirmDialog
                 title="Удалить событие?"

@@ -1,10 +1,11 @@
 import type { SVGProps } from 'react'
+import { PenTrace } from './pen-trace'
 
 export type PenIcon = (props: SVGProps<SVGSVGElement>) => React.JSX.Element
 
 // The first seven paths and the hand-cut cross are shared with the notebook demo.
-function pen(name: string, path: string, weight = 2.35): PenIcon {
-  return function Drawing({ className = '', ...props }) {
+function pen(name: string, path: string | React.JSX.Element, weight = 2.35): PenIcon {
+  return function Drawing({ className = '', children, ...props }) {
     return (
       <svg
         viewBox="0 0 24 24"
@@ -20,7 +21,8 @@ function pen(name: string, path: string, weight = 2.35): PenIcon {
         fill={weight ? 'none' : 'currentColor'}
         {...props}
       >
-        <path d={path} />
+        {typeof path === 'string' ? <path d={path} /> : path}
+        {children}
       </svg>
     )
   }
@@ -42,61 +44,260 @@ export const ChevronDown = pen('down', 'M5 9q3.5 3.1 7 6.8L19.5 9', 2.8)
 export const ChevronLeft = pen('left', 'M15 5Q12.4 7.3 8 12l7.2 6.8', 3)
 export const ChevronUpIcon = pen('up', 'M5 15 12 8.5 19 15', 2.8)
 export const CircleIcon = pen('dot', 'M12 3C24 2 24 22 12 21S0 4 12 3Z')
-export const Bell = pen(
-  'bell',
-  'M3 17q2.9-2.4 3-8C6.5 1.5 18 2 18.3 9Q18.4 14 21 16.4 15 18.1 3 17ZM10 20.7q2 2 4-.2M11.5 2v1.5M9 9.5q.1-1.7 1.6-2.3',
-  2.15,
-)
-export const CalendarDays = pen(
-  'calendar',
-  'M6 4.8Q10 4 17 4.3q4-.1 4.2 3.6l.1 9.3Q21 21 17 21.3L6 21q-3 .2-3-3.1L2.6 9Q2 5 6 4.8ZM7.6 2l.2 5m8-5-.2 5M3 10q8-.5 18-.2M8 14h.1m3.7 0h.1m4.1 0h.2M8.2 18h.1m3.9 0h.1',
-  2,
-)
-export const User = pen('user', 'M12 3c5.8-.5 6 8.5.1 8.7C6.3 12 6 3.3 12 3ZM4 21q.5-7 8-7t8 6.4', 2.5)
-export const Users = pen(
-  'users',
-  'M8.6 4c5.5-.4 5 7.2-.1 7.5S3.6 4 8.6 4Zm6.3 1c5.5-.7 6 6.8.2 6.4M2 20q0-6 6.7-6 6.6.1 6.3 6m.4-5.9Q21 14 22 19',
-  2.3,
-)
-export const Wallet = pen(
-  'wallet',
-  'M20.5 10 20 7.3q-8 .4-14 0-4-.4-2.3-2L17 2.6l.7 4.5M3 6.7l.5 10Q3 21 7 21l13-.5.4-4M22 11l-5 .3c-3.3.2-3.9 5-.4 5.1H22Z',
-  2.15,
-)
+// The colour sits just inside or slips past the ink, as on the cover.
+// At menu size a fold takes two pencil marks. A scaled pattern becomes grey.
+const sunDisk = 'M17.7 11.6c.4 8.3-11.4 8.5-11.8.9-.3-7.9 11.1-9 11.8-.9Z'
 export const Sun = pen(
   'sun',
-  'M12 6.5c7-.2 7.5 10.8.4 11s-8.6-10.1-.4-11ZM12 1.6 12.2 4m7.4.5-1.9 2m4.6 5.6-2.5-.1m-.5 7.4L17.5 18M12 22.4l.2-2.4m-7.5-.6L6.2 18M2 12h2M4.2 4.6 6.3 6.7',
-  2.5,
+  <>
+    <path fill="var(--lemon)" d={sunDisk} />
+    <path
+      className="icon-hatch"
+      stroke="var(--ochre)"
+      d="m9.1 15.4 1.7-3m.6 3.9q1-2.4 3.1-5.3m-.5 4.5q1.1-1.6 1.3-2.6"
+    />
+    <path
+      strokeWidth="2.35"
+      d="m11.6 1 .2 2.2m8.1.7-2 2.3M23 11l-2.8.6m.3 7.7-2.3-1.7m-5.3 2.9.4 2.3m-7.6-4.1-1.4 1.8m-1-8-2.4.2m4.6-7.1L3.8 3.9"
+    />
+    <PenTrace d={sunDisk} color="#df4c70" width={2.24} />
+  </>,
+  1.9,
 )
+const taskTick = 'm7.4 10.8 2.5 2.4 5-5.6'
 export const ListTodo = pen(
   'list',
-  'm2.8 6.4 2.5 2.4L9.1 4m3.7 3.1 8.4-.4M3 16l2.2 2.5 4-5.3m3.8 3.3q4.8.1 8.2-.2',
-  2.7,
+  <>
+    <path d="M6 6.4 17.7 4.3l3.2.5 1.3 15.8-14.6 1.8Z" fill="var(--sky)" />
+    <path fill="white" d="M3 4.6Q7 4 17.7 3.8q1.5 9.5.8 13.4l-3.1 2.6-11.1.6Q3.1 18 3 4.6Z" />
+    <path strokeWidth="2.4" d="M7.1 1.9 7 6M13.2 1.5l.5 4" />
+    <path stroke="var(--sea)" strokeWidth="1.55" d="m7.1 16.9 4.2-.3" />
+    <path className="icon-hatch" d="m14.1 19.2 1-3.1 3.3-.3" />
+    <path stroke="var(--leaf)" strokeWidth="2.75" d={taskTick} />
+    <PenTrace d={taskTick} color="#d52c59" width={2.83} />
+  </>,
+  1.8,
+)
+const clasp = 'm22 11.1-6 .1c-4.9.3-4.3 6 .1 5.9l6-.7Z'
+export const Wallet = pen(
+  'wallet',
+  <>
+    <path d="M1.8 9Q1 5.8 4 5.5L17 4q2.2-.3 2.5 3.7L10 15Z" fill="currentColor" />
+    <path fill="var(--mint)" d="M7.7 9.8 6.1 3.4 14.8 1l2.6 8.6" />
+    <path className="icon-hatch" stroke="var(--leaf)" d="m8.6 6 .8-1.7m1.1 3.3 2.1-3.8m.3 3.9.9-1.8" />
+    <path d="M2 7.8Q6 9.7 18.9 7Q21 7 21 9l.3 9.3q0 2.7-3.9 2.7l-11.6.1q-3 .2-3.4-2.5Z" fill="var(--sky)" />
+    <path
+      className="icon-hatch"
+      stroke="var(--sea)"
+      d="m4.7 14.6 1.4-2.8m-1 6q.9-2.3 2.7-5.2m0 5.5 1.4-2.8"
+    />
+    <path d={clasp} fill="var(--peach)" />
+    <path d="M16.5 14.1h.1" strokeWidth="2.1" />
+    <PenTrace d={clasp} color="#db315a" width={2.11} />
+  </>,
+  1.85,
+)
+const dayCircle = 'M15.2 12.7c4.2 2.2-.2 6.8-2.6 4.3-2-2.2.1-4.6 3.4-4.5'
+export const CalendarDays = pen(
+  'calendar',
+  <>
+    <path fill="var(--sky)" d="M16 5q3.5-.7 4.1 3.1L23 19.8l-11.6.5" />
+    <path fill="#fff" d="M4.6 5q6.6-.7 13.8-.1.9 7.4-.4 15.8-7 1.1-16 .3Q2 12.6 4.6 5Z" />
+    <path d="m5 8.6 12.2-.2" stroke="var(--sky)" strokeWidth="2.8" />
+    <path d="m8.4 2-.3 4.4m6.3-4.9-.2 4.7" stroke="var(--berry)" strokeWidth="2.7" />
+    <path strokeWidth="2.2" d="m6.3 13.5.2.1m3.3-.3.1.1m-4.5 4h.3m3.5-.2h.3" />
+    <path stroke="var(--berry)" d={dayCircle} />
+    <PenTrace d={dayCircle} color="#065f90" width={2.06} />
+  </>,
+  1.8,
+)
+export const Users = pen(
+  'users',
+  <>
+    <path
+      d="M11 18.9q.4-3 3.3-4.5l.1-1C9.2 11.4 11 4 16.1 4.4c5.8-.3 6.5 7.5 2.4 8.7l-.1 1q3.5.8 4.4 4.8"
+      fill="#fff"
+    />
+    <path
+      d="M12.3 8q1.7-.3 2.9-2.2 2.7 2.7 5.9 2.7 .5-4.9-4.2-5.4C13.6-.2 10.6 3 12 5.7Z"
+      fill="var(--peach)"
+      strokeWidth="1.5"
+    />
+    <path d="M11.5 18.9q.9-3.7 3.4-4.5l2.8 1.1.7-1.1q3.9 2.1 4.2 4.7" fill="var(--peach)" />
+    <path
+      d="M1.3 20.1q.3-3.2 4.8-5.1l-.1-1C1.4 12.4 2.1 5 7.5 5.1c4.8.2 6.5 6.5 2 8.4v1.3q4.1 1.3 4.6 5.1"
+      fill="#fff"
+    />
+    <path
+      d="M2.5 10c-2.4-1.6-1-4.5.8-4.4C4.1 2.1 6.4 4 7 3.9c2.8-3.3 6.7.7 3.9 2.9L9 6.7Q7.8 9 5.5 8.4L5 10Z"
+      fill="var(--sky)"
+      strokeWidth="1.52"
+    />
+    <path d="M1.4 20.1Q2 16.5 6 15l2.5 1.7 1.2-1.9q4.3 1.1 4.5 5.1" fill="var(--sky)" />
+    <path d="m7.4 11.6 .1.1m2.5-.7.1.1m4.7-.7.1.2m2.9-.3.1.1" strokeWidth="1.35" />
+    <PenTrace d={['M2 20.5Q5.5 19.5 12 20', 'M12 20q4-1.6 10.1-.9']} color="#d63960" width={1.96} />
+  </>,
+  1.68,
+)
+export const User = pen(
+  'user',
+  <>
+    <path fill="white" d="M9.8 15.8v-2C4 11.9 4.8 3 12.3 3.1c6-.1 8.5 8.4 1.8 10.6l.1 2" />
+    <path
+      fill="var(--sky)"
+      d="M6.1 10.8Q2.7 9 5.9 5.3 5.6 2.6 9 3.7c1.7-4.6 8.6-2.3 7.1 1.6l-2.7.5q-.6 2.6-3.6 1.9Q9 11 6 10.8Z"
+    />
+    <path d="m11.9 9.2h.1m3-.5.1.1" strokeWidth="1.55" />
+    <path d="M12.1 11.5q1 1.4 2.1-.3" strokeWidth="1.12" />
+    <path fill="var(--sky)" d="M2.8 21.3q.7-4.8 6.9-6.3l3.3 2.3 1.6-2.5q4.7.9 6.9 6" />
+    <path className="icon-hatch" stroke="var(--sea)" d="m7.2 20.9 1.6-3m1 3.5 1.3-2.5" />
+    <PenTrace d="M3 21.3q9-.8 18-.5" color="#138abb" width={1.85} />
+  </>,
+  1.89,
+)
+export const Bell = pen(
+  'bell',
+  <>
+    <path d="M9 17c0 6.6 7.1 6.2 6.5-.8" fill="var(--peach)" />
+    <path strokeWidth="2.2" d="M10.6 4c-.5-3.6 2.4-3 2.1-.7" />
+    <path
+      d="M2.7 17.1Q6 14.6 6 9.6C6.5 1.9 17.1 1 17.9 9q.7 4.3 3.6 6.7 1.4 2.9-18.2 2.6Z"
+      fill="var(--lemon)"
+    />
+    <path className="icon-hatch" stroke="var(--ochre)" d="m11.9 15.8 3.8-7m-.9 6.6 2-3.9" />
+    <path stroke="#fff" d="M8.8 10q-.1-1.9 1.4-2.7" />
+  </>,
+  2,
+)
+export const UserPlus = pen(
+  'join',
+  <>
+    <path
+      fill="var(--profile-paper, white)"
+      d="M6.5 15.6v-2C-.4 11.4 2.6 3 8.3 3.9c5.8-.1 6.6 7.4 1.8 9.3l.3 2"
+    />
+    <path
+      fill="var(--sky)"
+      d="M3.3 10.4Q.3 9 2.5 6.1 2.3 3.5 5.5 4c1.8-4.4 7.2-1.1 6.1 1.9l-2.3.4Q8 9.1 6 8.1l-.8 2.5Z"
+    />
+    <path d="m8 10.3.1.1m2.8-.9.1.2" strokeWidth="1.52" />
+    <path fill="var(--sky)" d="M1.3 21.3q.7-5.2 5.2-6.2l2.7 2.2 1.2-2.3q4 .7 5.4 5.6" />
+    <path stroke="var(--berry)" strokeWidth="2.67" d="M19.2 5.6q-.6 4.3.3 8.4m-4.6-3.5 8-.8" />
+  </>,
+  1.75,
 )
 export const Trash2 = pen(
   'trash',
-  'M3 6.5q8-.7 18-.2M6 7l.8 12q0 2 2.8 2l6-.2q2.3-.1 2.3-2.5L19 7M9 5l.3-2.3h5.1L15 5M10 10l.4 7M14.4 10l-.2 7',
-  2.1,
+  <>
+    <path d="M5.2 7.6q6.7-.6 13.5-1.9l-.2 12.9q-.3 2.1-2.7 2.2l-6.6.5q-1.9.1-2.3-2.2Z" />
+    <path
+      className="icon-hatch"
+      d="m8.6 14.6 2.5-4.9M9 18.2q1.8-3.9 4.7-8.5m-2.1 9.1 4.8-8.6m-2.2 8.3 2.4-4.1"
+    />
+    <path d="m8 5.3.1-2 5.9-1 .9 2.7" />
+    <path strokeWidth="2.8" d="M2.6 6.9q9-.7 18.6-2" />
+  </>,
+  2.05,
 )
-export const LogOut = pen('exit', 'M11 3 4 3.4l-.6 17 8 .1M9 12l12-.5m-4.9-5L21 11.5l-4.7 5.1')
+export const LogOut = pen(
+  'exit',
+  <>
+    <path d="m4 5 9.6-.8.6 16.5-10.4-.2" />
+    <path fill="#ffe0e8" d="M3.1 4.7 9 2q.7 7.4.5 20.2l-6-2Z" />
+    <path strokeWidth="1.5" d="m6.7 11.5.2.2" />
+    <path stroke="#fff" strokeWidth="5.6" d="M12.1 12h5" />
+    <path strokeWidth="2.5" d="M12 12.6q4.7-.6 10-.4m-4.4-4.4L22 12l-4.2 4.4" />
+  </>,
+  1.95,
+)
 export const RotateCcw = pen(
   'again',
-  'M4 10Q6 1.5 14 3.2c10 2 9 17.1-1.5 17.5q-5.6.2-8-5M3.3 4l.4 6 5.7-.5',
-  2.6,
+  <>
+    <path d="M3.7 10.1C5.4 1.2 17.1.3 20.6 8.4 24.9 21.5 8 24.2 4.7 15.9" />
+    <path fill="currentColor" d="m2.3 4.1 1.6 6.4q2.7-.7 6.8-2.4L4.9 8Z" strokeWidth="1.83" />
+    <path className="icon-hatch" d="M16.5 6.2q2.1 1.7 2.3 4.1" />
+  </>,
+  2.37,
 )
 export const Sparkles = pen(
   'shine',
-  'M10 4q.8 7 7 9-6.8 1.6-7.2 8-1-6-7.6-8Q8.7 11 10 4Zm8-2-.2 6M15 5h6M19 17l-.3 4m-2-1.9 4.3-.3',
+  <>
+    <path fill="var(--lemon)" d="M10.6 3.2q.7 8.6 7.2 9.7-7.5 1.4-8.7 9.1-.7-6.5-7.6-9.9Q9.2 11 10.6 3.2Z" />
+    <path className="icon-hatch" d="m8.3 14.1 1.4-2.7m-.5 4.4 1.9-3.6" />
+    <path d="M18 1.8v6m-3.1-3 6.2.2m-1 11.7L20 21m-2.3-2.3 4.5.1" strokeWidth="2.2" />
+  </>,
+  2.08,
 )
-export const Crown = pen('crown', 'M5 18 2.5 6 9 11 12 3l4 8 5-6-1.8 13Q12 17.6 5 18Zm1 3 12-.2')
-export const Copy = pen('copy', 'M4 16 3 3l12-.5M8 7.3Q14 7 20.6 7L21 21H8Z')
-export const TrendingUp = pen('income', 'M2 18 9 11l4 3L21 5m-7 0 7-.2.5 7', 2.6)
-export const TrendingDown = pen('expense', 'M2 6l7 7 4-3 8 9m-7 0 7 .3.5-7', 2.6)
-export const CheckCircle2 = pen('complete', 'M20 11c2 14-18 13-17 1Q4 1 15 4M8 11l4 4 9-11')
-export const CheckCheck = pen('read', 'm2 12 5 5 9-11m-5 9 3 2 8-10')
-export const UserPlus = pen(
-  'join',
-  'M8 3c6-.2 5.4 8 0 8.3-5-.1-5.4-8 0-8.3ZM2 20c0-7.3 12-8.4 12 .2m4-13-.2 8m-4-4 8-.5',
+export const Crown = pen(
+  'crown',
+  <>
+    <path fill="var(--lemon)" d="M5.1 17.6 2 6.7 9 11l2.9-8.1 4.6 7.5 5.3-5.3-1.4 11.8q-8.4-.5-15.3.7Z" />
+    <path className="icon-hatch" stroke="var(--ochre)" d="m12 14.7 1.9-3.8m.9 4.1 1.1-2.5m1.3 2.4L19 11" />
+    <path strokeWidth="2.4" d="m6 21 13.4-.9" />
+  </>,
+  2.1,
+)
+export const Copy = pen(
+  'copy',
+  <>
+    <path
+      className="copy-back"
+      pathLength="1"
+      d="m5.4 16.9-2.5.3Q1.5 9.7 2 3.6l12.2-1.8.6 3.4"
+      fill="var(--sky)"
+    />
+    <path
+      className="copy-front"
+      pathLength="1"
+      fill="white"
+      d="M7.5 6.8q5.8.3 10.3-.2l4.3 4.3Q22 17 21 22q-5.6.1-13.6-.4Z"
+    />
+    <path
+      className="copy-front"
+      pathLength="1"
+      d="m17.2 7.5-.4 4.7 4.9-.8"
+      strokeWidth="1.65"
+      fill="var(--mint)"
+    />
+    <path
+      className="icon-hatch copy-front"
+      pathLength="1"
+      stroke="var(--sea)"
+      d="m10.5 15.1 7-.6m-6.8 3.7 4.9-.5"
+    />
+  </>,
+  1.96,
+)
+export const TrendingUp = pen(
+  'income',
+  <>
+    <path d="M2.2 18.9q2.1-2.3 6.3-8l5 3.6L21.3 4m-7 .5q3.2-.6 7.1-.4l.2 7.2" />
+    <path className="icon-hatch" d="m8.7 14.7-1.8 3.7m4-2.3-1 2.1m3.3-.5-.6 1.4" />
+  </>,
+  2.44,
+)
+export const TrendingDown = pen(
+  'expense',
+  <>
+    <path d="M2.2 5.9q3.6 3.1 6.6 7.6l4.9-3.6 7.7 9.5m-6.9-.3 6.7.5.2-7.3" />
+    <path className="icon-hatch" d="m10.4 6.1-1.5 3.2m4.5-4.7-2 3.6m4.6-4-1.4 2.6" />
+  </>,
+  2.44,
+)
+export const CheckCircle2 = pen(
+  'complete',
+  <>
+    <path d="M20.5 11.5C22.1 25.8-.5 23 3.1 9.3 5.1 2.2 11.5 2.5 15 3.4" />
+    <path strokeWidth="2.9" d="m7.5 11.7 4.1 3.6Q16 9 21.3 4" />
+  </>,
+)
+export const CheckCheck = pen(
+  'read',
+  <>
+    <path strokeWidth="2.45" d="m1.6 13 4.8 4.5 8-11.2" />
+    <path className="icon-hatch" d="M7 11.8Q9.1 9 12 5.7" />
+    <path strokeWidth="2.95" d="M10.9 15.4 14 18Q17 12.6 22.2 7.1" />
+  </>,
 )
 export {
   Clock as Clock3,

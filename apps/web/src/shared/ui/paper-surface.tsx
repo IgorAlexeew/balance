@@ -89,7 +89,7 @@ export function PaperSurface({
       )}
       {shape === 'card' && (
         <>
-          <path className="paper-line" />
+          <path className="paper-line" pathLength="1" />
           <path className="paper-tab" />
         </>
       )}

@@ -1,9 +1,10 @@
+import { captureMotion } from '@/shared/lib/motion'
 import { useCallback, useSyncExternalStore } from 'react'
 import { useLocation, useSearchParams, useNavigate } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { TaskDTO, StepCommand, StepDTO } from '@balance/contracts'
 import { taskKeys, taskApi } from '@/entities/task'
-import { toast } from 'sonner'
+import { useDialogError } from '@/shared/ui/dialog'
 
 // The list needs just one wake-up at expiry, independent of the ticking dialog.
 export function useElapsedStep(steps: StepDTO[]) {
@@ -29,7 +30,8 @@ export function useElapsedStep(steps: StepDTO[]) {
 
 export function useStepActions(taskId: string) {
   const client = useQueryClient()
-  return useMutation({
+  const failure = useDialogError()
+  const mutation = useMutation({
     mutationFn: (cmd: StepCommand) => taskApi.step(taskId, cmd),
     onSuccess: (updated) => {
       client.setQueriesData<TaskDTO[]>({ queryKey: taskKeys.all }, (old) =>
@@ -37,8 +39,10 @@ export function useStepActions(taskId: string) {
       )
       void client.invalidateQueries({ queryKey: taskKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
+  return { ...mutation, message: failure.message }
 }
 
 /** Keep the notebook page and its scroll position underneath the spread. */
@@ -55,6 +59,7 @@ export function useTaskPages() {
     else next.delete('step')
     setParams(next, {
       replace: !!taskId,
+      viewTransition: captureMotion.matches && (!taskId || matchMedia('(width < 880px)').matches),
       preventScrollReset: true,
       state: taskId ? location.state : { fromNotebook: true, originStep: step },
     })
@@ -67,7 +72,7 @@ export function useTaskPages() {
     const next = new URLSearchParams(params)
     next.delete('task')
     next.delete('step')
-    setParams(next, { replace: true, preventScrollReset: true })
+    setParams(next, { replace: true, preventScrollReset: true, viewTransition: captureMotion.matches })
   }
   function restoreFocus(event: Event) {
     event.preventDefault()

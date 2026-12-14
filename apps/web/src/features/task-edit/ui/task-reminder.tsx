@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+import { pageMotion } from '@/shared/lib/motion'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { REMINDER_TYPES } from '@balance/contracts'
 import { describeOffset, describeWeekdays, REMINDER_TYPE_LABELS } from '@/entities/task'
@@ -35,6 +37,20 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
 
   const showTime = reminder.type === 'daily' || reminder.type === 'morning' || reminder.type === 'weekly'
   const hint = reminderHint(reminder)
+  const options = useRef<HTMLDivElement>(null)
+  function revealOptions() {
+    // Validation can add a second line to a freshly selected weekly reminder.
+    // Wait for that line's real height before aligning the time with the footer.
+    requestAnimationFrame(async () => {
+      const area = options.current
+      if (!area?.childElementCount) return
+      const messages = Array.from(area.querySelectorAll('[data-slot="field-error"]'))
+      await Promise.allSettled(messages.flatMap((message) => message.getAnimations().map((a) => a.finished)))
+      if (area.isConnected && area.childElementCount) {
+        area.scrollIntoView({ block: 'nearest', behavior: pageMotion.matches ? 'smooth' : 'instant' })
+      }
+    })
+  }
 
   return (
     <>
@@ -54,6 +70,7 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
                 const time = DEFAULT_TIME[v]
                 if (time) form.setValue('reminder.time', time)
                 if (form.formState.isSubmitted) void form.trigger(['deadline', 'reminder'])
+                revealOptions()
               }}
             >
               <SelectTrigger
@@ -63,7 +80,7 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent aria-label="Напоминание">
                 <SelectItem value={NO_REMINDER}>Без напоминания</SelectItem>
                 {REMINDER_TYPES.map((t) => (
                   <SelectItem key={t} value={t}>
@@ -81,111 +98,116 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
         )}
       />
 
-      {reminder.type === 'before' && (
-        <Controller
-          name="reminder.offset"
-          control={form.control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="task-reminder-offset">За сколько напомнить</FieldLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="task-reminder-offset" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {offsetOptions.map((o) => (
-                    <SelectItem key={o} value={o}>
-                      За {describeOffset(Number(o))}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-        />
-      )}
+      <div ref={options} className="reminder-options">
+        {reminder.type === 'before' && (
+          <Controller
+            name="reminder.offset"
+            control={form.control}
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="task-reminder-offset">За сколько напомнить</FieldLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger id="task-reminder-offset" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent aria-label="За сколько напомнить">
+                    {offsetOptions.map((o) => (
+                      <SelectItem key={o} value={o}>
+                        За {describeOffset(Number(o))}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+          />
+        )}
 
-      {reminder.type === 'weekly' && (
-        <Controller
-          name="reminder.days"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field
-              data-invalid={fieldState.invalid}
-              aria-labelledby="task-days-title"
-              aria-describedby={fieldState.invalid ? 'task-days-error' : undefined}
-            >
-              <FieldTitle id="task-days-title">Дни недели</FieldTitle>
-              <div className="task-week">
-                {WEEKDAY_SHORT.map((label, i) => {
-                  const day = i + 1
-                  const active = field.value.includes(day)
-                  return (
-                    <Button
-                      key={day}
-                      ref={day === 1 ? field.ref : undefined}
-                      type="button"
-                      variant={active ? 'default' : 'outline'}
-                      size="icon"
-                      aria-pressed={active}
-                      aria-label={label + ', ' + WEEKDAY_FULL[i]}
-                      aria-describedby={fieldState.invalid ? 'task-days-error' : undefined}
-                      onClick={() =>
-                        field.onChange(active ? field.value.filter((d) => d !== day) : [...field.value, day])
-                      }
-                    >
-                      {label}
-                    </Button>
-                  )
-                })}
-              </div>
-              <FieldError id="task-days-error" errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      )}
+        {reminder.type === 'weekly' && (
+          <Controller
+            name="reminder.days"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field
+                data-invalid={fieldState.invalid}
+                aria-labelledby="task-days-title"
+                aria-describedby={fieldState.invalid ? 'task-days-error' : undefined}
+              >
+                <FieldTitle id="task-days-title">Дни недели</FieldTitle>
+                <div className="task-week">
+                  {WEEKDAY_SHORT.map((label, i) => {
+                    const day = i + 1
+                    const active = field.value.includes(day)
+                    return (
+                      <Button
+                        key={day}
+                        ref={day === 1 ? field.ref : undefined}
+                        type="button"
+                        variant={active ? 'default' : 'outline'}
+                        size="icon"
+                        aria-pressed={active}
+                        aria-label={label + ', ' + WEEKDAY_FULL[i]}
+                        aria-describedby={fieldState.invalid ? 'task-days-error' : undefined}
+                        onClick={() => {
+                          field.onChange(
+                            active ? field.value.filter((d) => d !== day) : [...field.value, day],
+                          )
+                          if (!hint) revealOptions()
+                        }}
+                      >
+                        {label}
+                      </Button>
+                    )
+                  })}
+                </div>
+                <FieldError id="task-days-error" errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
-      {showTime && (
-        <Controller
-          name="reminder.time"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="task-reminder-time">Время</FieldLabel>
-              <Input
-                {...field}
-                id="task-reminder-time"
-                aria-describedby={fieldState.invalid ? 'task-time-error' : undefined}
-                type="time"
-                aria-invalid={fieldState.invalid}
-              />
-              <FieldError id="task-time-error" errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      )}
+        {showTime && (
+          <Controller
+            name="reminder.time"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="task-reminder-time">Время</FieldLabel>
+                <Input
+                  {...field}
+                  id="task-reminder-time"
+                  aria-describedby={fieldState.invalid ? 'task-time-error' : undefined}
+                  type="time"
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError id="task-time-error" errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
 
-      {reminder.type === 'once' && (
-        <Controller
-          name="reminder.fireAt"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="task-reminder-fire-at">Когда напомнить</FieldLabel>
-              <DateTimePicker
-                id="task-reminder-fire-at"
-                ref={field.ref}
-                timeLabel="Время напоминания"
-                descriptionId={fieldState.invalid ? 'task-fire-error' : undefined}
-                value={field.value}
-                onChange={field.onChange}
-                invalid={fieldState.invalid}
-              />
-              <FieldError id="task-fire-error" errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      )}
+        {reminder.type === 'once' && (
+          <Controller
+            name="reminder.fireAt"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="task-reminder-fire-at">Когда напомнить</FieldLabel>
+                <DateTimePicker
+                  id="task-reminder-fire-at"
+                  ref={field.ref}
+                  timeLabel="Время напоминания"
+                  descriptionId={fieldState.invalid ? 'task-fire-error' : undefined}
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={fieldState.invalid}
+                />
+                <FieldError id="task-fire-error" errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        )}
+      </div>
     </>
   )
 }

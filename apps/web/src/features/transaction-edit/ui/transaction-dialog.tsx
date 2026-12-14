@@ -22,6 +22,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  useDialogError,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
@@ -92,6 +93,7 @@ export function TransactionDialog({
   const type = useWatch({ control: form.control, name: 'type' })
   const categories = categoriesByType[type]
 
+  const failure = useDialogError()
   const save = useMutation({
     mutationFn: (v: FormValues) => {
       const input = {
@@ -111,7 +113,8 @@ export function TransactionDialog({
       onSaved?.(saved)
       onOpenChange(false)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
   return (
@@ -155,7 +158,7 @@ export function TransactionDialog({
                       <PaperSurface seed={o.value} />
                       <o.icon className="size-4" />
                       {o.label}
-                      {field.value === o.value && <Check className="size-4" />}
+                      <Check className="size-4" />
                     </button>
                   ))}
                 </div>
@@ -219,7 +222,7 @@ export function TransactionDialog({
                     >
                       <SelectValue placeholder="Выберите категорию" />
                     </SelectTrigger>
-                    <SelectContent className="entry-categories" align="start">
+                    <SelectContent className="entry-categories" aria-label="Категория" align="start">
                       {transaction &&
                         transaction.type === type &&
                         !categories.some((c) => c.name === transaction.category) && (
@@ -261,6 +264,7 @@ export function TransactionDialog({
           </FieldGroup>
 
           <DialogFooter>
+            {failure.message}
             <Button
               type="button"
               variant="outline"

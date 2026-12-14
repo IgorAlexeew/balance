@@ -8,7 +8,6 @@
   --vpad: clamp(10px, 2.8cqw, 20px);
   --hpad: clamp(9px, 2.5cqw, 18px);
   --group: url(#project-next-fill);
-  --wash-tile: url('/notebook/wash-next.webp');
   --blue: #064977;
   --pencil: #62676d;
   --paint: #c4e8f8;
@@ -32,19 +31,18 @@
 }
 .nb-task[data-tone='later'] {
   --group: url(#project-later-fill);
-  --wash-tile: url('/notebook/wash-later.webp');
 }
-.nb-task[data-tone='done'] {
+:is(.nb-task, .completion-ink)[data-tone='done'] {
   --paint: #d5eee1;
+  --ground: var(--paint);
   --group: url(#project-done-fill);
-  --wash-tile: url('/notebook/wash-done.webp');
   --label: #285f48;
 }
 .nb-task[data-tone='active'] {
   --group: url(#project-active-fill);
-  --wash-tile: url('/notebook/wash-active.webp');
 }
-.nb-task:not([data-tone='done']) {
+:is(.nb-task, .completion-ink):not([data-tone='done']) {
+  --ground: #0d537e;
   --label: white;
 }
 .cover-wash {
@@ -55,16 +53,17 @@
   z-index: -2;
   --paper: var(--group);
 }
-/* In the filterable lists the same washes are imprinted at 2x (704 × 140 + 4px bleed).
+/* The printed washes use the same grain at 2x (704 × 140 + 4px bleed).
    Keep the corners intact. Only the side edges have to span extra lines of text. */
 .cover-wash:empty {
-  border-image-source: var(--wash-tile);
   border-image-slice: 106 350 fill;
   border-image-width: min(max(7.53cqw, 35px), 42%) max(24.86cqw, 91px);
   border-image-repeat: stretch round;
   border-image-outset: 0.57cqw;
 }
-.cover-wash > .paper-surface {
+/* Keep the grain on the ink itself. Filtering the whole SVG forces
+   Gecko to composite the complete wash again as the page is uncovered. */
+.cover-wash .paper-face {
   filter: url(#brushwash);
 }
 .group-paint,
@@ -91,11 +90,31 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* A slow or missing texture must leave white controls legible. Keep
+     the first coat inside the feathered edges of the original artwork. */
+  padding: 3cqw;
+  border-radius: 12cqw 10.5cqw 11.6cqw 10.75cqw;
+  background:
+    repeating-linear-gradient(
+      134deg,
+      #ffffff0d 0 1.35px,
+      transparent 1.8px 7.7px,
+      #ffffff0e 8px 9px,
+      transparent 9.5px 13px
+    ),
+    var(--ground);
+  background-clip: content-box;
   --texture: url('/notebook/paint.webp');
   --cap: min(11.9cqw, 50%);
   --period: 125cqw;
   --overlap: min(7cqw, 20%);
   --bristles: url('/notebook/bristles.svg');
+}
+/* The inside of a closed group is invisible. Fetch its texture on first
+   opening and keep it through the closing stroke and any reversals. */
+.nb-task[data-open='false']:not([data-toggled]) .group-paint {
+  --texture: none;
+  background: none;
 }
 @media (min-resolution: 1.25dppx) {
   .group-paint {
@@ -127,7 +146,7 @@
 }
 /* Overlap the two fixed-scale impressions at each end of the source image.
    The lower one covers the round corners at the repeat boundary of the upper one. */
-.nb-task:not([data-tone='done']) .group-paint::before {
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::before {
   background: var(--texture) center top / 100% var(--period) repeat-y;
   mask-image:
     linear-gradient(black 17cqw, transparent 20cqw),
@@ -137,12 +156,12 @@
       transparent calc(var(--period) - 11cqw) var(--period)
     );
 }
-.nb-task:not([data-tone='done']) .group-paint::after {
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::after {
   height: calc(var(--cap) + var(--overlap) + 1px);
   background: var(--texture) center bottom / 100% var(--period) no-repeat;
   mask: linear-gradient(transparent, black var(--overlap));
 }
-.nb-task:not([data-tone='done']) .group-paint i {
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint i {
   bottom: 9cqw;
   background: var(--texture) center -62.5cqw / 100% var(--period) repeat-y;
   mask: linear-gradient(transparent, black 5cqw, black calc(100% - 2.8cqw), transparent);
@@ -223,10 +242,6 @@
   width: 100%;
   height: auto;
   stroke-width: 2.8;
-  transition: transform 220ms ease;
-}
-.task-cover[aria-expanded='true'] .cover-chevron {
-  transform: rotate(180deg);
 }
 .task-cover .nb-sparks,
 .cover-check {
@@ -242,14 +257,13 @@
 .cover-check {
   transform: none;
   top: 50%;
-  left: 5%;
-  width: 1.5rem;
+  left: clamp(2px, 0.7cqw, 5px);
+  width: clamp(18px, 4cqw, 26px);
   translate: 0 -50%;
   stroke-width: 3.3;
   color: var(--green);
 }
 .nb-task[data-tone='done'] .task-cover {
-  padding-left: calc(5% + 1.94rem);
   color: var(--green);
 }
 /* The sheet reveals whole rows. Only the clipping area changes height. */
@@ -318,25 +332,71 @@
   justify-content: center;
   font-size: clamp(15px, 4cqw, 26px);
   font-weight: 900;
-  gap: 6px 10px;
+  gap: 6px clamp(10px, 4cqw, 26px);
   flex-wrap: wrap;
+}
+.mark-notice {
+  order: 1;
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  justify-self: stretch;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  padding: 3px 4% 5px;
+  font-size: clamp(14px, 3cqw, 18px);
+  color: #81213f;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+.mark-notice > span {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 15px 7px 8px;
+  max-width: 100%;
+}
+.mark-notice > span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffe2e9;
+  clip-path: polygon(2% 5%, 77% 0, 100% 4%, 98.8% 36%, 100% 35%, 98% 96%, 56% 100%, 0 96%, 1.3% 57%, 0 58%);
+  z-index: -1;
+}
+.mark-notice svg {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  fill: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark-notice > span {
+    animation: nib-pass 190ms cubic-bezier(0.15, 0.55, 0.21, 1);
+  }
+  .mark-notice path:last-child {
+    stroke-dasharray: 1;
+    animation: jot-down 185ms 32ms cubic-bezier(0.17, 0.6, 0.24, 1) backwards;
+  }
 }
 .task-tools > button {
   min-height: 44px;
   justify-content: center;
 }
-.task-tools button[aria-label] {
+.task-tools > button[aria-label] {
   width: 40px;
   border-radius: 12px;
 }
 .open-subtasks {
   border-radius: 1.5em;
 }
-.task-tools button:focus-visible {
+.task-tools > button:focus-visible {
   outline-color: currentColor;
   outline-offset: -5px;
 }
-.task-tools button[aria-label]:hover {
+.task-tools > button[aria-label]:hover {
   background: #ffffff33;
 }
 .task-tools > button > .pen-icon {
@@ -345,6 +405,8 @@
 }
 
 .task-tools label {
+  /* Reserve the longer of «Готово» and «Вернуть» so the pen stays under the finger. */
+  min-width: calc(32px + 4.3em);
   cursor: pointer;
   min-height: 36px;
 }
@@ -362,12 +424,42 @@
 .step-wrap[data-tone='expired'] .step-tab {
   width: clamp(135px, 35cqw, 230px);
 }
+.completion-ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  z-index: 1;
+  align-items: end;
+  padding-bottom: var(--vpad);
+  background: white;
+  color: var(--label);
+  pointer-events: none;
+}
+.completion-ink label i {
+  width: 26px;
+  height: 26px;
+}
+.completion-ink * {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.nb-task:has(.completion-ink) .task-cover {
+  z-index: 2;
+}
+.task-tools > button[aria-label] {
+  transition-property: background-color;
+}
 .task-tools[data-steps='true'] {
   margin-top: calc(3px - clamp(7px, 1.5cqw, 11px));
   margin-bottom: -5px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 0;
+}
+/* Keep both small drawings clear of the lower corners on the last row. */
+.task-tools[data-steps='true']:last-child {
+  padding-inline: max(0px, 10cqw - 35px);
 }
 .task-tools[data-steps='true'] > button:first-child {
   grid-column: 2;
@@ -641,7 +733,7 @@
 /* Keep the same animation name if the user switches motion off mid-exit.
    Radix needs its final event to unmount the outgoing list. */
 .task-results [role='tabpanel'][inert]:not([hidden]) {
-  animation: put-away 155ms steps(1, end) forwards;
+  animation: put-away 270ms steps(1, end) forwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .task-results [role='tabpanel'][inert] {
@@ -696,59 +788,83 @@
     height: var(--edge);
     background: linear-gradient(transparent, var(--background));
   }
-  /* Transition the contents so that a quick return resumes from their current opacity. */
-  .task-results [role='tabpanel'] > * {
-    transition: opacity 235ms 126ms cubic-bezier(0.18, 0.72, 0.25, 1);
+  /* Repaint the outside of each page, keeping the lettering intact. Even
+     a second interruption must never join pieces of two different titles. */
+  .task-results [role='tabpanel']:not([inert]) {
+    position: relative;
+    z-index: 1;
   }
-  /* Blend identical sketches early. A list has to clear first, including its captions. */
-  .task-results:has(> [inert] > .blank-tasks) [role='tabpanel']:not([inert]) > .blank-tasks {
-    transition-delay: 54ms;
-  }
-  .task-results [role='tabpanel'] > .blank-tasks > :is(h2, p) {
-    transition: opacity 190ms 126ms cubic-bezier(0.22, 0.65, 0.25, 1);
-  }
-  .task-results [role='tabpanel'] > .loading-tasks {
-    transition-delay: 160ms;
-  }
-  .task-results [role='tabpanel'][inert] > * {
+  .task-results [role='tabpanel'][inert] > :is(.nb-list, .loading-tasks) {
     opacity: 0;
-    transition: opacity 125ms ease-in-out;
+    transition: opacity 110ms ease-out;
+  }
+  .task-results:has(
+      > [role='tabpanel']:not([inert]) > .nb-list,
+      > [inert]:not([hidden]) ~ [inert]:not([hidden])
+    )
+    [role='tabpanel'][inert]
+    :is(.cover-title, .cover-check, .cover-chevron, .unfold, .nb-sparks, .blank-tasks) {
+    visibility: hidden;
+  }
+  .task-results[data-from] [role='tabpanel']:not([inert]) .nb-task:nth-child(-n + 6) .cover-wash {
+    animation: nib-pass 275ms var(--wash-delay, 0ms) cubic-bezier(0.16, 0.71, 0.24, 1) backwards;
+  }
+  .task-results .nb-task:nth-child(2) {
+    --wash-delay: 31ms;
+  }
+  .task-results .nb-task:nth-child(3) {
+    --wash-delay: 53ms;
+  }
+  .task-results .nb-task:nth-child(n + 4) {
+    --wash-delay: 75ms;
+  }
+  .task-results [role='tabpanel']:not([inert]) .cover-title {
+    transition: opacity 173ms cubic-bezier(0.15, 0.55, 0.3, 1);
+  }
+  /* The sketch can stay in place between empty filters. Clear its complete
+     caption before writing a different sentence over the same baseline. */
+  .task-results [role='tabpanel'] > .blank-tasks > * {
+    transition: opacity 163ms 114ms cubic-bezier(0.15, 0.55, 0.31, 1);
+  }
+  .task-results [role='tabpanel'] > .blank-tasks > svg {
+    transition-delay: 79ms;
+  }
+  .task-results [role='tabpanel'][inert] > .blank-tasks > * {
+    transition: opacity 91ms ease-out;
+    opacity: 0;
+  }
+  .task-results[data-from='sketch'] [role='tabpanel']:not([inert]) > .blank-tasks > svg {
+    transition-delay: 0ms;
   }
   @starting-style {
-    .task-results [role='tabpanel'] > *,
-    .task-results [role='tabpanel'] > .blank-tasks > :is(h2, p) {
+    .task-results [role='tabpanel']:not([inert]) > .blank-tasks > * {
       opacity: 0;
     }
+    .task-results[data-from] [role='tabpanel']:not([inert]) .cover-title {
+      opacity: 0.28;
+    }
   }
-  .task-results [role='tabpanel'] .blank-tasks svg .pencil-lines {
+  .blank-tasks svg .pencil-lines {
     stroke-dasharray: 1 1;
     animation: jot-down 245ms 110ms cubic-bezier(0.2, 0.65, 0.24, 1) both;
   }
-  .task-results [role='tabpanel'] .blank-tasks .pencil-lines + .pencil-lines:not(.pencil-checks) {
+  .blank-tasks .pencil-lines + .pencil-lines:not(.pencil-checks) {
     animation-delay: 143ms;
   }
-  .task-results [role='tabpanel'] .blank-tasks svg .pencil-checks {
+  .blank-tasks svg .pencil-checks {
     animation-duration: 215ms;
     animation-delay: 188ms;
   }
-  .task-results [role='tabpanel'] .blank-tasks .pencil-checks + .pencil-checks {
+  .blank-tasks .pencil-checks + .pencil-checks {
     animation-delay: 250ms;
   }
-  .task-results [role='tabpanel'] .blank-tasks .pencil-checks + .pencil-checks + .pencil-checks {
+  .blank-tasks .pencil-checks + .pencil-checks + .pencil-checks {
     animation-delay: 312ms;
   }
 }
 @keyframes put-away {
   to {
     visibility: hidden;
-  }
-}
-@keyframes jot-down {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }
 .task-index .cover-title strong {
@@ -763,8 +879,8 @@
 .task-index .nb-task:not(:first-child) .nb-sparks {
   display: none;
 }
-.task-index .nb-task:not(:first-child):not([data-tone='done']) .task-cover {
-  padding-left: clamp(20px, 5cqw, 35px);
+.task-index .nb-task:not(:first-child) .task-cover {
+  padding-left: clamp(24px, 5cqw, 35px);
 }
 .task-index .nb-task .cover-meta .is-late {
   color: #ab2346;
@@ -807,6 +923,14 @@
 .blank-tasks button {
   margin-top: 12px;
 }
+@media (max-width: 600px) and (min-height: 700px) {
+  .today > .blank-tasks > svg {
+    width: min(58cqw, 24svh, 213px);
+  }
+  .today > .blank-tasks h2 {
+    font-size: clamp(24px, 7.6cqw, 31px);
+  }
+}
 .loading-tasks {
   display: grid;
   gap: 14px;
@@ -847,8 +971,13 @@
     gap: 0 4px;
     justify-items: start;
   }
-  .task-tools[data-steps='false'] label {
-    min-height: 44px;
+  .task-tools[data-steps='false'] :is(label, .open-subtasks) {
+    padding-inline-start: 5px;
+    gap: 8px;
+  }
+  .task-tools[data-steps='false'] .open-subtasks > .pen-icon {
+    width: 26px;
+    height: 20px;
   }
   .task-tools[data-steps='false'] .open-subtasks {
     grid-column: 1;
@@ -866,4 +995,48 @@
 .task-tools [aria-disabled='true'],
 .step-card[aria-disabled='true'] {
   cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page turn uncovers the entire drawing. Trace the lines individually
+     when the reader opens a group on the page. */
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(-n + 4) .paper-line {
+    stroke-dasharray: 1.04 1.08;
+    animation: jot-down 365ms 40ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(2) .paper-line {
+    animation-delay: 74ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(3) .paper-line {
+    animation-delay: 110ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(4) .paper-line {
+    animation-delay: 149ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-name .pen-check path,
+  .nb-task .cover-check path,
+  .finished[open] .nb-footer .pen-check path {
+    stroke-dasharray: 30;
+    animation: draw-tick 255ms 76ms cubic-bezier(0.14, 0.58, 0.3, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path {
+    stroke-dasharray: 1.04 1.08;
+    animation: draw-accent 212ms 48ms cubic-bezier(0.12, 0.62, 0.24, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path:nth-child(2) {
+    animation-delay: 0ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path:nth-child(3) {
+    animation-delay: 62ms;
+  }
+  .today-family,
+  .task-notice .unavailable-task .blank-tasks h2 {
+    animation: nib-pass 285ms cubic-bezier(0.19, 0.62, 0.26, 1) backwards;
+  }
+  .blank-tasks svg > path:last-child {
+    animation: nib-pass 190ms 113ms cubic-bezier(0.12, 0.65, 0.29, 1) backwards;
+  }
+  .paper-tab {
+    transition: fill 190ms ease-out;
+  }
 }

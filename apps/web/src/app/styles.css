@@ -8,6 +8,7 @@
 @import './planner.css';
 @import './pocket.css';
 @import './entry.css';
+@import './turns.css';
 @import 'tw-animate-css';
 
 @theme inline {
@@ -65,7 +66,7 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }

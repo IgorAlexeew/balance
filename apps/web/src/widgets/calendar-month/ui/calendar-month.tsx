@@ -18,14 +18,18 @@ import type { CalendarEventDTO } from '@balance/contracts'
 import { EVENT_COLOR_CLASSES, useEvents } from '@/entities/event'
 import { useTasks } from '@/entities/task'
 import { fmtDate, fmtTime, fmtDayMonth, WEEKDAY_SHORT } from '@/shared/lib/format'
+import { animateUnlessReduced } from '@/shared/lib/motion'
+import { InkText } from '@/shared/ui/ink-text'
 import { MonthSwitcher } from '@/shared/ui/month-switcher'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { ChevronDown, Pencil, Plus } from '@/shared/ui/pen-icons'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { buildAgenda, type AgendaDay } from '../model/agenda'
+import { AgendaRecords } from './agenda-records'
 import { Datebook, DayNumber, DayMarks } from './datebook'
 
 const week = { weekStartsOn: 1 } as const
+const lastEventTime = Date.UTC(9999, 11, 31, 23, 59, 59, 999)
 
 function keyboardDate(event: KeyboardEvent, day: Date) {
   switch (event.key) {
@@ -60,7 +64,7 @@ function timeRange(event: CalendarEventDTO, includeDate = false) {
 
 function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () => void }) {
   return (
-    <button type="button" className="agenda-event" onClick={onOpen}>
+    <button type="button" className="agenda-event" data-color={event.color} onClick={onOpen}>
       <PaperSurface seed={event.id} />
       <i className="event-slash" style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }} />
       <span>
@@ -73,6 +77,28 @@ function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () =>
   )
 }
 
+// Ink runs along the printed rules. The dates themselves are already readable
+// and clickable, even if the next PageDown arrives before the brush lifts.
+function ruleMonth(grid: HTMLDivElement, reverse: boolean) {
+  grid.querySelectorAll('.week-rule i').forEach((rule, index) => {
+    const ink = rule.getAnimations()[0]
+    if (ink?.playState === 'running') return
+    const front = (x: number) => {
+      const px = (dx: number) => (reverse ? 100 - x - dx : x + dx) + '%'
+      return `polygon(${px(-48)} 0%,${px(-3)} 0%,${px(0)} 55%,${px(-6)} 100%,${px(-62)} 100%,${px(-42)} 54%)`
+    }
+    animateUnlessReduced(
+      rule,
+      { clipPath: [front(0), front(164)], opacity: [0, 0.9, 0.72, 0] },
+      {
+        duration: 238,
+        delay: index * 14,
+        easing: 'cubic-bezier(.15,.43,.33,.96)',
+      },
+    )
+  })
+}
+
 function MonthGrid({
   anchor,
   records,
@@ -83,6 +109,15 @@ function MonthGrid({
   onSelect: (date: Date) => void
 }) {
   const moveFocus = useRef(false)
+  const grid = useRef<HTMLDivElement>(null)
+  const month = format(anchor, 'yyyy-MM')
+  const lastMonth = useRef(month)
+  useLayoutEffect(() => {
+    if (lastMonth.current !== month) {
+      ruleMonth(grid.current!, month < lastMonth.current)
+      lastMonth.current = month
+    }
+  }, [month])
   const selectedDay = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     if (moveFocus.current) selectedDay.current?.focus()
@@ -92,7 +127,7 @@ function MonthGrid({
   return (
     <section className="month-page" aria-label="Дни месяца">
       <MonthSwitcher
-        month={format(anchor, 'yyyy-MM')}
+        month={month}
         onChange={(value) => onSelect(parseISO(value + '-01'))}
         onToday={() => onSelect(new Date())}
       />
@@ -105,7 +140,14 @@ function MonthGrid({
       <p className="sr-only" id="day-navigation">
         Стрелки выбирают день, Page Up и Page Down переключают месяцы.
       </p>
-      <div className="month-dates" role="group" aria-label="Выберите день" aria-describedby="day-navigation">
+      <div
+        className="month-dates"
+        ref={grid}
+        data-weeks={records.length / 7}
+        role="group"
+        aria-label="Выберите день"
+        aria-describedby="day-navigation"
+      >
         {records.map((row, i) => {
           const { date, events, tasks } = row
           const current = isSameDay(date, anchor)
@@ -141,7 +183,9 @@ function MonthGrid({
                 <DayMarks events={events} due={tasks.length > 0} />
               </button>
               {(i + 1) % 7 === 0 && i !== records.length - 1 && (
-                <span className="week-rule" aria-hidden="true" />
+                <span className="week-rule" aria-hidden="true">
+                  <i />
+                </span>
               )}
             </Fragment>
           )
@@ -176,7 +220,8 @@ export function CalendarMonth({
   const monthEnd = endOfMonth(anchor)
   const start = startOfWeek(monthStart, week)
   const end = endOfWeek(monthEnd, week)
-  const eventsQuery = useEvents(start, end, groupId)
+  // December 9999 also displays disabled January cells beyond the API's four-digit year.
+  const eventsQuery = useEvents(start, new Date(Math.min(end.getTime(), lastEventTime)), groupId)
   const tasksQuery = useTasks('todo', groupId)
   const events = eventsQuery.data ?? []
   const records = buildAgenda(start, end, events, tasksQuery.data)
@@ -193,12 +238,14 @@ export function CalendarMonth({
       <section className="day-page" aria-label="Планы на день">
         <header className="agenda-heading">
           <h2 aria-live="polite">
-            {fmtDayMonth(anchor.toISOString())}
-            <small>{format(anchor, 'EEEE', { locale: ru })}</small>
+            <InkText>{fmtDayMonth(anchor.toISOString())}</InkText>
+            <small>
+              <InkText>{format(anchor, 'EEEE', { locale: ru })}</InkText>
+            </small>
           </h2>
-          <Datebook />
+          <Datebook date={selected.key} />
         </header>
-        <div className="agenda-records" aria-busy={loading}>
+        <AgendaRecords key={groupId} className="agenda-records" loading={loading}>
           {loading && <Skeleton className="h-16" />}
           {error && (
             <div role="alert">
@@ -235,8 +282,14 @@ export function CalendarMonth({
               <span>{fmtTime(task.deadline)}</span>
             </div>
           ))}
-        </div>
+        </AgendaRecords>
         <button type="button" className="agenda-add" onClick={() => onEventClick(null)}>
+          <svg className="agenda-pencil" aria-hidden="true" viewBox="0 0 310 50">
+            <path
+              fill="url(#add-hatch)"
+              d="M5 31Q13 23 37 19L36 18Q71 5 107 7L103 6L177 5L169 7Q206 3 251 13L245 14L295 17L301 23Q299 34 251 32L258 35L215 39Q153 45 97 41L105 43Q60 41 13 32L15 34Z"
+            />
+          </svg>
           <Plus />
           <BrushLabel>Добавить событие</BrushLabel>
         </button>

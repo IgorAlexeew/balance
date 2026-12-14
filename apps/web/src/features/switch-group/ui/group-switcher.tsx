@@ -1,8 +1,10 @@
+import { captureMotion } from '@/shared/lib/motion'
 import { useState, type ComponentProps } from 'react'
 import { ChevronDown, Plus, User, Users, Check, RotateCcw } from '@/shared/ui/pen-icons'
 import { useNavigate } from 'react-router'
 import { useActiveGroup } from '@/entities/family-group'
 import { routes } from '@/shared/config'
+import { InkText } from '@/shared/ui/ink-text'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
@@ -15,7 +17,7 @@ export function GroupButton(props: ComponentProps<'button'>) {
     <button type="button" className="scope-button" title={name} {...props}>
       <PaperSurface seed="scope" />
       <Icon />
-      <span>{name}</span>
+      <InkText>{name}</InkText>
       <ChevronDown />
     </button>
   )
@@ -82,7 +84,7 @@ export function GroupOptions({ close }: { close: () => void }) {
           type="button"
           onClick={() => {
             close()
-            void navigate(routes.family)
+            void navigate(routes.family, { viewTransition: captureMotion.matches })
           }}
         >
           <PaperSurface seed="join-family" />

@@ -1,9 +1,12 @@
-import { Link } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { PageLink } from '@/shared/ui/page-link'
 import type { BudgetSummaryDTO } from '@balance/contracts'
 import { formatMoney } from '@/shared/lib/format'
 import { Button } from './button'
 import { RotateCcw, TrendingDown, TrendingUp } from './pen-icons'
+import { animateUnlessReduced } from '@/shared/lib/motion'
 import { PaintedWash } from './paper-ink'
+import { WalletDrawing } from './wallet-drawing'
 
 export function BudgetRetry({ balance, entries }: { balance?: () => void; entries?: () => void }) {
   if (!balance && !entries) return null
@@ -25,16 +28,64 @@ export function BudgetRetry({ balance, entries }: { balance?: () => void; entrie
   )
 }
 
-export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; label: string; to?: string }) {
+// Reveal the full-sized mark behind the amount. Only the two edges travel.
+function sweep(left: number, right: number) {
+  return `polygon(${left + 3}% -1%, ${right - 2}% -1%, ${right}% 28%, ${right - 3}% 51%, ${right}% 63%, ${right - 2}% 101%, ${left}% 101%, ${left + 1}% 61%, ${left}% 42%)`
+}
+const through = sweep(-4, 104)
+
+/** Каждая сумма меняется целиком, без промежуточных сочетаний старых и новых цифр. */
+function LedgerFigure({ amount, reverse }: { amount: string; reverse?: boolean }) {
+  const marker = useRef<HTMLElement>(null)
+  const previous = useRef(amount)
+  useLayoutEffect(() => {
+    if (previous.current === amount) return
+    previous.current = amount
+    const paint = animateUnlessReduced(
+      marker.current!,
+      {
+        clipPath: [sweep(-4, 0), through, through, sweep(100, 104)],
+        opacity: [0, 1, 1, 0],
+        offset: [0, 0.42, 0.55, 1],
+      },
+      // Write the total immediately, then mark it as the receipt clears.
+      {
+        duration: 285,
+        delay: 104,
+        direction: reverse ? 'reverse' : 'normal',
+        easing: 'cubic-bezier(.22,.6,.35,1)',
+      },
+    )
+    return () => paint?.cancel()
+  }, [amount, reverse])
+  return (
+    <span className="ledger-figure">
+      {amount}
+      <i aria-hidden="true" ref={marker} />
+    </span>
+  )
+}
+
+export function WalletSummary({
+  data,
+  label,
+  to,
+  reverse,
+}: {
+  data: BudgetSummaryDTO
+  label: string
+  to?: string
+  reverse?: boolean
+}) {
   const value = formatMoney(data.balance)
   const content = (
     <>
       <PaintedWash />
       <span>{label}</span>
       <strong data-digits={value.length > 13 ? 'long' : value.length > 9 ? 'medium' : 'short'}>
-        {value}
+        <LedgerFigure reverse={reverse} amount={value} />
       </strong>
-      <img className="pocket-art" src="/notebook/wallet.webp" width="624" height="624" alt="" />
+      <WalletDrawing />
     </>
   )
   const income = formatMoney(data.totalIncome)
@@ -42,9 +93,9 @@ export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; lab
   return (
     <div className="ledger">
       {to ? (
-        <Link className="wallet-balance" to={to}>
+        <PageLink className="wallet-balance" to={to}>
           {content}
-        </Link>
+        </PageLink>
       ) : (
         <div className="wallet-balance">{content}</div>
       )}
@@ -53,13 +104,17 @@ export function WalletSummary({ data, label, to }: { data: BudgetSummaryDTO; lab
           <dt>
             <TrendingUp /> Доходы
           </dt>
-          <dd>{income}</dd>
+          <dd>
+            <LedgerFigure reverse={reverse} amount={income} />
+          </dd>
         </div>
         <div>
           <dt>
             <TrendingDown /> Расходы
           </dt>
-          <dd>{expense}</dd>
+          <dd>
+            <LedgerFigure reverse={reverse} amount={expense} />
+          </dd>
         </div>
       </dl>
     </div>

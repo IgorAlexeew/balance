@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Dialog } from 'radix-ui'
+import { revealFocus } from '@/shared/lib/reveal-focus'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
 import { MAX_STEPS, type TaskDTO, type StepDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { useTasks, planSteps, stepPhase, stepLabel, duration } from '@/entities/task'
 import { Sparks, PaperCorners } from '@/shared/ui/notebook'
 import { Check, Clock3, Plus, Pencil, ArrowRight, Pause } from '@/shared/ui/pen-icons'
+import { PenTrace } from '@/shared/ui/pen-trace'
+import { InkText } from '@/shared/ui/ink-text'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 import { keepOpenOnToast } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
+import { useListInk } from './use-list-ink'
 import { BookTitle } from './book-title'
 import { BookBar } from './book-bar'
 import { EmptyTimer, StepTimer } from './step-timer'
@@ -30,6 +34,7 @@ export function TaskWorkspace() {
         <Dialog.Overlay className="book-backdrop" />
         <Dialog.Content
           className="book-workspace"
+          onFocusCapture={revealFocus}
           onCloseAutoFocus={restoreFocus}
           onInteractOutside={keepOpenOnToast}
           aria-describedby={undefined}
@@ -162,6 +167,7 @@ function Spread({ task, stepId, select, close }: ViewProps & { task: TaskDTO }) 
       )}
       {editing && (
         <StepEditor
+          message={change.message}
           step={editing === 'new' ? undefined : editing}
           returnFocus={() => {
             const target =
@@ -205,6 +211,7 @@ function TaskSheet({
   edit: (step: StepDTO | 'new') => void
   saving: ReturnType<typeof useStepActions>['status']
 }) {
+  const rows = useListInk<HTMLUListElement>(plan.ordered)
   const canAdd = task.steps.length < MAX_STEPS
   const expired = useElapsedStep(task.steps)
   return (
@@ -227,6 +234,7 @@ function TaskSheet({
         </div>
       )}
       <ul
+        ref={rows}
         className="step-rows"
         data-even={task.steps.length <= 6 && task.steps.every((step) => step.title.length <= 20)}
       >
@@ -258,9 +266,13 @@ function TaskSheet({
                 {Icon ? <Icon /> : <i />}
                 <span>
                   {step.title}
-                  <small>{stepLabel(step, plan, step.id === expired)}</small>
+                  <small>
+                    <InkText>{stepLabel(step, plan, step.id === expired)}</InkText>
+                  </small>
                 </span>
-                <time dateTime={'PT' + step.minutes + 'M'}>{duration(step.minutes)}</time>
+                <time dateTime={'PT' + step.minutes + 'M'}>
+                  <InkText>{duration(step.minutes)}</InkText>
+                </time>
               </button>
               <button
                 type="button"
@@ -268,7 +280,9 @@ function TaskSheet({
                 onClick={() => edit(step)}
                 aria-label={'Изменить подзадачу «' + step.title + '»'}
               >
-                <Pencil />
+                <Pencil>
+                  <PenTrace d="M6.5 21.3Q13 20.7 21 21" />
+                </Pencil>
               </button>
             </li>
           )

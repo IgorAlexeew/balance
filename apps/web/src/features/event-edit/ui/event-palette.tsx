@@ -1,5 +1,6 @@
 import { EVENT_COLORS, type EventColor } from '@balance/contracts'
 import { EVENT_COLOR_CLASSES } from '@/entities/event'
+import { InkText } from '@/shared/ui/ink-text'
 
 export function EventPalette({
   color,
@@ -11,7 +12,7 @@ export function EventPalette({
   return (
     <fieldset className="event-palette">
       <legend>
-        Цвет <span>{EVENT_COLOR_CLASSES[color].title}</span>
+        Цвет <InkText>{EVENT_COLOR_CLASSES[color].title}</InkText>
       </legend>
       <div>
         {EVENT_COLORS.map((value) => {
@@ -42,6 +43,15 @@ export function EventPalette({
                   strokeWidth="2"
                   fill="none"
                   strokeLinecap="round"
+                />
+                <path
+                  className="palette-rim"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  pathLength="1"
+                  d="M37 6Q24 1 11 8C1 14-1 29 10 36Q21 43 36 37C48 32 49 16 40 9Q32 3 26 4"
                 />
                 <path
                   className="palette-check"
