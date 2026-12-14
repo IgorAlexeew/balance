@@ -1,62 +1,42 @@
-import { useState } from 'react'
-import { addMonths, format, subMonths } from 'date-fns'
-import { ru } from 'date-fns/locale'
-import { Plus } from 'lucide-react'
+import { format, isValid, parseISO } from 'date-fns'
 import type { CalendarEventDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { EventDialog } from '@/features/event-edit'
 import { CalendarMonth } from '@/widgets/calendar-month'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
+import { useSelectionParam } from '@/shared/lib/use-selection-param'
+import { PageHeading } from '@/shared/ui/notebook'
 import { Button } from '@/shared/ui/button'
-import { MonthSwitcher } from '@/shared/ui/month-switcher'
+import { Plus } from '@/shared/ui/pen-icons'
 
 export function CalendarPage() {
   const { groupId, group } = useActiveGroup()
-  const [anchor, setAnchor] = useState(() => new Date())
-  const [dialog, setDialog] = useState<{
-    open: boolean
-    event: CalendarEventDTO | null
-    date: Date | null
-    key: number
-  }>({ open: false, event: null, date: null, key: 0 })
-
-  const openDialog = (event: CalendarEventDTO | null, date: Date | null) =>
-    setDialog((d) => ({ open: true, event, date, key: d.key + 1 }))
+  const [day, select] = useSelectionParam('day', '')
+  const parsed = parseISO(day)
+  const anchor =
+    /^\d{4}-\d{2}-\d{2}$/.test(day) && isValid(parsed) && parsed.getFullYear() > 0 ? parsed : new Date()
+  const dialog = useDialogState<CalendarEventDTO>()
+  const selectDay = (date: Date) => select(format(date, 'yyyy-MM-dd'))
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">Календарь</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {group ? `События группы «${group.name}»` : 'Личные события'}
-          </p>
-        </div>
-        <Button className="gap-1.5" onClick={() => openDialog(null, new Date())}>
-          <Plus className="size-4" />
-          Событие
+    <div className="calendar-book">
+      <PageHeading
+        title="Календарь"
+        scope={group ? 'События группы «' + group.name + '»' : groupId ? 'События группы' : 'Личные события'}
+      >
+        <Button {...dialogTriggerProps} onClick={() => dialog.openWith()} aria-label="Добавить событие">
+          <Plus /> <span>Событие</span>
         </Button>
-      </div>
+      </PageHeading>
 
-      <MonthSwitcher
-        label={format(anchor, 'LLLL yyyy', { locale: ru })}
-        onPrev={() => setAnchor((a) => subMonths(a, 1))}
-        onNext={() => setAnchor((a) => addMonths(a, 1))}
-        onToday={() => setAnchor(new Date())}
-      />
-
-      <CalendarMonth
-        anchor={anchor}
-        groupId={groupId}
-        onDayClick={(day) => openDialog(null, day)}
-        onEventClick={(ev) => openDialog(ev, null)}
-      />
+      <CalendarMonth anchor={anchor} groupId={groupId} onSelect={selectDay} onEventClick={dialog.openWith} />
 
       <EventDialog
         key={dialog.key}
         open={dialog.open}
-        onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
-        event={dialog.event}
-        defaultDate={dialog.date}
+        onOpenChange={dialog.setOpen}
+        event={dialog.target}
+        defaultDate={anchor}
       />
     </div>
   )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '@/shared/ui/button'
+import { SubmitButton } from '@/shared/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { Spinner } from '@/shared/ui/spinner'
@@ -12,6 +12,8 @@ export function DemoLoginForm() {
 
   return (
     <form
+      className="demo-login"
+      aria-busy={login.isPending}
       onSubmit={(e) => {
         e.preventDefault()
         if (!login.isPending) login.mutate(name)
@@ -19,29 +21,24 @@ export function DemoLoginForm() {
     >
       <FieldGroup className="gap-3">
         <Field>
-          <FieldLabel htmlFor="demo-name">Демо-вход (только для разработки)</FieldLabel>
+          <FieldLabel htmlFor="demo-name">Имя для демо</FieldLabel>
           <Input
             id="demo-name"
-            placeholder="Имя (необязательно)"
+            placeholder="Например, Анна"
+            autoComplete="nickname"
+            aria-describedby="demo-tip"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={40}
           />
-          <FieldDescription className="text-xs">
-            Без имени — демо-аккаунт с заполненными задачами, бюджетом и группой. С именем — пустой аккаунт,
-            удобно проверять семейные группы вдвоём.
+          <FieldDescription id="demo-tip">
+            Без имени откроется пример с задачами и бюджетом. Укажите имя для отдельного блокнота.
           </FieldDescription>
         </Field>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          className="h-11 w-full"
-          disabled={login.isPending}
-        >
+        <SubmitButton variant="default" size="lg" busy={login.isPending}>
           {login.isPending && <Spinner />}
-          Открыть демо
-        </Button>
+          {login.isPending ? 'Открываем…' : 'Открыть демо'}
+        </SubmitButton>
       </FieldGroup>
     </form>
   )

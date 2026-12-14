@@ -1,1 +1,1 @@
-export { CreateGroupCard } from './ui/create-group-card'
+export { CreateGroupDialog } from './ui/create-group-dialog'

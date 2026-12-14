@@ -1,0 +1,766 @@
+@font-face {
+  font-family: Nunito;
+  font-weight: 200 1000;
+  src: url('/notebook/nunito.woff2') format('woff2');
+  font-display: swap;
+}
+:root {
+  --radius: 0.95rem;
+  --background: #fff;
+  --foreground: #191b1d;
+  --primary: #10547d;
+  --primary-foreground: #fff;
+  --secondary: #c6eafa;
+  --secondary-foreground: #09456d;
+  --muted: #eff6f8;
+  --muted-foreground: #526878;
+  --accent: #dff3fc;
+  --accent-foreground: #10547d;
+  --destructive: #ae3357;
+  --border: #d4e4e9;
+  --input: #98b2bd;
+  --ring: #1179aa;
+  --desk: #eff6f7;
+  --pink: #ea7993;
+  --green: #237552;
+  /* The soft contact shadow follows the same curve as the ink. Offset white
+     copies leave a ledge at the bottom, especially at fractional zoom. */
+  --sheet-edge: 0 6px 12px -3px #10537322;
+  --left-page: 44px 21px 25px 49px / 39px 27px 22px 40px;
+  --right-page: 25px 48px 45px 23px / 30px 42px 48px 21px;
+  --chart-1: #10547d;
+  --chart-2: #e58098;
+  --chart-3: #66b99a;
+  --chart-4: #347faa;
+  --chart-5: #99cfe7;
+}
+:root {
+  color-scheme: only light;
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+body {
+  background: var(--desk);
+  font-family: Nunito, system-ui, sans-serif;
+  font-weight: 650;
+  font-synthesis: none;
+}
+:where(button, a, summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button:not(:disabled), summary) {
+  cursor: pointer;
+}
+:where(button:disabled) {
+  opacity: 0.52;
+}
+:where(a, button, summary):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+::selection {
+  background: #ffcad8;
+  color: #182435;
+}
+.skip {
+  position: fixed;
+  left: max(16px, 50% - 600px);
+  top: -100px;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  font-weight: 900;
+  color: var(--navy);
+  --paper-outline: var(--primary);
+  --brush-ink: var(--pink);
+}
+.skip:focus {
+  top: max(17px, env(safe-area-inset-top));
+}
+.skip:focus + .topline .nb-brand {
+  opacity: 0;
+}
+/* The destination is a spread of separate pages. Mark its heading instead
+   of framing the empty space between the pages. */
+@media (forced-colors: none) {
+  .spread:focus-visible {
+    outline: none;
+  }
+  .spread:focus-visible .today-head h1 span {
+    position: relative;
+  }
+  .spread:focus-visible .today-head h1 span::after {
+    content: '';
+    position: absolute;
+    top: 88%;
+    left: -2%;
+    width: 108%;
+    height: 0.105em;
+    background: #c4355d;
+    mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: nib-pass 276ms cubic-bezier(0.15, 0.55, 0.21, 1);
+    }
+  }
+}
+@media (max-width: 910px) {
+  .skip:focus {
+    top: max(11px, env(safe-area-inset-top));
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+  }
+  .skip:focus ~ .spread .today-head .nb-characters {
+    opacity: 0;
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skip:focus > svg:last-child path {
+    stroke-dasharray: 1;
+    animation: draw-accent 212ms 68ms cubic-bezier(0.17, 0.62, 0.27, 1) backwards;
+  }
+}
+
+.notebook {
+  width: min(100% - 48px, 1200px);
+  margin: auto;
+  padding-bottom: 50px;
+}
+.topline,
+.tools,
+.topline nav,
+.section-index nav a,
+.topline nav a,
+.nb-brand,
+.ink-link,
+.aside-title,
+.today-actions,
+.nb-footer,
+.aside-title h2 a,
+.diary-label,
+.event-line,
+.tx-line,
+.money summary {
+  display: flex;
+  align-items: center;
+}
+.topline {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  justify-content: space-between;
+  min-height: 84px;
+  gap: 14px;
+  transition:
+    transform 300ms cubic-bezier(0.16, 0.76, 0.25, 1),
+    background-color 200ms ease;
+}
+.topline[data-raised] {
+  background: var(--desk);
+  border-radius: 0 0 23px 20px;
+  box-shadow: 0 6px 12px -10px #0e3c5a48;
+}
+.topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) {
+  transform: translateY(calc(-100% - 20px));
+  transition-duration: 190ms;
+}
+html {
+  scroll-padding-top: 95px;
+}
+.nb-brand {
+  color: var(--primary);
+  font-size: clamp(1.38rem, 2.4vw, 1.88rem);
+  font-weight: 1000;
+  letter-spacing: -0.055em;
+  gap: 9px;
+}
+.brand-stamp {
+  position: relative;
+  rotate: -6deg;
+  width: 38px;
+  flex: none;
+}
+.brand-stamp img {
+  width: 100%;
+  height: auto;
+}
+.brand-stamp svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.brand-stamp svg > path:last-child {
+  stroke: #fff;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topline[data-raised]:not([data-tucked]) .brand-stamp svg > path:last-child,
+  .topline > a:is(:hover, :focus-visible) .brand-stamp svg > path:last-child {
+    stroke-dasharray: 1 1.1;
+    animation: draw-accent 245ms cubic-bezier(0.15, 0.55, 0.3, 1) forwards;
+  }
+  .topline[data-raised]:not([data-tucked]) .nb-brand {
+    animation: nib-pass 290ms 65ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+}
+.topline nav {
+  gap: clamp(13px, 1.85vw, 33px);
+}
+.topline nav a,
+.section-index nav a {
+  border-radius: 12px 16px 13px 15px;
+  position: relative;
+  gap: 6px;
+  font-size: clamp(0.97rem, 1.35vw, 1.18rem);
+  font-weight: 900;
+  min-height: 44px;
+  color: #445865;
+}
+.topline nav a > .pen-icon {
+  width: clamp(22px, 1.35em, 26px);
+  height: clamp(22px, 1.35em, 26px);
+  color: #184560;
+}
+.topline nav a[aria-current],
+.section-index nav a[aria-current],
+.topline nav a:hover,
+.section-index nav a:hover {
+  color: #064977;
+}
+.pocket-trigger,
+.quick-task {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: clamp(44px, 7vw, 56px);
+  height: clamp(44px, 7vw, 56px);
+  top: clamp(10px, 2.7vw, 25px);
+  color: #161613;
+  font-size: clamp(23px, 5vw, 32px);
+  border-radius: 51% 47% 54% 46%;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    top 230ms ease,
+    box-shadow 230ms ease;
+}
+.pocket-trigger {
+  right: 4%;
+  display: none;
+}
+.quick-task {
+  left: 4%;
+}
+.pocket-trigger .pen-icon {
+  rotate: -4deg;
+}
+.quick-task:focus-visible {
+  outline-color: var(--ring);
+}
+.quick-task .pen-icon {
+  rotate: -6deg;
+}
+.pocket-trigger[data-unread='true']:after {
+  content: '';
+  position: absolute;
+  top: 17%;
+  right: 14%;
+  background: #c33253;
+  border-radius: 49% 60% 51% 44%;
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 2px #fff9;
+}
+:is(.pocket-trigger, .quick-task):is(:focus-visible, :active) {
+  background: #ffffffaf;
+}
+@media (hover: hover) {
+  :is(.pocket-trigger, .quick-task):hover {
+    background: #ffffffaf;
+  }
+}
+.section-index nav a {
+  gap: 14px;
+  padding: 6px 12px;
+  font-size: 1.27rem;
+  min-height: 48px;
+}
+.section-index nav a .pen-icon {
+  width: 28px;
+  height: 28px;
+  color: #184560;
+}
+@media (width > 910px) and (width < 1010px) {
+  .topline .brand-name {
+    display: none;
+  }
+}
+.paper-ink {
+  position: absolute;
+  pointer-events: none;
+}
+.paper-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: -1;
+}
+.paper-face {
+  fill: var(--paper, var(--background));
+  stroke: var(--paper-outline, none);
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+.paper-hatch {
+  opacity: 0;
+  fill: var(--hatch, url(#hover-hatch-next));
+  transition: opacity 240ms cubic-bezier(0.24, 0.58, 0.32, 1);
+}
+[data-hatching]:not(:disabled, [aria-disabled='true']) > .paper-surface > .paper-hatch {
+  opacity: var(--hatch-opacity, 0.6);
+}
+.paper-line {
+  fill: none;
+  stroke: #a6b3b9;
+  stroke-width: 1.1;
+}
+.paper-tab {
+  fill: var(--tab);
+}
+.pencil-hover {
+  position: relative;
+  display: inline-block;
+}
+.pencil-hover > .brush-mark {
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  bottom: -0.13em;
+  width: 100%;
+  height: max(5px, 0.31em);
+  color: var(--brush-ink, currentColor);
+  fill: var(--brush-ink, currentColor);
+}
+.topline nav a,
+.section-index nav a {
+  --brush-ink: var(--pink);
+}
+.topline nav .brush-mark,
+.section-index nav .brush-mark {
+  height: 7px;
+  bottom: -0.22em;
+}
+.spread {
+  display: grid;
+  grid-template-columns: min(700px, 60%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 2.25vw, 32px);
+}
+.paper,
+.page-paper {
+  position: relative;
+  min-width: 0;
+  background: var(--background);
+  border-radius: 32px 28px 34px 30px;
+  box-shadow: var(--sheet-edge);
+  isolation: isolate;
+}
+.chapter-wash {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 0 auto;
+  width: 100%;
+  height: clamp(62px, 8.5vw, 116px);
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  overflow: hidden;
+}
+.today {
+  container-type: inline-size;
+  border-radius: 49px 35px 42px 38px / 39px 42px 35px 49px;
+  padding: calc(7px + var(--page-top, 0px)) calc(var(--page-side, 0px) + clamp(13px, 3.5vw, 24px))
+    clamp(32px, 7vw, 50px);
+}
+.paper-corners {
+  position: absolute;
+  border-radius: inherit;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.paper-corners > svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: clamp(165px, 44cqw, 285px);
+}
+.paper-corners > svg + svg {
+  inset: auto 0 0;
+  height: clamp(60px, 18cqw, 118px);
+}
+@media (width > 910px) {
+  /* The desk has a separate menu. Keep the washes close to the paper's edge. */
+  .today .paper-corners > svg:first-child {
+    height: min(37cqw, 226px);
+  }
+  .today .paper-corners > svg:last-child {
+    height: min(14cqw, 101px);
+  }
+}
+.today .nb-characters {
+  width: 58cqw;
+}
+.today .nb-characters[data-large='true'] {
+  width: min(68cqw, 100cqw - 104px);
+}
+.today-head h1 {
+  line-height: 0.87;
+  letter-spacing: -0.062em;
+  font-size: clamp(43px, 14.8cqw, 100px);
+  font-weight: 1000;
+  text-align: center;
+  margin: 0.04em 0 0.34em;
+  color: #151410;
+  filter: url(#ink-edge);
+}
+.today-family {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  max-width: 90%;
+  margin: -0.5em auto 1.15em;
+  color: #245777;
+  line-height: 1.15;
+  font-size: clamp(16px, 4cqw, 26px);
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.today-family .pen-icon {
+  flex: none;
+}
+.nb-characters {
+  width: clamp(145px, 49cqw, 246px);
+  aspect-ratio: 520 /235;
+  display: block;
+  object-fit: contain;
+  object-position: center bottom;
+  height: auto;
+  margin-inline: auto;
+}
+.page-paper h1,
+.paper h2 {
+  line-height: 1.04;
+  font-weight: 1000;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.today-actions {
+  justify-content: space-between;
+  gap: 8px;
+  margin: 1.35rem 0 0.5rem;
+  flex-wrap: wrap;
+  padding-inline: 1.5cqw;
+}
+.ink-link {
+  font-weight: 900;
+  color: var(--primary);
+  gap: 7px;
+  min-height: 40px;
+}
+.ink-link:hover {
+  color: var(--destructive);
+}
+.ink-link svg:not(.brush-mark),
+.nb-footer svg:not(.brush-mark) {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.5;
+}
+.ink-link svg:last-child:not(:first-child, .brush-mark) {
+  width: 16px;
+}
+.nb-sparks {
+  display: inline-block;
+  width: 1em;
+  vertical-align: top;
+  color: var(--pink);
+  transform: rotate(-5deg);
+}
+.nb-footer {
+  min-height: 3.1rem;
+  color: var(--green);
+  font-weight: 900;
+  gap: 10px;
+  font-size: 1.05rem;
+  margin-top: 8px;
+}
+.nb-footer b {
+  margin-left: auto;
+}
+.nb-footer.late {
+  color: var(--destructive);
+}
+.nb-footer::-webkit-details-marker,
+.money summary::-webkit-details-marker {
+  display: none;
+}
+.quiet {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+}
+.daily-rail {
+  display: grid;
+  gap: 26px;
+}
+.daily-rail .paper {
+  padding: clamp(20px, 2.35vw, 32px);
+}
+.daily-rail .diary {
+  border-radius: 25px 42px 27px 32px / 32px 36px 34px 28px;
+}
+.daily-rail .money {
+  border-radius: 33px 28px 38px 26px / 27px 33px 36px 34px;
+}
+.aside-title,
+.diary-label,
+.event-line,
+.tx-line {
+  justify-content: space-between;
+  gap: 8px;
+}
+.paper h2 {
+  font-size: clamp(1.65rem, 2.2vw, 2.05rem);
+}
+.aside-title > a,
+.aside-title > button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  border-radius: 14px 17px 15px 18px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.aside-title > a:hover,
+.aside-title > button:hover {
+  background: var(--secondary);
+}
+
+.page-paper {
+  padding: clamp(22px, 4vw, 48px);
+}
+.page-paper h1 {
+  filter: url(#ink-edge);
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  display: inline-block;
+  padding-bottom: 0.18em;
+  position: relative;
+}
+.page-paper h1::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0.04em;
+  width: 74%;
+  height: 8px;
+  background: var(--pink);
+  mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
+}
+.page-paper:has(.task-index) {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.page-paper > div > div:first-child > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.more-today {
+  margin: 12px auto 0;
+}
+@media (max-width: 910px) {
+  .notebook {
+    width: calc(100% - 24px);
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .topline {
+    min-height: 66px;
+    padding: 0 14px;
+  }
+  .pocket-trigger {
+    display: grid;
+    right: 10px;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .brand-stamp {
+    width: 32px;
+  }
+  /* The paint reaches the edge of the screen. Only the writing has margins. */
+  .notebook[data-home='true'] {
+    width: 100%;
+    --page-side: max(10px, 50% - 350px);
+    --page-top: max(9px, env(safe-area-inset-top));
+    --icon-edge: calc(var(--page-side) + (100% - 2 * var(--page-side)) * 0.04);
+  }
+  [data-home='true'] .topline {
+    /* The cover has no header in the page flow. A sticky link would make
+       Chrome scroll back to the top when Shift+Tab reaches the logo. */
+    position: fixed;
+    inset-inline: 0;
+    min-height: 0;
+    height: 0;
+  }
+  [data-home='true'] .topline > a {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    padding-left: var(--icon-edge);
+    inset: 0 0 auto;
+    min-height: calc(16px + clamp(44px, 7vw, 56px));
+    background: #fff;
+    box-shadow: 0 4px 11px -6px #0e3c5a68;
+    /* Lift the strip in one piece so the plus and the logo never mix. */
+    visibility: hidden;
+    translate: 0 -122%;
+    transition:
+      translate 178ms cubic-bezier(0.19, 0.5, 0.34, 1),
+      visibility 178ms;
+  }
+  [data-home='true'] .topline[data-raised] > a {
+    visibility: visible;
+    translate: 0 0;
+  }
+  [data-home='true'] .topline[data-raised][data-tucked] > a {
+    transition-delay: 180ms;
+  }
+  [data-home='true'] .pocket-trigger,
+  .quick-task {
+    top: calc(var(--page-top) + clamp(10px, 2.7vw, 25px));
+  }
+  [data-home='true'] .pocket-trigger {
+    right: var(--icon-edge);
+    translate: none;
+  }
+  .quick-task {
+    left: var(--icon-edge);
+  }
+  /* The menu would cut through the faces and repeat the drawing in its preview.
+     Keep the portrait's place so the page stays still when the menu closes. */
+  .today-head .nb-characters {
+    transition: opacity 160ms 106ms ease-out;
+  }
+  .topline:has(.pocket-trigger[data-state='open']) + .spread .today-head .nb-characters {
+    opacity: 0;
+    transition: opacity 95ms ease-out;
+  }
+  [data-home='true'] .topline[data-raised] .pocket-trigger {
+    top: 8px;
+    color: var(--primary);
+  }
+  [data-home='true'] .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) {
+    transform: translateY(-76px);
+  }
+  .spread {
+    display: block;
+  }
+  /* A translucent page under the pocket menu. A tap outside closes the menu
+     without also starting a timer or activating a partly covered action. */
+  .topline + main::after {
+    content: '';
+    position: fixed;
+    inset: calc(40px + 4vw) 0 0;
+    z-index: 39;
+    background: linear-gradient(transparent, #f5fafbd9 75px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 170ms 90ms ease,
+      visibility 170ms 90ms;
+  }
+  .topline:has(.pocket-trigger[data-state='open']) + main::after {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+  .daily-rail {
+    margin: 20px var(--page-side) 0;
+    gap: 18px;
+  }
+  .daily-rail .paper {
+    padding: clamp(17px, 5vw, 30px);
+  }
+  .today {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding-bottom: max(clamp(32px, 7vw, 50px), env(safe-area-inset-bottom) + 12px);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .today > :is(.blank-tasks, .loading-tasks) {
+    flex-grow: 1;
+  }
+  .today-actions {
+    margin-top: auto;
+    padding-top: 1.35rem;
+  }
+  html {
+    scroll-padding-top: 74px;
+  }
+}
+@media (max-width: 600px) {
+  .notebook {
+    width: calc(100% - 14px);
+  }
+  .notebook[data-home='true'] {
+    --page-side: 7px;
+    --page-top: max(6px, env(safe-area-inset-top));
+  }
+  .nb-footer {
+    font-size: clamp(0.895rem, 4vw, 1.05rem);
+    gap: 6px;
+  }
+  .nb-footer > svg {
+    flex: none;
+  }
+  .page-paper {
+    padding: 24px clamp(14px, 4.75vw, 24px);
+    border-radius: 22px 19px 24px 20px;
+  }
+  .daily-rail .paper {
+    border-radius: 21px 25px 23px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topline[data-tucked] {
+    transform: none !important;
+  }
+}

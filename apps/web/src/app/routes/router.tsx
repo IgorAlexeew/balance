@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/widgets/app-layout'
 import { routes } from '@/shared/config'
-import { RequireAuth, SplashScreen } from './require-auth'
+import { RequireAuth, RouteFailure, SplashScreen } from './require-auth'
 
 /** Страницы грузятся лениво: графики бюджета и календарь не попадают в стартовый бандл */
 const lazyPage = (load: () => Promise<{ Component: React.ComponentType }>) => async () => load()
@@ -11,10 +11,12 @@ export const router = createBrowserRouter([
     path: routes.login,
     lazy: lazyPage(() => import('@/pages/login').then((m) => ({ Component: m.LoginPage }))),
     HydrateFallback: SplashScreen,
+    ErrorBoundary: RouteFailure,
   },
   {
     element: <RequireAuth />,
     HydrateFallback: SplashScreen,
+    ErrorBoundary: RouteFailure,
     children: [
       {
         element: <AppLayout />,

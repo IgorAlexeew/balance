@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кладовка · Цвет завершения</title>
+  <style>
+    @font-face {
+      font-family: Nunito;
+      src: url("../демо-кладовка/nunito-variable.ttf") format("truetype");
+      font-weight: 200 1000;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      --done-ink: #1f5740;
+      margin: 0;
+      background: var(--background, #f4f5f5);
+      color: var(--foreground, #151410);
+      font: 750 16px/1.35 Nunito, system-ui, sans-serif;
+    }
+    h1, h2, ul { margin: 0; }
+    .definitions { position: absolute; }
+    .board { width: min(100%, 548px); margin-inline: auto; padding: 20px 12px 25px; }
+    .show-hover { display: flex; align-items: center; gap: 7px; margin: 0 0 11px; font-size: 13px; width: fit-content; }
+    .show-hover input { width: 16px; height: 16px; accent-color: var(--primary, #135780); }
+    .screen {
+      --ink: #151410;
+      --blue-ink: #064977;
+      --blue: #135780;
+      --sky: #c4e8f8;
+      position: relative;
+      isolation: isolate;
+      padding: 18px clamp(11px, 5vw, 30px) 22px;
+      overflow: hidden;
+      border-radius: 28px;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 3px 12px #251b1115;
+      color-scheme: light;
+    }
+    .corner {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      right: 0;
+      width: min(88px, 25%);
+      height: 100px;
+    }
+    h1, h2 { font-size: clamp(22px, 7vw, 30px); font-weight: 1000; line-height: 1.05; letter-spacing: -.048em; }
+    h1 { margin-bottom: 12px; }
+    .tasks { padding: 0; list-style: none; display: grid; gap: 7px; }
+    .task {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: 19px minmax(0, 1fr) auto 18px;
+      align-items: center;
+      gap: 6px;
+      min-height: 59px;
+      padding: 7px 11px;
+      font-weight: 1000;
+    }
+    .task.done { --row-edge: #e7f8ef; color: var(--done-ink); font-weight: 820; }
+    .task.current { --row-edge: var(--blue); color: #fff; }
+    .task.next { --row-edge: var(--sky); color: var(--blue-ink); }
+    .task.later { --row-edge: #807d7560; color: #5e5b55; font-weight: 820; }
+    .task:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 2px; border-radius: 13px; }
+    .art {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 2px #251b1115);
+    }
+    .frame { fill: none; stroke: var(--row-edge); stroke-width: 1.25; }
+    .hover-ink { opacity: 0; transition: opacity 240ms cubic-bezier(.24, .58, .32, 1); }
+    .is-previewing .hover-ink { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { .hover-ink { transition: none; } }
+    .name { display: block; font-size: clamp(15px, 4.9vw, 20px); line-height: 1.08; letter-spacing: -.025em; }
+    .status { display: block; margin-top: 2px; font-size: 13px; font-weight: 850; }
+    .icon {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .duration { min-width: 6em; padding: 3px 5px; text-align: center; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    :is(.current, .next) .duration { position: relative; isolation: isolate; color: var(--blue-ink); }
+    .duration .art { fill: #fff; filter: none; }
+    .timer { margin-top: 18px; padding-top: 16px; border-top: 1px solid #dfddd8; }
+    .badges { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .badge {
+      position: relative;
+      isolation: isolate;
+      display: inline-flex;
+      align-items: center;
+      gap: .45em;
+      padding: .42em .74em;
+      color: var(--blue-ink);
+      font-size: clamp(17px, 5vw, 23px);
+      font-weight: 950;
+    }
+    .badge.done { color: var(--done-ink); }
+    .badge .art { filter: none; }
+  </style>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <pattern id="task-in-progress-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#135780"/>
+        <g fill="#fff" opacity=".30">
+          <path d="M-4 53C2 38 18 13 21 4C21 14 9 38-4 58ZM7 61C16 49 23 36 29 27C28 38 16 55 10 61ZM21 61C24 53 36 35 41 21C42 32 29 55 25 61Z"/>
+          <path opacity=".85" d="M34 60C42 50 45 40 52 30C53 39 43 52 39 60ZM58 57C62 50 68 41 72 30C73 40 65 52 63 57Z"/>
+          <g fill="none" stroke="#fff" stroke-linecap="round">
+            <path stroke-width="1.65" d="M-1 29Q9 15 12 5M13 46Q26 28 32 10M25 45Q35 28 40 16"/>
+            <path opacity=".72" stroke-width=".9" d="M46 54Q53 45 57 35M55 53Q62 43 66 34M72 54Q78 46 80 41"/>
+            <path opacity=".58" d="M82 53Q87 46 88 42M93 53l3-6"/>
+          </g>
+        </g>
+      </pattern>
+      <g id="longitudinal-strokes" fill="currentColor">
+        <path d="M138 6C178 7 208 2 254-1C221 5 177 9 138 6Z"/>
+        <path opacity=".8" d="M191 11C237 8 277 8 324-1C305 6 244 13 191 11Z"/>
+        <path d="M72 58C113 54 169 51 225 54C175 56 120 55 72 61Z"/>
+        <path opacity=".78" d="M141 57C178 53 250 55 307 49C291 53 234 59 141 59Z"/>
+        <path d="M310 58C327 56 351 49 363 43L365 47C348 54 332 58 310 58Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".68" stroke-width="1.35" d="M82 5Q119 3 153 5M212 6Q253 4 286 1M307 9Q335 6 359-.5M55 55Q83 51 109 52M238 52Q278 51 301 47"/>
+          <path opacity=".82" stroke-width=".85" d="M155 11Q176 12 201 9M286 11Q321 9 341 5M29 55Q42 54 54 52M108 56Q144 53 167 53M311 53Q330 49 342 44"/>
+        </g>
+      </g>
+      <g id="completed-strokes" fill="currentColor">
+        <path d="M0 8C12 3 25 1 38 3C25 4 13 7 0 10Z"/>
+        <path opacity=".78" d="M9 18C19 13 30 12 42 13C31 15 20 17 9 20Z"/>
+        <path d="M2 38C12 33 22 32 31 34C21 35 12 38 2 40Z"/>
+        <path opacity=".72" d="M21 52C30 48 40 47 49 49C39 50 30 53 21 54Z"/>
+        <path d="M320 6C331 2 343 2 360 5C344 4 333 5 320 8Z"/>
+        <path opacity=".8" d="M333 16C342 12 351 12 360 14C351 14 343 16 333 18Z"/>
+        <path d="M339 35C347 32 354 32 361 34C354 34 347 36 339 37Z"/>
+        <path opacity=".7" d="M315 51C326 47 337 47 347 49C335 50 326 52 315 53Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".72" stroke-width=".9" d="M3 13Q17 7 30 7M5 43Q17 37 27 37M326 11Q341 7 355 8M334 41Q346 37 359 38"/>
+          <path opacity=".55" stroke-width=".65" d="M15 24Q25 20 35 21M324 27Q336 23 348 24M30 56Q39 53 48 53M309 4Q319 1 328 2"/>
+        </g>
+      </g>      <pattern id="task-next-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#c4e8f8"/>
+        <use href="#longitudinal-strokes" color="#064977" opacity=".18"/>
+      </pattern>
+      <pattern id="task-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#e7f8ef"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
+      </pattern>
+      <pattern id="badge-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#cfeadc"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
+      </pattern>
+      <g id="hover-hatch-lines">
+        <g fill="currentColor">
+          <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z"/>
+          <path opacity=".42" d="M15 10c-1.6 12 .9 24 .8 38q0 15-1.5 29c-.4-13 .2-23-.4-37C13 26 13 15 15 10Z"/>
+          <path opacity=".55" d="M28 2c-2.6 19-3.2 38-1.1 58q1.2 12 1.8 21c.8-13-.2-29-.5-45Q27.8 15 28 2Z"/>
+          <path opacity=".51" d="M45.5 20c-2.4 13-1.8 25-1.1 35q.5 11-.6 22C43 66 41.5 54 42 42q.4-15 3.5-22Z"/>
+          <path opacity=".45" d="M61 6c-1 9 1.4 20 2.4 34q1.5 17-.4 37c.1-16-.7-27-2.1-40Q58.9 14 61 6Z"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".5" stroke-width=".8" d="M9 3c1.3 19-1 34 .3 53m.1 6 1.1 16"/>
+          <path opacity=".4" stroke-width="1.35" d="M21.4 4c-1 19-.5 34 .2 50"/>
+          <path opacity=".55" stroke-width="1.05" d="M35 7c.9 13-1.2 29-.4 45q.4 14 .8 27"/>
+          <path opacity=".32" stroke-width=".7" d="M40 2q-1.5 15-1.2 28M49 33q-.6 15 0 39"/>
+          <path opacity=".48" stroke-width="1.15" d="M54 10c-.9 19 .6 39 .9 62"/>
+          <path opacity=".48" stroke-width=".82" d="M69 2c.7 13-.5 29 .4 44m.1 6q.6 12 0 26"/>
+        </g>
+      </g>
+      <g id="hover-hatch-strokes">
+        <use href="#hover-hatch-lines"/>
+        <use href="#hover-hatch-lines" transform="translate(0 164) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 187) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="-33"/>
+        <use href="#hover-hatch-lines" transform="translate(148 131) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="131"/>
+      </g>
+      <rect id="hover-hatch-ground" width="222" height="164"/>
+      <pattern id="hover-hatch" width="222" height="164" patternUnits="userSpaceOnUse" patternTransform="rotate(28) scale(1.06)">
+        <use href="#hover-hatch-ground" fill="#d9eff7"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-running" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#135780"/>
+        <use href="#hover-hatch-strokes" color="#fff" opacity=".32"/>
+      </pattern>
+      <pattern id="hover-hatch-next" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#c4e8f8"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-done" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#e7f8ef"/>
+        <use href="#hover-hatch-strokes" color="#6b9882"/>
+      </pattern>
+      <pattern id="hover-hatch-gray" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#efeeec"/>
+        <use href="#hover-hatch-strokes" color="#807d75"/>
+      </pattern>
+      <radialGradient id="hover-hatch-front">
+        <stop offset=".86" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <path id="tag-shape" d="M5 2.5C23 1 36 2.5 48 1.8C61 1.2 72 2.4 80 1.5Q84 2.8 83 6.8Q85 10 83 13.2Q84 17 82.2 21.9Q81.8 24.4 77 24.2C60 25.1 52 23.3 38 24.3C25 25.2 16 23.8 5 25Q1 24.3 1.9 20.6Q.2 17.3 1.5 14.3Q.2 10.7 1.6 7.4Q.4 3.6 5 2.5Z"/>
+      <path id="row" d="M19 2C79 1 123 2.5 178 2C241 1.5 285 .3 342 1.7Q358 2 358.5 18L358.4 40Q358.1 56.6 342 56.5C279 55.8 243 58 179 56.8C115 55.7 67 57.9 18 56.6Q2 56.4 1.6 41L1.5 18Q1.5 2 19 2Z"/>
+      <path id="badge" d="M25 2C76 .8 108 2 154 1.6Q178 1.5 178 20.5Q177.8 39.3 155 39C107 39.5 74 37.8 25 39Q1 39 1 20.5Q1.6 2.5 25 2Z"/>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m3 12 6 6 12-13"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 .2A9 9 0 0 1 21 12Zm-9-5.4v5.5l3.6 2.1"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m4 12 14.7.2m-5.8-6.1 6 6-6 6"/></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m3 21 1.4-5.8L17.9 2.6l3.5 3.8L8 19.2 3 21Zm1.4-5.8L8 19.2m7.1-14L19 9"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.5q-2-1-2 1.4V18q0 2.4 2 1.4l11.7-6.3q1.8-1.1 0-2.2Z"/></symbol>
+      <symbol id="later" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+    </defs>
+  </svg>
+  <main class="board">
+    <label class="show-hover"><input id="preview-hover" type="checkbox"> Показать наведение на «Готово»</label>
+
+    <section class="screen" aria-label="Список и таймер">
+      <svg class="corner" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#f6c0ca" d="M15-8h90v106c-12-4-21-14-25-25-7-17-21-23-35-31C28 32 17 21 15-8Z"/>
+      </svg>
+      <h1>Подзадачи</h1>
+      <ul class="tasks">
+        <li class="task done" tabindex="0" data-hover-preview="hover-hatch-done">
+          <svg class="art row-art" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true">
+            <use class="base" href="#row" fill="url(#task-done-fill)"/><use class="frame" href="#row"/>
+          </svg>
+          <svg class="icon" aria-hidden="true"><use href="#check"/></svg>
+          <span><strong class="name">Верхняя полка</strong><span class="status">Готово</span></span>
+          <time class="duration" datetime="PT45M">45 мин</time>
+          <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+        </li>
+        <li class="task current" tabindex="0" data-hover-preview="hover-hatch-running">
+          <svg class="art row-art" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true">
+            <use class="base" href="#row" fill="url(#task-in-progress-fill)"/><use class="frame" href="#row"/>
+          </svg>
+          <svg class="icon" aria-hidden="true"><use href="#clock"/></svg>
+          <span><strong class="name">Вещи на отдачу</strong><span class="status">В работе</span></span>
+          <time class="duration" datetime="PT1H20M">
+            <svg class="art" viewBox="0 0 84 26" preserveAspectRatio="none" aria-hidden="true"><use href="#tag-shape"/></svg>1 ч 20 мин
+          </time>
+          <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+        </li>
+        <li class="task next" tabindex="0" data-hover-preview="hover-hatch-next">
+          <svg class="art row-art" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true">
+            <use class="base" href="#row" fill="url(#task-next-fill)"/><use class="frame" href="#row"/>
+          </svg>
+          <svg class="icon" aria-hidden="true"><use href="#next"/></svg>
+          <span><strong class="name">Нижние коробки</strong><span class="status">Дальше</span></span>
+          <time class="duration" datetime="PT1H45M">
+            <svg class="art" viewBox="0 0 84 26" preserveAspectRatio="none" aria-hidden="true"><use href="#tag-shape"/></svg>1 ч 45 мин
+          </time>
+          <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+        </li>
+        <li class="task later" tabindex="0" data-hover-preview="hover-hatch-gray">
+          <svg class="art row-art" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true">
+            <use class="base" href="#row" fill="#fff"/><use class="frame" href="#row"/>
+          </svg>
+          <svg class="icon" aria-hidden="true"><use href="#later"/></svg>
+          <strong class="name">Разобрать обувь</strong>
+          <time class="duration" datetime="PT1H">1 ч</time>
+          <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+        </li>
+      </ul>
+      <section class="timer" aria-label="Статус таймера">
+        <h2>Бейджи таймера</h2>
+        <div class="badges">
+          <div class="badge">
+            <svg class="art" viewBox="0 0 180 41" preserveAspectRatio="none" aria-hidden="true"><use href="#badge" fill="url(#task-next-fill)"/></svg>
+            <svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+            В работе
+          </div>
+          <div class="badge done">
+            <svg class="art" viewBox="0 0 180 41" preserveAspectRatio="none" aria-hidden="true"><use href="#badge" fill="url(#badge-done-fill)"/></svg>
+            <svg class="icon" aria-hidden="true"><use href="#check"/></svg>
+            Завершено
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script>
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const targets = [...document.querySelectorAll('[data-hover-preview]')];
+    const previewHover = document.querySelector('#preview-hover');
+    const hatchTransform = document.querySelector('#hover-hatch').getAttribute('patternTransform');
+    let touchPreview;
+
+    for (const [index, target] of targets.entries()) {
+      const art = target.querySelector('.row-art');
+      const { width, height } = art.viewBox.baseVal;
+      const pattern = document.createElementNS(svgNamespace, 'pattern');
+      pattern.id = 'preview-hatch-' + index;
+      pattern.setAttribute('href', '#' + target.dataset.hoverPreview);
+      const mask = document.createElementNS(svgNamespace, 'mask');
+      const front = document.createElementNS(svgNamespace, 'ellipse');
+      const ink = art.querySelector('.base').cloneNode();
+      mask.id = 'hover-mask-' + index;
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+      mask.setAttribute('x', 0);
+      mask.setAttribute('y', 0);
+      mask.setAttribute('width', width);
+      mask.setAttribute('height', height);
+      front.setAttribute('fill', 'url(#hover-hatch-front)');
+      mask.append(front);
+      ink.setAttribute('class', 'hover-ink');
+      ink.setAttribute('fill', 'url(#' + pattern.id + ')');
+      ink.setAttribute('mask', 'url(#' + mask.id + ')');
+      art.append(mask, pattern);
+      art.insertBefore(ink, art.querySelector('.frame'));
+      let wave;
+      function reveal(event) {
+        const bounds = art.getBoundingClientRect();
+        const x = event ? event.clientX - bounds.left : bounds.width / 2;
+        const y = event ? event.clientY - bounds.top : bounds.height / 2;
+        const sx = width / bounds.width;
+        const sy = height / bounds.height;
+        pattern.setAttribute('patternTransform', 'scale(' + sx + ' ' + sy + ') ' + hatchTransform);
+        const reach = Math.hypot(Math.max(x, bounds.width - x), Math.max(y, bounds.height - y)) / .86;
+        front.setAttribute('cx', x * sx);
+        front.setAttribute('cy', y * sy);
+        front.setAttribute('rx', reach * sx);
+        front.setAttribute('ry', reach * sy);
+        wave?.cancel();
+        if (!reduceMotion.matches) {
+          wave = front.animate(
+            [{ rx: '0px', ry: '0px' }, { rx: reach * sx + 'px', ry: reach * sy + 'px' }],
+            { duration: 560, easing: 'cubic-bezier(.23,.61,.35,1)' },
+          );
+        }
+        target.classList.add('is-previewing');
+      }
+
+      function hide() {
+        if (!target.matches('.done') || !previewHover.checked) target.classList.remove('is-previewing');
+      }
+
+      if (target.matches('.done')) previewHover.addEventListener('change', () => {
+        if (previewHover.checked) reveal();
+        else hide();
+      });
+
+      target.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') reveal(event);
+      });
+      target.addEventListener('pointerleave', event => {
+        if (event.pointerType !== 'touch' && !target.matches(':focus-visible')) hide();
+      });
+      target.addEventListener('focus', () => {
+        if (target.matches(':focus-visible')) reveal();
+      });
+      target.addEventListener('blur', () => {
+        if (!target.matches(':hover') && touchPreview?.target !== target) hide();
+      });
+      target.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'touch') return;
+        touchPreview?.hide();
+        if (touchPreview?.target === target) {
+          touchPreview = null;
+        } else {
+          touchPreview = { target, hide };
+          reveal(event);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

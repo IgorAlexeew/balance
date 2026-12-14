@@ -2,7 +2,12 @@ import type { Prisma, Reminder } from '@prisma/client'
 import type { ReminderDTO, ReminderType, TaskDTO, TaskPriority, TaskStatus } from '@balance/contracts'
 import { parseDaysOfWeek } from '../reminders/schedule'
 
-export const TASK_INCLUDE = { reminder: true, assignee: true, createdBy: true } as const
+export const TASK_INCLUDE = {
+  steps: { orderBy: { position: 'asc' } },
+  reminder: true,
+  assignee: true,
+  createdBy: true,
+} as const
 export type TaskWithRelations = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>
 
 function reminderToDTO(r: Reminder): ReminderDTO {
@@ -19,6 +24,14 @@ function reminderToDTO(r: Reminder): ReminderDTO {
 export function taskToDTO(t: TaskWithRelations): TaskDTO {
   return {
     id: t.id,
+    steps: t.steps.map(({ id, title, minutes, elapsedMs, startedAt, done }) => ({
+      id,
+      title,
+      minutes,
+      elapsedMs,
+      startedAt: startedAt?.toISOString() ?? null,
+      done,
+    })),
     title: t.title,
     description: t.description,
     status: t.status as TaskStatus,

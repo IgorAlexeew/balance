@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
-import type { TaskFilter, taskCreateSchema, taskUpdateSchema } from '@balance/contracts'
+import type { StepCommand, TaskFilter, taskCreateSchema, taskUpdateSchema } from '@balance/contracts'
 import type { z } from 'zod'
 import { badRequest, notFound } from '../../common/api-error'
 import { PrismaService } from '../../prisma/prisma.service'
 import { AccessService } from '../access/access.service'
 import { reminderData } from '../reminders/reminder-data'
 import { RemindersService } from '../reminders/reminders.service'
+import { applyStepCommand, pauseRunning } from './task-steps'
 import { compareTasks, TASK_INCLUDE, taskToDTO } from './task.mapper'
 
 type CreateInput = z.output<typeof taskCreateSchema>
@@ -55,6 +56,11 @@ export class TasksService {
       const task = await tx.task.create({
         data: {
           title: input.title,
+          steps: {
+            create:
+              input.steps?.map((step, position) => ({ ...step, position, done: input.status === 'done' })) ??
+              [],
+          },
           description: input.description ?? null,
           status: input.status,
           priority: input.priority,
@@ -113,6 +119,9 @@ export class TasksService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (data.status === 'done') {
+        await pauseRunning(tx, existing.id, new Date())
+      }
       if (reminder !== undefined) {
         await tx.reminder.deleteMany({ where: { taskId: existing.id } })
         if (reminder) data.reminder = { create: reminderData(reminder) }
@@ -122,6 +131,35 @@ export class TasksService {
       return tx.task.findUniqueOrThrow({ where: { id: existing.id }, include: TASK_INCLUDE })
     })
     return taskToDTO(updated)
+  }
+
+  async changeStep(userId: string, id: string, command: StepCommand) {
+    return this.prisma.$transaction(async (tx) => {
+      // Read ownership and the current list in the same transaction as the change.
+      const task = await tx.task.findFirst({
+        where: {
+          id,
+          OR: [{ groupId: null, createdById: userId }, { group: { members: { some: { userId } } } }],
+        },
+        include: TASK_INCLUDE,
+      })
+      if (!task) throw notFound('Задача не найдена')
+      await applyStepCommand(tx, task, command)
+      const steps = await tx.taskStep.findMany({ where: { taskId: id }, select: { done: true } })
+      const allDone = steps.length > 0 && steps.every((step) => step.done)
+      const shouldReopen = ['add', 'start', 'reopen'].includes(command.action)
+      const status = allDone ? 'done' : shouldReopen ? 'todo' : task.status
+      const changed = status !== task.status
+      await tx.task.update({
+        where: { id },
+        data: {
+          updatedAt: new Date(),
+          ...(changed ? { status, completedAt: status === 'done' ? new Date() : null } : {}),
+        },
+      })
+      if (changed) await this.reminders.rescheduleTask(id, tx)
+      return taskToDTO(await tx.task.findUniqueOrThrow({ where: { id }, include: TASK_INCLUDE }))
+    })
   }
 
   async remove(userId: string, id: string) {

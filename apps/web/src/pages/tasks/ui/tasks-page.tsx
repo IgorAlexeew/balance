@@ -1,112 +1,158 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { CheckCircle2, ListTodo, Plus } from 'lucide-react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
+import { Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
-import { useViewer } from '@/entities/session'
-import { useTasks } from '@/entities/task'
+import { taskKeys, useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
-import { TaskCard } from '@/widgets/task-list'
-import { useDialogState } from '@/shared/lib/use-dialog-state'
+import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
+import { animateUnlessReduced } from '@/shared/lib/motion'
+import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { Skeleton } from '@/shared/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { PageHeading } from '@/shared/ui/notebook'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { useTaskFilter } from './use-task-filter'
 
-const FILTER_LABELS: Record<TaskFilter, string> = {
-  all: 'Все',
-  todo: 'Активные',
-  overdue: 'Просроченные',
-  done: 'Выполненные',
-}
-
-const EMPTY_STATES: Record<TaskFilter, { icon: typeof ListTodo; title: string; hint: string }> = {
+const filters: Record<TaskFilter, { label: string; title: string; hint: string }> = {
   all: {
-    icon: ListTodo,
-    title: 'Задач пока нет',
-    hint: 'Создайте первую задачу и настройте гибкое напоминание',
+    label: 'Все',
+    title: 'Начните с одного дела',
+    hint: 'К задаче можно добавить шаги и выделить время на каждый.',
   },
   todo: {
-    icon: ListTodo,
-    title: 'Активных задач пока нет',
-    hint: 'Добавьте задачу — она появится в этом списке',
+    label: 'Активные',
+    title: 'Открытых задач нет',
+    hint: 'Здесь будут дела, которые вы запланировали или уже начали.',
   },
-  overdue: {
-    icon: CheckCircle2,
-    title: 'Нет просроченных задач — отлично!',
-    hint: 'Все задачи выполняются в срок',
+  done: {
+    label: 'Выполненные',
+    title: 'Готовых задач пока нет',
+    hint: 'Отметьте дело галочкой или завершите последний шаг.',
   },
-  done: { icon: CheckCircle2, title: 'Выполненных задач пока нет', hint: 'Отмечайте задачи выполненными' },
+  overdue: { label: 'Просроченные', title: 'Всё в срок', hint: 'Просроченных задач нет.' },
+}
+
+// Radix keeps the outgoing panel for its last brush stroke. Keep its own query and focus targets
+// separate from the incoming list, even if a different filter is chosen before the response arrives.
+function TaskResults({
+  filter,
+  groupId,
+  onEdit,
+  onReady,
+}: {
+  onReady?: () => void
+  filter: TaskFilter
+  groupId: string | null
+  onEdit: (task?: TaskDTO) => void
+}) {
+  const query = useTasks(filter, groupId)
+  useLayoutEffect(() => {
+    if (!query.isPending) onReady?.()
+  }, [onReady, query.isPending])
+
+  if (query.isError)
+    return (
+      <TaskPlaceholder title="Задачи не загрузились" hint={query.error.message}>
+        <Button variant="outline" onClick={() => void query.refetch()}>
+          Повторить
+        </Button>
+      </TaskPlaceholder>
+    )
+  if (query.isPending) return <LoadingTasks />
+  if (query.data.length)
+    return <NotebookList key={groupId ?? 'personal'} tasks={query.data} onEdit={onEdit} />
+
+  return (
+    <TaskPlaceholder {...filters[filter]} checked={filter === 'overdue'}>
+      {(filter === 'all' || filter === 'todo') && (
+        <Button {...dialogTriggerProps} variant="outline" onClick={() => onEdit()}>
+          <Plus />
+          Создать задачу
+        </Button>
+      )}
+    </TaskPlaceholder>
+  )
 }
 
 export function TasksPage() {
-  const { data: viewer } = useViewer()
+  const { filter, select } = useTaskFilter()
   const { groupId, group } = useActiveGroup()
-  const [filter, setFilter] = useState<TaskFilter>('all')
+  const busy = useIsFetching({ queryKey: taskKeys.list(filter, groupId ?? 'personal') }) > 0
   const dialog = useDialogState<TaskDTO>()
-  const tasksQuery = useTasks(filter, groupId)
-  const tasks = tasksQuery.data ?? []
-  const empty = EMPTY_STATES[filter]
+  const create = () => dialog.openWith()
+  const results = useRef<HTMLDivElement>(null)
+
+  const revealResults = useCallback(() => {
+    const box = results.current
+    if (!box?.style.height) return
+    const from = parseFloat(box.style.height)
+    box.style.height = ''
+    const to = box.getBoundingClientRect().height
+    if (Math.abs(to - from) < 1) return
+    // Let the old ink start fading before moving the lower edge of the page.
+    animateUnlessReduced(
+      box,
+      { height: [from + 'px', to + 'px'], overflow: ['clip', 'clip'] },
+      {
+        delay: 75,
+        fill: 'backwards',
+        duration: 310,
+        easing: 'cubic-bezier(0.27, 0.58, 0.24, 1)',
+      },
+    )
+  }, [])
+
+  function changeFilter(value: string) {
+    // Capture even a half-drawn page before switching. Its contents always stay at 1:1.
+    const box = results.current
+    if (box) {
+      box.dataset.from = box.querySelector('[role=tabpanel]:not([inert]) > .blank-tasks') ? 'sketch' : 'list'
+      box.style.height = matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? ''
+        : box.getBoundingClientRect().height + 'px'
+      box.getAnimations().forEach((animation) => animation.cancel())
+    }
+    select(value)
+  }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">Задачи</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{group ? group.name : 'Личные задачи'}</p>
-        </div>
-        <Button size="sm" className="gap-1.5" onClick={() => dialog.openWith()}>
-          <Plus className="size-4" />
+    <div className="task-index">
+      <PageHeading title="Задачи" scope={groupId ? (group?.name ?? 'Задачи семьи') : 'Личные задачи'}>
+        <Button {...dialogTriggerProps} onClick={create}>
+          <Plus />
           Новая задача
         </Button>
-      </div>
-
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as TaskFilter)}>
-        <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:h-9 sm:w-auto">
+      </PageHeading>
+      <Tabs value={filter} onValueChange={changeFilter}>
+        <TabsList aria-label="Статус задач">
           {TASK_FILTERS.map((f) => (
             <TabsTrigger key={f} value={f}>
-              {FILTER_LABELS[f]}
+              {filters[f].label}
             </TabsTrigger>
           ))}
         </TabsList>
-      </Tabs>
-
-      {tasksQuery.isLoading ? (
-        <div className="space-y-2.5">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+        <div
+          ref={results}
+          className="task-results"
+          onFocusCapture={(event) => {
+            if (event.target.matches(':focus-visible')) {
+              event.currentTarget.getAnimations().forEach((animation) => animation.cancel())
+            }
+          }}
+        >
+          {TASK_FILTERS.map((f) => (
+            <TabsContent key={f} value={f} inert={f !== filter} aria-busy={f === filter && busy}>
+              <TaskResults
+                onReady={f === filter ? revealResults : undefined}
+                filter={f}
+                groupId={groupId}
+                onEdit={dialog.openWith}
+              />
+            </TabsContent>
           ))}
         </div>
-      ) : tasks.length === 0 ? (
-        <Card className="py-0">
-          <EmptyState
-            icon={empty.icon}
-            title={empty.title}
-            description={empty.hint}
-            action={
-              <Button size="sm" variant="outline" onClick={() => dialog.openWith()}>
-                <Plus className="size-3.5" />
-                Создать задачу
-              </Button>
-            }
-          />
-        </Card>
-      ) : (
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.04 } } }}
-          className="space-y-2.5"
-        >
-          {tasks.map((t) => (
-            <motion.div key={t.id} variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 } }}>
-              <TaskCard task={t} currentUserId={viewer?.id ?? null} onEdit={dialog.openWith} />
-            </motion.div>
-          ))}
-        </motion.div>
-      )}
-
+      </Tabs>
+      <TaskWorkspace />
       <TaskDialog key={dialog.key} open={dialog.open} onOpenChange={dialog.setOpen} task={dialog.target} />
     </div>
   )

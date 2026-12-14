@@ -6,6 +6,6 @@ export function useMarkNotificationsRead() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: NotificationsMarkReadInput) => notificationApi.markRead(input),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
   })
 }

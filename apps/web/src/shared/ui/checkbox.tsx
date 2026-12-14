@@ -1,26 +1,20 @@
-import * as React from 'react'
-import { cn } from '@/shared/lib/cn'
-import { CheckIcon } from 'lucide-react'
+import type { ComponentProps } from 'react'
 import { Checkbox as CheckboxPrimitive } from 'radix-ui'
 
-function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+export function Checkbox(props: ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      className={cn(
-        'peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary',
-        className,
-      )}
-      {...props}
-    >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        <CheckIcon className="size-3.5" />
+    <CheckboxPrimitive.Root data-slot="checkbox" {...props}>
+      <svg className="check-box" viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M7.2 3.6 20 3q5-.3 5.1 5.2l.6 11.6q.2 5.2-5 5.2l-12.5.4Q3 25.8 3 21l-.7-12Q2 3.8 7.2 3.6Z" />
+        <path className="check-hatch" d="M9 15l-2.3 4m6.3-5-4.1 7m6.4-3.5L13.4 21" />
+      </svg>
+      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" forceMount>
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path className="check-mark" pathLength="1" d="M6.7 14.4q2 2.5 5.3 5.4L23.8 6.3" />
+          <path className="check-echo" pathLength="1" d="M12.4 21.4q5.2-4.9 8.3-9" />
+          <path className="check-dash" d="M8 14.5 20 14" />
+        </svg>
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )
 }
-
-export { Checkbox }

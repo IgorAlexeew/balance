@@ -2,3 +2,6 @@ pnpm-lock.yaml
 dist
 coverage
 apps/api/prisma/migrations
+
+# Preserve archived HTML, CSS, JS and imported design studies.
+референсы/

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { initials } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
 import { Avatar as AvatarPrimitive } from 'radix-ui'
 
@@ -79,7 +80,7 @@ function AvatarGroupCount({ className, ...props }: React.ComponentProps<'div'>) 
     <div
       data-slot="avatar-group-count"
       className={cn(
-        'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3',
+        'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground ring-2 ring-background [&>svg]:size-4',
         className,
       )}
       {...props}
@@ -88,3 +89,22 @@ function AvatarGroupCount({ className, ...props }: React.ComponentProps<'div'>) 
 }
 
 export { Avatar, AvatarImage, AvatarFallback, AvatarBadge, AvatarGroup, AvatarGroupCount }
+
+export function Portrait({ name, image }: { name?: string | null; image?: string | null }) {
+  return (
+    <span className="portrait" aria-hidden="true">
+      <Avatar>
+        {image && <AvatarImage src={image} alt="" />}
+        <AvatarFallback>{initials(name)}</AvatarFallback>
+      </Avatar>
+      <svg viewBox="0 0 52 52" fill="none" strokeLinecap="round">
+        <path
+          d="M37 5C22-2 2 7 3 26c0 11 8 22 21 23 17 2 27-12 25-26a21 21 0 0 0-13-17"
+          stroke="var(--outline,#154f73)"
+          strokeWidth="2.1"
+        />
+        <path d="M2 32q2 11 14 15M28 1q8 0 13 5" stroke="var(--contour,#5d9bb8)" strokeWidth="1.5" />
+      </svg>
+    </span>
+  )
+}

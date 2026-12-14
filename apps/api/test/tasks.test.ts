@@ -123,3 +123,63 @@ describe('tasks', () => {
     expect(await db.reminder.count()).toBe(0)
   })
 })
+
+describe('шаги задачи', () => {
+  it('проверяет доступ и принадлежность шага, ставит предыдущий таймер на паузу', async () => {
+    const app = await testApp()
+    const owner = await createUser('Olga')
+    const member = await createUser('Max')
+    const other = await createUser('Dima')
+    const group = await createGroup(owner.id, [member.id])
+    const a = await clientFor(app, owner.id)
+    const b = await clientFor(app, member.id)
+    const c = await clientFor(app, other.id)
+    const steps = [
+      { title: 'Открыть файл', minutes: 5 },
+      { title: 'Написать план', minutes: 20 },
+    ]
+    const { body: task } = await a.post('/tasks', { title: 'Доклад', groupId: group.id, steps })
+    const { body: personal } = await a.post('/tasks', { title: 'Другое', steps })
+    const url = '/tasks/' + task.id + '/steps'
+    const id = task.steps[0].id
+    const next = task.steps[1].id
+    expect((await c.post(url, { action: 'start', id })).status).toBe(404)
+    expect((await b.post(url, { action: 'remove', id: personal.steps[0].id })).status).toBe(404)
+    expect((await b.post('/tasks/' + personal.id + '/steps', { action: 'add', ...steps[0] })).status).toBe(
+      404,
+    )
+    expect((await b.post(url, { action: 'add', title: ' ', minutes: 10 })).status).toBe(400)
+    expect((await b.post(url, { action: 'edit', id, title: 'Шаг', minutes: 120 })).status).toBe(400)
+    const started = await b.post(url, { action: 'start', id })
+    expect(started.body.steps[0].startedAt).toBeTruthy()
+    expect((await b.post(url, { action: 'start', id })).body.steps[0].startedAt).toBe(
+      started.body.steps[0].startedAt,
+    )
+    await db.taskStep.update({ where: { id }, data: { startedAt: new Date(Date.now() - 3200) } })
+    const switched = await a.post(url, { action: 'start', id: next })
+    expect(switched.body.steps[0].elapsedMs).toBeGreaterThanOrEqual(3200)
+    expect(switched.body.steps[0].startedAt).toBeNull()
+    expect(switched.body.steps[1].startedAt).toBeTruthy()
+    expect((await a.post(url, { action: 'pause', id: next })).body.steps[1].startedAt).toBeNull()
+    expect((await b.post(url, { action: 'reset', id })).body.steps[0].elapsedMs).toBe(0)
+    await a.post(url, { action: 'finish', id })
+    const done = await a.post(url, { action: 'finish', id: next })
+    expect(done.body.status).toBe('done')
+    expect(done.body.completedAt).toBeTruthy()
+    await db.taskStep.update({ where: { id }, data: { elapsedMs: 3500 } })
+    const reopened = await b.post(url, { action: 'reopen', id })
+    expect(reopened.body.completedAt).toBeNull()
+    expect(reopened.body.steps.find((step: { id: string }) => step.id === id)).toMatchObject({
+      elapsedMs: 0,
+      startedAt: null,
+      done: false,
+    })
+    expect((await b.post(url, { action: 'remove', id })).body.steps).toHaveLength(1)
+    expect((await b.post(url, { action: 'add', title: 'Выводы', minutes: 5 })).body.status).toBe('todo')
+    expect(
+      (await a.post(url, { action: 'edit', id: next, title: 'Введение', minutes: 25 })).body.steps[0].title,
+    ).toBe('Введение')
+    await a.del('/tasks/' + task.id)
+    expect(await db.taskStep.count({ where: { taskId: task.id } })).toBe(0)
+  })
+})

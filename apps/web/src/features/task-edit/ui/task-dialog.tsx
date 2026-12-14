@@ -1,27 +1,23 @@
+import { Disclosure } from '@/shared/ui/disclosure'
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BellRing } from 'lucide-react'
+import { ChevronRight, User, Users } from '@/shared/ui/pen-icons'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
-import { REMINDER_TYPES, TASK_PRIORITIES } from '@balance/contracts'
+import { TASK_PRIORITIES } from '@balance/contracts'
 import type { TaskCreateInput, TaskDTO, TaskPriority } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
-import {
-  describeOffset,
-  describeWeekdays,
-  PRIORITY_LABELS,
-  REMINDER_TYPE_LABELS,
-  taskApi,
-  taskKeys,
-} from '@/entities/task'
-import { fmtDateTime, WEEKDAY_FULL, WEEKDAY_SHORT } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/button'
+import { PRIORITY_LABELS, taskApi, taskKeys } from '@/entities/task'
+import { todayLocalDate } from '@/shared/lib/format'
+import { Button, SubmitButton } from '@/shared/ui/button'
 import { DateTimePicker } from '@/shared/ui/date-picker'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
+  useDialogError,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
@@ -34,34 +30,44 @@ import {
   FieldSeparator,
 } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
+import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
 import {
-  DEFAULT_TIME,
   NO_ASSIGNEE,
-  NO_REMINDER,
   taskFormDefaults,
   taskFormSchema,
   toTaskInput,
   type TaskFormValues,
 } from '../model/task-form'
 
-const OFFSET_PRESETS = ['15', '30', '60', '120', '240', '1440', '2880', '10080']
+import { TaskReminder } from './task-reminder'
+import { TaskSteps } from './task-steps'
 
-function reminderHint(r: TaskFormValues['reminder']): string | null {
-  switch (r.type) {
-    case 'at_deadline':
-      return 'Напомним в момент наступления срока'
-    case 'before':
-      return `Напомним за ${describeOffset(Number(r.offset))} до срока`
-    case 'weekly':
-      return r.days.length && r.time ? `По ${describeWeekdays(r.days)} в ${r.time}` : null
-    case 'once':
-      return r.fireAt ? `Один раз — ${fmtDateTime(new Date(r.fireAt).toISOString())}` : null
-    default:
-      return null
-  }
+const priorityHatch = {
+  low: 'm9 10 2.4-4.1',
+  medium: 'M8 10.1 10.5 6m.7 4.5 2.2-4',
+  high: 'M8 10.1 10.6 6m.5 4.5 2.5-4m.5 4.8 2.3-4',
+}
+function PriorityFlag({ priority }: { priority: TaskPriority }) {
+  return (
+    <svg className="priority-flag" data-priority={priority} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4.6 3.5c5.8-3.4 9.4 3.6 17 0l-2.6 5 2.3 5.2c-7.3 2.5-10.1-3.2-15.8.2Z"
+        fill="currentColor"
+        stroke="#264d60"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M4.6 3.5 6 21" fill="none" stroke="#264d60" strokeWidth="2.25" strokeLinecap="round" />
+      {priority === 'urgent' ? (
+        <path d="M12.3 6.4 12.2 9m-.2 2.3v.1" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d={priorityHatch[priority]} stroke="#fffefa" strokeWidth="1.3" strokeLinecap="round" />
+      )}
+    </svg>
+  )
 }
 
 /**
@@ -72,37 +78,47 @@ export function TaskDialog({
   open,
   onOpenChange,
   task,
+  today = false,
 }: {
+  today?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   task: TaskDTO | null
 }) {
   const queryClient = useQueryClient()
-  const { group: activeGroup, groups } = useActiveGroup()
+  const { groupId: activeGroupId, groups } = useActiveGroup()
   // Группа задачи при редактировании, иначе — активный контекст
-  const groupId = task ? task.groupId : (activeGroup?.id ?? null)
-  const members = groups.find((g) => g.id === groupId)?.members ?? []
+  const groupId = task ? task.groupId : activeGroupId
+  const group = groups.find((g) => g.id === groupId)
+  const members = group?.members ?? []
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: taskFormDefaults(task),
+    defaultValues: {
+      ...taskFormDefaults(task),
+      ...(!task && today ? { deadline: todayLocalDate() + 'T23:59' } : {}),
+    },
   })
-  const reminder = useWatch({ control: form.control, name: 'reminder' })
+
+  const [showOptions, setShowOptions] = useState(Boolean(task))
   const assigneeId = useWatch({ control: form.control, name: 'assigneeId' })
 
+  const failure = useDialogError()
   const save = useMutation({
     mutationFn: (input: TaskCreateInput) => (task ? taskApi.update(task.id, input) : taskApi.create(input)),
     onSuccess: () => {
-      toast.success(task ? 'Задача обновлена' : 'Задача создана')
+      // A receipt written on the cover should scroll away with its title.
+      // An edit made further down the list still needs a visible confirmation.
+      toast.success(task ? 'Задача обновлена' : 'Задача создана', {
+        className: today && window.scrollY === 0 ? 'cover-receipt' : undefined,
+      })
       onOpenChange(false)
       void queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: failure.onError,
+    onMutate: failure.onMutate,
   })
 
-  const offsetOptions = OFFSET_PRESETS.includes(reminder.offset)
-    ? OFFSET_PRESETS
-    : [reminder.offset, ...OFFSET_PRESETS]
   const assigneeOptions = [
     { value: NO_ASSIGNEE, label: 'Не назначен' },
     ...members.map((m) => ({ value: m.userId, label: m.name ?? 'Участник' })),
@@ -110,25 +126,40 @@ export function TaskDialog({
   if (assigneeId !== NO_ASSIGNEE && !members.some((m) => m.userId === assigneeId)) {
     assigneeOptions.push({ value: assigneeId, label: task?.assigneeName ?? 'Исполнитель' })
   }
-  const showTime = reminder.type === 'daily' || reminder.type === 'morning' || reminder.type === 'weekly'
-  const hint = reminderHint(reminder)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="task-editor">
         <DialogHeader>
           <DialogTitle>{task ? 'Редактирование' : 'Новая задача'}</DialogTitle>
-          <DialogDescription>
-            {groupId ? 'Задача видна всем участникам группы' : 'Личная задача — видна только вам'}
+          <DialogDescription className="task-scope">
+            {groupId ? (
+              <>
+                <Users />
+                <span>Видна всем участникам группы{group && ' «' + group.name + '»'}</span>
+              </>
+            ) : (
+              <>
+                <User />
+                Видна только вам
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <form
           noValidate
-          onSubmit={form.handleSubmit((v) => save.mutate(toTaskInput(v, groupId)))}
+          onSubmit={form.handleSubmit(
+            (v) => {
+              if (!save.isPending) save.mutate(toTaskInput(v, groupId))
+            },
+            (errors) => {
+              if (errors.reminder || errors.description) setShowOptions(true)
+            },
+          )}
           className="grid gap-4"
         >
-          <FieldGroup className="-mr-1 max-h-[60vh] gap-4 overflow-y-auto pr-1">
+          <FieldGroup className="gap-4">
             <Controller
               name="title"
               control={form.control}
@@ -139,32 +170,17 @@ export function TaskDialog({
                     {...field}
                     id="task-title"
                     maxLength={200}
-                    placeholder="Например, оплатить квитанцию"
+                    placeholder="Оплатить квитанцию"
                     aria-invalid={fieldState.invalid}
+                    aria-describedby={fieldState.invalid ? 'task-title-error' : undefined}
                     autoFocus
                   />
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError id="task-title-error" errors={[fieldState.error]} />
                 </Field>
               )}
             />
 
-            <Controller
-              name="description"
-              control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel htmlFor="task-description">Описание</FieldLabel>
-                  <Textarea
-                    {...field}
-                    id="task-description"
-                    rows={2}
-                    maxLength={2000}
-                    placeholder="Необязательно"
-                  />
-                </Field>
-              )}
-            />
-
+            {!task && <TaskSteps form={form} />}
             <Controller
               name="deadline"
               control={form.control}
@@ -173,6 +189,9 @@ export function TaskDialog({
                   <FieldLabel htmlFor="task-deadline">Срок</FieldLabel>
                   <DateTimePicker
                     id="task-deadline"
+                    ref={field.ref}
+                    timeLabel="Время срока"
+                    descriptionId={fieldState.invalid ? 'task-deadline-error' : undefined}
                     value={field.value}
                     onChange={field.onChange}
                     placeholder="Без срока"
@@ -180,191 +199,104 @@ export function TaskDialog({
                     invalid={fieldState.invalid}
                     clearable
                   />
-                  <FieldError errors={[fieldState.error]} />
+                  <FieldError id="task-deadline-error" errors={[fieldState.error]} />
                 </Field>
               )}
             />
 
-            <div className={groupId ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4'}>
-              <Controller
-                name="priority"
-                control={form.control}
-                render={({ field }) => (
-                  <Field>
-                    <FieldLabel htmlFor="task-priority">Приоритет</FieldLabel>
-                    <Select value={field.value} onValueChange={(v) => field.onChange(v as TaskPriority)}>
-                      <SelectTrigger id="task-priority" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TASK_PRIORITIES.map((p) => (
-                          <SelectItem key={p} value={p}>
-                            {PRIORITY_LABELS[p]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              />
-              {groupId && (
+            <Disclosure
+              className="more-task-options"
+              open={showOptions}
+              onToggle={(event) => setShowOptions(event.currentTarget.open)}
+            >
+              <summary>
+                <ChevronRight />
+                <BrushLabel>Описание, приоритет{groupId ? ', исполнитель' : ''} и напоминание</BrushLabel>
+              </summary>
+              <FieldGroup className="gap-4 mt-4">
                 <Controller
-                  name="assigneeId"
+                  name="description"
                   control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="task-assignee">Исполнитель</FieldLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger id="task-assignee" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {assigneeOptions.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FieldDescription>Напоминание придёт исполнителю</FieldDescription>
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="task-description">Описание</FieldLabel>
+                      <Textarea
+                        {...field}
+                        id="task-description"
+                        rows={2}
+                        maxLength={2000}
+                        placeholder="Необязательно"
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={fieldState.invalid ? 'task-description-error' : undefined}
+                      />
+                      <FieldError id="task-description-error" errors={[fieldState.error]} />
                     </Field>
                   )}
                 />
-              )}
-            </div>
 
-            <FieldSeparator />
-
-            <Controller
-              name="reminder.type"
-              control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel htmlFor="task-reminder">
-                    <BellRing className="size-4 text-primary" />
-                    Напоминание
-                  </FieldLabel>
-                  <Select
-                    value={field.value}
-                    onValueChange={(v) => {
-                      field.onChange(v)
-                      const time = DEFAULT_TIME[v]
-                      if (time) form.setValue('reminder.time', time)
-                    }}
-                  >
-                    <SelectTrigger id="task-reminder" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_REMINDER}>Без напоминания</SelectItem>
-                      {REMINDER_TYPES.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {REMINDER_TYPE_LABELS[t]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {hint && <FieldDescription>{hint}</FieldDescription>}
-                </Field>
-              )}
-            />
-
-            {reminder.type === 'before' && (
-              <Controller
-                name="reminder.offset"
-                control={form.control}
-                render={({ field }) => (
-                  <Field>
-                    <FieldLabel htmlFor="task-reminder-offset">За сколько напомнить</FieldLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="task-reminder-offset" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {offsetOptions.map((o) => (
-                          <SelectItem key={o} value={o}>
-                            За {describeOffset(Number(o))}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              />
-            )}
-
-            {reminder.type === 'weekly' && (
-              <Controller
-                name="reminder.days"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel>Дни недели</FieldLabel>
-                    <div className="grid grid-cols-7 justify-items-center gap-1">
-                      {WEEKDAY_SHORT.map((label, i) => {
-                        const day = i + 1
-                        const active = field.value.includes(day)
-                        return (
-                          <Button
-                            key={day}
-                            type="button"
-                            variant={active ? 'default' : 'outline'}
-                            size="icon"
-                            aria-pressed={active}
-                            aria-label={WEEKDAY_FULL[i]}
-                            className="rounded-lg text-xs"
-                            onClick={() =>
-                              field.onChange(
-                                active ? field.value.filter((d) => d !== day) : [...field.value, day],
-                              )
-                            }
-                          >
-                            {label}
-                          </Button>
-                        )
-                      })}
-                    </div>
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            )}
-
-            {showTime && (
-              <Controller
-                name="reminder.time"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="task-reminder-time">Время</FieldLabel>
-                    <Input {...field} id="task-reminder-time" type="time" aria-invalid={fieldState.invalid} />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            )}
-
-            {reminder.type === 'once' && (
-              <Controller
-                name="reminder.fireAt"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="task-reminder-fire-at">Когда напомнить</FieldLabel>
-                    <DateTimePicker
-                      id="task-reminder-fire-at"
-                      value={field.value}
-                      onChange={field.onChange}
-                      invalid={fieldState.invalid}
+                <div className={groupId ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4'}>
+                  <Controller
+                    name="priority"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="task-priority">Приоритет</FieldLabel>
+                        <Select value={field.value} onValueChange={(v) => field.onChange(v as TaskPriority)}>
+                          <SelectTrigger id="task-priority" className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent aria-label="Приоритет">
+                            {TASK_PRIORITIES.map((p) => (
+                              <SelectItem key={p} value={p} textValue={PRIORITY_LABELS[p]}>
+                                <PriorityFlag priority={p} />
+                                {PRIORITY_LABELS[p]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    )}
+                  />
+                  {groupId && (
+                    <Controller
+                      name="assigneeId"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Field>
+                          <FieldLabel htmlFor="task-assignee">Исполнитель</FieldLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger
+                              id="task-assignee"
+                              aria-describedby="assignee-reminder"
+                              className="w-full"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent aria-label="Исполнитель">
+                              {assigneeOptions.map((o) => (
+                                <SelectItem key={o.value} value={o.value}>
+                                  {o.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FieldDescription id="assignee-reminder">
+                            Напоминание придёт исполнителю
+                          </FieldDescription>
+                        </Field>
+                      )}
                     />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-            )}
+                  )}
+                </div>
+
+                <FieldSeparator />
+                <TaskReminder form={form} />
+              </FieldGroup>
+            </Disclosure>
           </FieldGroup>
 
           <DialogFooter>
+            {failure.message}
             <Button
               type="button"
               variant="ghost"
@@ -373,10 +305,10 @@ export function TaskDialog({
             >
               Отмена
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <SubmitButton busy={save.isPending}>
               {save.isPending && <Spinner />}
               {task ? 'Сохранить' : 'Создать'}
-            </Button>
+            </SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

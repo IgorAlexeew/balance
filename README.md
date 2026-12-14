@@ -1,16 +1,18 @@
 # LifeBalance
 
-Задачи с гибкими напоминаниями, семейный бюджет, общий календарь и семейные группы.
+Задачи с подзадачами, таймерами и напоминаниями, семейный бюджет, общий календарь и семейные группы.
+
+**[Продолжить в Codex](CODEX-BALANCE.md)** · [Эталон «Сегодня»](https://balance-2d-notebook.ribbedring4.chatgpt.site/#today) · [Замечания и скриншоты](референсы/живой-блокнот/feedback/README.md)
 
 ## Структура
 
 Монорепозиторий на **pnpm workspaces + Turborepo**:
 
-| Пакет                                       | Что внутри                                                                                      |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `apps/api` (`@balance/api`)                 | Бэкенд: NestJS (Express) + Prisma (SQLite), авторизация, планировщик напоминаний                |
-| `apps/web` (`@balance/web`)                 | Фронтенд: React 19 + Vite + React Router + TanStack Query, UI на shadcn/ui, архитектура **FSD** |
-| `packages/contracts` (`@balance/contracts`) | Общие zod-схемы и DTO — единый контракт API для фронта и бэка (для API собирается в CJS)        |
+| Пакет                                       | Что внутри                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `apps/api` (`@balance/api`)                 | Бэкенд: NestJS (Express) + Prisma (SQLite), авторизация, планировщик напоминаний              |
+| `apps/web` (`@balance/web`)                 | Фронтенд: React 19 + Vite + React Router + TanStack Query, интерфейс «Живой блокнот», **FSD** |
+| `packages/contracts` (`@balance/contracts`) | Общие zod-схемы и DTO — единый контракт API для фронта и бэка (для API собирается в CJS)      |
 
 ### Фронтенд: Feature-Sliced Design
 
@@ -21,18 +23,21 @@ apps/web/src
 ├── widgets/    # крупные блоки: каркас приложения, графики бюджета, сетка календаря…
 ├── features/   # действия пользователя: редактирование задачи, вход, вступление в группу…
 ├── entities/   # сущности: session, task, transaction, event, family-group, notification
-└── shared/     # ui-кит (shadcn/ui new-york-v4), http-клиент, форматирование, конфиг
+└── shared/     # рисованные элементы, шрифты и контуры, HTTP-клиент, форматирование, конфиг
 ```
 
 Правила: слой импортирует только нижележащие слои, а слайсы — только через публичный
 `index.ts`. Это проверяет [steiger](https://github.com/feature-sliced/steiger) в `pnpm lint`.
 
-Формы — `react-hook-form` + zod + компоненты `Field` из shadcn; даты — `DatePicker`/`DateTimePicker`
-на `Calendar` (react-day-picker). Компоненты shadcn лежат в `shared/ui` и обновляются из
-[исходников new-york-v4](https://github.com/shadcn-ui/ui/tree/main/apps/v4/registry/new-york-v4/ui)
-или через `pnpm dlx shadcn@latest add <component> --overwrite` (из `apps/web`).
+Интерфейс работает в светлой теме. Компоненты в [shared/ui](apps/web/src/shared/ui) рисуют
+контуры, штриховку и анимацию пера. За управление с клавиатуры и фокус отвечают примитивы
+Radix UI. Формы используют React Hook Form и Zod, календарь дат — React DayPicker.
+[Перечень экранов, состояний и проверок](NOTEBOOK-AUDIT.md) помогает проверить изменения на разных ширинах.
 
 ### Бэкенд (NestJS)
+
+[Обзор API](docs/api/overview.md) описывает основные модули. В [контракте подзадач](docs/api/task-steps.md)
+собраны команды таймера, правила доступа и порядок перехода на обновлённую схему SQLite.
 
 - Модули по доменам в `apps/api/src/modules/*`: контроллер → сервис → `PrismaService`.
 - Вход валидируется zod-схемами из `@balance/contracts` через `ZodPipe`; ошибки — `{ error }` из глобального фильтра.
@@ -76,14 +81,15 @@ Vite проксирует `/api` на API, поэтому фронтенд и б
 
 ## Команды
 
-| Команда           | Что делает                                                 |
-| ----------------- | ---------------------------------------------------------- |
-| `pnpm dev`        | API и фронтенд в режиме разработки                         |
-| `pnpm check`      | линтеры (ESLint + steiger), типы и тесты во всех пакетах   |
-| `pnpm build`      | сборка API (`apps/api/dist`) и фронтенда (`apps/web/dist`) |
-| `pnpm db:migrate` | применить/создать миграции Prisma в dev                    |
-| `pnpm db:seed`    | демо-данные (в production запрещено)                       |
-| `pnpm db:studio`  | Prisma Studio                                              |
+| Команда                | Что делает                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm dev`             | API и фронтенд в режиме разработки                                                              |
+| `pnpm check`           | линтеры (ESLint + steiger), типы и тесты во всех пакетах                                        |
+| `pnpm build`           | сборка API (`apps/api/dist`) и фронтенда (`apps/web/dist`)                                      |
+| `pnpm db:migrate`      | применить/создать миграции Prisma в dev                                                         |
+| `pnpm db:seed`         | демо-данные (в production запрещено)                                                            |
+| `pnpm db:studio`       | Prisma Studio                                                                                   |
+| `pnpm review:notebook` | сравнение с демо в Chrome, проверка меню, таймеров и переходов на локальной сборке с Node.js 24 |
 
 ## Ветки и окружения
 

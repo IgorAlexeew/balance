@@ -1,0 +1,355 @@
+/* The old print and the incoming print share the same brush edge.
+   Its short lead exposes the paper, never two superimposed lines of text. */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(*) {
+  display: none;
+}
+.live-turn {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Reuse the same bristles as the page masks. The coloured view contains
+     the translucent wash and its wet edge in a single, stationary print. */
+  .live-turn {
+    display: block;
+    position: fixed;
+    z-index: 48;
+    pointer-events: none;
+    inset: auto 0 0;
+    height: 150%;
+    visibility: hidden;
+    background: url('./turn.svg#print') center / 100% 100% no-repeat;
+  }
+  .live-turn[data-brush] {
+    animation:
+      brush-across-live 244ms cubic-bezier(0.391, 0.278, 0.501, 0.811),
+      live-paint 244ms;
+  }
+  .live-turn[data-brush='ready'] {
+    animation-play-state: paused;
+  }
+  .live-turn[data-return] {
+    inset: 0 0 auto;
+    /* The paper stays still. Print the brush upside down on the return. */
+    rotate: 180deg;
+  }
+  @media (width <= 910px) {
+    /* Erase the pocket on its own page. Retire any ink still drying on
+       the outgoing sheet before painting the faces of the new one. */
+    .live-turn[data-brush='ready'] ~ .topline + main::after {
+      transition: none;
+    }
+    body:has(.live-turn[data-brush]) > .pocket-sheet[data-menu-exit] {
+      visibility: hidden;
+    }
+  }
+  @media (width > 910px) {
+    .live-turn ~ .topline:not([data-book]) {
+      z-index: 49;
+    }
+    .topline:not([data-book]) {
+      view-transition-name: notebook-menu;
+    }
+  }
+  ::view-transition-image-pair(root) {
+    background: linear-gradient(108deg, #aae2f8, #e1f4fb 39%, #ffeef5 70%, #ffc7d9);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    display: block;
+    mask-image: url('./turn.svg');
+    mask-size: 100% 240%;
+    mask-repeat: no-repeat;
+    /* Give the first print two frames at 60 Hz. The underline answers the
+       tap immediately. The next stencil follows the first one by 15 ms. */
+    animation: brush-across 325ms 32ms cubic-bezier(0.25, 0.31, 0.27, 1) both;
+  }
+  ::view-transition-new(root) {
+    mask-image: linear-gradient(black, black), url('./turn.svg');
+    mask-composite: exclude;
+    animation-delay: 47ms;
+  }
+  /* Exchange the two stencils on the return trip. Reflect the easing too,
+     so the return starts with the same confident stroke. */
+  :root:active-view-transition-type(return)::view-transition-old(root),
+  :root:active-view-transition-type(return)::view-transition-new(root) {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(0.73, 0, 0.75, 0.69);
+  }
+  :root:active-view-transition-type(return)::view-transition-old(root) {
+    mask-image: linear-gradient(black, black), url('./turn.svg');
+    mask-composite: exclude;
+  }
+  :root:active-view-transition-type(return)::view-transition-new(root) {
+    mask-image: url('./turn.svg');
+    mask-composite: add;
+  }
+}
+/* Back from a chapter, let the colour of the cover run through the
+   lettering. A single inline span gives the descending д its full height. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .live-turn[data-arrival] {
+      display: none;
+    }
+    .live-turn[data-arrival] ~ .spread {
+      /* Tight tracking leaves ink outside the last letter's advance.
+         Give the paint room without pushing either heading arrow. */
+      :is(.today-head h1 span, .diary-heading .ink-text, .money-heading .pencil-hover) {
+        padding-inline-end: 0.07em;
+        margin-inline-end: -0.07em;
+      }
+      .diary-heading .ink-text {
+        padding-bottom: 0.07em;
+        margin-bottom: -0.07em;
+      }
+    }
+    .live-turn[data-arrival][data-brush] ~ .spread {
+      .today-head h1 span {
+        animation: brush-across-word 260ms cubic-bezier(0.33, 0.365, 0.507, 0.86) backwards;
+      }
+      @media (width > 910px) {
+        .diary-heading .ink-text {
+          animation: brush-across-word 235ms 25ms cubic-bezier(0.33, 0.365, 0.507, 0.86) backwards;
+        }
+        .money-heading .pencil-hover {
+          animation: brush-across-word 210ms 50ms cubic-bezier(0.33, 0.365, 0.507, 0.86) backwards;
+        }
+      }
+    }
+    .live-turn[data-arrival][data-brush='ready']
+      ~ .spread
+      :is(.today-head h1 span, .diary-heading .ink-text, .money-heading .pencil-hover) {
+      animation-play-state: paused;
+    }
+  }
+}
+@keyframes brush-across-word {
+  0%,
+  100% {
+    color: transparent;
+    background-clip: text;
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    background-image: linear-gradient(
+      99deg,
+      #151410 36%,
+      #07679f 40%,
+      #006a95 48%,
+      #126b99 49%,
+      #b82255 53%,
+      #bc2852 54%,
+      #b52250 62%,
+      #14557d 67%
+    );
+  }
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes brush-across-live {
+  to {
+    /* The last hair is at y=1012 in #print. With a 1.5-screen print this
+       leaves 1.6% of the viewport clear on either trip. */
+    transform: translateY(93.6%);
+  }
+}
+@keyframes live-paint {
+  0% {
+    visibility: visible;
+    opacity: 0.97;
+  }
+  89.5% {
+    visibility: visible;
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.373, 0.088, 0.515, 0.614);
+  }
+  100% {
+    visibility: hidden;
+    opacity: 0.25;
+  }
+}
+@keyframes brush-across {
+  from {
+    mask-position: 0 100%;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+
+/* Pull the pen across the fixed grain. Different marks use the same uneven tip
+   without distorting the letterforms or the scalloped outline of the paper. */
+@keyframes nib-pass {
+  from {
+    clip-path: polygon(-3% -25%, -2% -25%, -2% 12%, -1% 25%, -3% 39%, -1% 52%, -2% 73%, -4% 125%, -5% 125%);
+  }
+  to {
+    clip-path: polygon(
+      -3% -25%,
+      103% -25%,
+      101% 12%,
+      104% 25%,
+      102% 39%,
+      105% 52%,
+      102% 73%,
+      101% 125%,
+      -5% 125%
+    );
+  }
+}
+@keyframes wet-edge {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+/* Keep the join between the two fronts above the sheet. Each tip follows
+   the slant of its own corner, with shorter bristles trailing behind. */
+@keyframes dip-corners {
+  from {
+    clip-path: polygon(
+      -1% -1%,
+      101% -1%,
+      101% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      100% 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      -1% 0
+    );
+  }
+  to {
+    clip-path: polygon(
+      -1% -1%,
+      101% -1%,
+      101% 84%,
+      96% 87%,
+      88% 81%,
+      89% 83%,
+      80% 73%,
+      74% 44%,
+      75% 46%,
+      70% 13%,
+      69% 0,
+      31% 0,
+      30% 12%,
+      27% 32%,
+      27% 29%,
+      23% 57%,
+      17% 72%,
+      20% 67%,
+      9% 84%,
+      4% 88%,
+      -1% 96%
+    );
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-paper h1::after {
+    animation: nib-pass 280ms 88ms cubic-bezier(0.15, 0.55, 0.21, 1) backwards;
+  }
+  .book-swash,
+  .entry-divider::before,
+  .entry-divider::after {
+    mask-image: linear-gradient(99deg, #000 43%, #0007 49%, #0008 49.5%, transparent 51%);
+    mask-size: 245% 100%;
+    mask-repeat: no-repeat;
+    animation: wet-edge 330ms 90ms cubic-bezier(0.2, 0.62, 0.22, 1) backwards;
+  }
+  .chapter-wash,
+  .entrance .paper-corners > svg:first-child {
+    animation: dip-corners 297ms cubic-bezier(0.17, 0.61, 0.41, 1) backwards;
+  }
+  .entry-leaf .paper-corners > svg:first-child {
+    animation-delay: 80ms;
+  }
+  .entrance .paper-corners > svg:last-child {
+    animation: nib-pass 360ms 100ms cubic-bezier(0.12, 0.49, 0.35, 1) backwards;
+  }
+  .lost-number .painted-wash,
+  .entry-body [role='alert'] {
+    animation: nib-pass 240ms cubic-bezier(0.17, 0.53, 0.27, 1) backwards;
+  }
+}
+
+/* Three separate dabs stay clear of both the active underline and the
+   neighbouring label. On a scrolled page, keep them by the top margin. */
+.topline nav a .brush-mark {
+  transition: opacity 100ms ease;
+}
+.section-opening:not(:empty) ~ .topline nav a.pending .brush-mark {
+  opacity: 0;
+}
+.section-opening:not(:empty) ~ .topline :is(nav a.pending, .pocket-trigger[data-state='closed'])::before,
+.section-opening:not(:empty)
+  ~ .topline[data-tucked]:not(:has(:focus-visible, [data-state='open']))
+  + main::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  width: 36px;
+  height: 10px;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  background:
+    radial-gradient(ellipse 3px 2.8px at 7px 6px, #096a99 84%, transparent),
+    radial-gradient(ellipse 3.6px 3.8px at 18px 4.7px, #bd2855 84%, transparent),
+    radial-gradient(ellipse 3.15px 3.25px at 29px 4px, #096a99 84%, transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    mask-image: linear-gradient(90deg, transparent 29%, black 36%, black 64%, transparent 71%);
+    mask-size: 370% 100%;
+    mask-repeat: no-repeat;
+    animation: writing-dots 1.18s ease-in-out infinite;
+  }
+}
+.section-opening:not(:empty)
+  ~ .topline[data-tucked]:not(:has(:focus-visible, [data-state='open']))
+  + main::before {
+  position: fixed;
+  inset: max(4px, env(safe-area-inset-top)) auto auto 50%;
+  border-radius: 60% 48% 58% 47%;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px white;
+  z-index: 39;
+}
+@keyframes writing-dots {
+  from {
+    mask-position: 100% 0;
+  }
+  38%,
+  59% {
+    mask-position: 50% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}

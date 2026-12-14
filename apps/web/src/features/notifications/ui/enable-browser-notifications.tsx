@@ -1,15 +1,44 @@
-import { BellRing } from 'lucide-react'
+import { BellRing, Check } from '@/shared/ui/pen-icons'
+import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { useBrowserNotificationPermission } from '../model/browser-notifications'
 
-/** Разрешение запрашиваем только по явному действию пользователя */
+/** Only an explicit press can start the browser's permission prompt. */
 export function EnableBrowserNotifications() {
   const { permission, request } = useBrowserNotificationPermission()
-  if (permission !== 'default') return null
+  const [failed, setFailed] = useState(false)
+  const [asking, setAsking] = useState(false)
+  if (permission === 'unsupported') return null
   return (
-    <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => void request()}>
-      <BellRing className="size-3.5" />
-      Уведомления в браузере
-    </Button>
+    <div className="notice-permission">
+      {permission === 'granted' ? (
+        <span>
+          <Check />
+          Уведомления в браузере включены
+        </span>
+      ) : permission === 'denied' ? (
+        <p>Браузер блокирует уведомления. Их можно включить в настройках сайта.</p>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={asking}
+          onClick={async () => {
+            setAsking(true)
+            setFailed(false)
+            try {
+              await request()
+            } catch {
+              setFailed(true)
+            } finally {
+              setAsking(false)
+            }
+          }}
+        >
+          <BellRing /> Уведомления в браузере
+        </Button>
+      )}
+      {failed && <p role="alert">Не удалось запросить разрешение</p>}
+    </div>
   )
 }

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сегодня · Мазки, бирки и маршрут</title>
+  <style>
+    @font-face { font-family: Nunito; src: url("../демо-кладовка/nunito-variable.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background, #f5f5f5); color: var(--foreground, #151410); font: 760 15px/1.4 Nunito, system-ui, sans-serif; }
+    main { max-width: 470px; margin: auto; padding: 12px 9px 16px; }
+    fieldset { border: 0; margin: 0 0 10px; padding: 0; }
+    legend { font-size: 16px; font-weight: 900; margin-bottom: 5px; padding: 0; }
+    .choices { display: flex; flex-wrap: wrap; gap: 5px; }
+    .choices input { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+    .choices label, .replay {
+      padding: 6px 10px; border: 1px solid var(--border, #a09a90); border-radius: 9px;
+      font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .choices input:checked + label { background: var(--primary, #135780); color: var(--primary-foreground, #fff); border-color: transparent; }
+    .choices input:focus-visible + label, button:focus-visible { outline: 2px solid var(--ring, #2982ac); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .crop { position: relative; overflow: clip; aspect-ratio: 484 / 910; border-radius: 22px; background: #fff; }
+    .crop img { position: absolute; left: var(--left, -6%); top: -8.65%; width: 317.36%; height: auto; max-width: none; }
+    .sample {
+      position: relative; isolation: isolate; padding: 18px; color: #fff; color-scheme: light;
+      background: #135780; border-radius: 25px 29px 24px 30px / 24px 25px 29px 28px;
+    }
+    .fibres { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+    .sample h2 { margin: 0; font-size: clamp(23px, 6vw, 30px); line-height: 1.1; font-weight: 1000; }
+    .counter { margin: 4px 0 14px; font-weight: 850; }
+    .slip {
+      display: grid; gap: 10px; padding: 13px 14px;
+      border-radius: 15px 12px 18px 11px / 14px 17px 12px 15px;
+      background: #fff; color: #064977;
+    }
+    .slip h3 { margin: 0; font-size: 19px; line-height: 1.16; font-weight: 950; }
+    .step-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 11px; }
+    .duration { white-space: nowrap; color: #064977; background: #c4e8f8; border-radius: 44% 21% 30% 16% / 24% 45% 28% 39%; padding: 3px 9px; font-size: 14px; }
+    .action {
+      justify-self: start; display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px; padding: 6px 12px; border: 0; border-radius: 12px 15px 11px 14px;
+      background: #e8f6fb; color: #064977; font: 900 16px/1.1 Nunito, system-ui, sans-serif; cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+    .action:hover { background: #c4e8f8; }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .back { background: transparent; padding-inline: 0 10px; }
+    .finish { background: #ba4356; color: #fff; }
+    .finish:hover { background: #a93b4d; }
+    .timer-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    output { display: block; color: #151410; font-size: 40px; line-height: 1; font-weight: 1000; font-variant-numeric: tabular-nums; }
+    .done { display: inline-flex; align-items: center; justify-self: start; gap: 7px; color: #1f5740; font-weight: 900; }
+    .replay { display: block; margin-top: 9px; background: var(--background, #fff); color: var(--foreground, #151410); }
+    @media (prefers-reduced-motion: reduce) { .action { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <fieldset>
+      <legend>Сегодня</legend>
+      <div class="choices">
+        <input type="radio" name="concept" id="mix" value="0" checked><label for="mix">Мазок и бирка</label>
+        <input type="radio" name="concept" id="line" value="1"><label for="line">Маршрут</label>
+        <input type="radio" name="concept" id="margin" value="2"><label for="margin">На полях</label>
+        <input type="radio" name="concept" id="try" value="3"><label for="try">Попробовать подзадачу</label>
+      </div>
+    </fieldset>
+    <div id="art" class="crop">
+      <img src="31-сегодня-мазок-бирка-маршрут.png" width="1536" height="1024" alt="Мазок и бирка. Текущая подзадача на белой вставке, следующая задача на бумажной бирке.">
+    </div>
+    <div id="example" hidden>
+      <section class="sample" aria-labelledby="project">
+        <svg class="fibres" viewBox="0 0 440 200" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="#9ed8f1" opacity=".30" fill="none" stroke-linecap="round">
+            <path d="M2 43Q12 19 37 6M4 48Q19 23 44 7M10 42Q24 21 35 17M19 32L48 10M354 194Q395 171 433 137M378 194Q417 163 436 153M400 190l29-22"/>
+            <path stroke-width="2.3" d="M4 35Q16 16 30 9M12 46Q25 26 52 10M368 195Q405 170 434 145M389 194Q412 174 429 164"/>
+          </g>
+        </svg>
+        <h2 id="project">Разобрать кладовку</h2>
+        <p class="counter" id="count" aria-live="polite">1 из 4</p>
+        <div class="slip">
+          <div class="step-heading"><h3>Вещи на отдачу</h3><span class="duration">1 ч 20 мин</span></div>
+          <button type="button" class="action" id="enter">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path id="mark" fill="currentColor" stroke="none" d="M6 4.7Q6 3.5 7.4 4.3l12.1 7.1q1 .6 0 1.2l-12.1 7Q6 20.3 6 19Z"/></svg>
+            <span id="enter-label">Начать</span>
+          </button>
+          <div id="timer" hidden>
+            <output id="remaining" aria-label="Осталось" aria-live="off">1:20:00</output>
+            <div class="timer-actions">
+              <button type="button" class="action back" id="back">← К задаче</button>
+              <button type="button" class="action finish" id="finish">Завершить</button>
+            </div>
+          </div>
+          <span id="done" class="done" role="status" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 6 6L21 5"/></svg>Готово</span>
+        </div>
+      </section>
+      <button type="button" class="replay" id="replay" hidden>Повторить пример</button>
+    </div>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const offsets = ["-6%", "-108.55%", "-211.1%"];
+    const descriptions = [
+      "Мазок и бирка. Текущая подзадача на белой вставке, следующая задача на бумажной бирке.",
+      "Маршрут. Голубая линия связывает текущую работу со следующей задачей. Завершённая задача стоит отдельно.",
+      "На полях. Задачи сгруппированы по статусам. Белая бирка с действующей подзадачей лежит на краю мазка."
+    ];
+    document.querySelector("fieldset").addEventListener("change", event => {
+      const index = Number(event.target.value);
+      byId("art").hidden = index === 3;
+      byId("example").hidden = index !== 3;
+      if (index < 3) {
+        byId("art").style.setProperty("--left", offsets[index]);
+        byId("art").querySelector("img").alt = descriptions[index];
+      }
+    });
+
+    const play = byId("mark").getAttribute("d");
+    function showEntry(running) {
+      byId("mark").setAttribute("d", running ? "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2" : play);
+      byId("mark").setAttribute("fill", running ? "none" : "currentColor");
+      byId("mark").setAttribute("stroke", running ? "currentColor" : "none");
+      byId("enter-label").textContent = running ? "К таймеру" : "Начать";
+      byId("enter").hidden = false;
+      byId("timer").hidden = true;
+      byId("enter").focus();
+    }
+    let deadline = 0;
+    let ticker;
+    function tick() {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const pad = value => String(value).padStart(2, "0");
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor(seconds / 60) % 60;
+      byId("remaining").textContent = (hours ? hours + ":" + pad(minutes) : minutes) + ":" + pad(seconds % 60);
+    }
+    byId("enter").addEventListener("click", () => {
+      if (!deadline) deadline = Date.now() + 80 * 60_000;
+      tick();
+      ticker = setInterval(tick, 1000);
+      byId("enter").hidden = true;
+      byId("timer").hidden = false;
+      byId("back").focus();
+    });
+    byId("back").addEventListener("click", () => { clearInterval(ticker); showEntry(true); });
+    byId("finish").addEventListener("click", () => {
+      clearInterval(ticker);
+      byId("timer").hidden = true;
+      byId("done").hidden = false;
+      byId("count").textContent = "2 из 4";
+      byId("replay").hidden = false;
+      byId("replay").focus();
+    });
+    byId("replay").addEventListener("click", () => {
+      deadline = 0;
+      byId("count").textContent = "1 из 4";
+      byId("done").hidden = true;
+      byId("replay").hidden = true;
+      showEntry(false);
+    });
+  </script>
+</body>
+</html>

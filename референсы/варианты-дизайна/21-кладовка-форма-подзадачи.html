@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кладовка · Форма подзадачи</title>
+  <style>
+    @font-face {
+      font-family: Nunito;
+      src: url("../демо-кладовка/nunito-variable.ttf") format("truetype");
+      font-weight: 200 1000;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background, #f4f5f5);
+      color: var(--foreground, #151410);
+      font: 750 16px/1.35 Nunito, system-ui, sans-serif;
+    }
+    h1, h2, p, fieldset { margin: 0; }
+    button, input { font: inherit; }
+    [hidden] { display: none !important; }
+    .definitions { position: absolute; }
+    .board { width: min(100%, 610px); margin-inline: auto; padding: 18px 12px 24px; }
+    .options { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0; }
+    .options legend { margin-bottom: 7px; padding: 0; font-size: 18px; font-weight: 950; }
+    .options input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .options label {
+      display: block;
+      padding: .45em .73em;
+      border: 1px solid var(--border, #807d75);
+      border-radius: .6em;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .options label:hover { background: var(--accent, #c4e8f8); color: var(--accent-foreground, #064977); }
+    .options input:checked + label { background: var(--primary, #135780); color: var(--primary-foreground, #fff); border-color: transparent; }
+    .options input:focus-visible + label { outline: 2px solid var(--ring, #064977); outline-offset: 2px; }
+    .help { margin: 8px 0 12px; font-size: 13px; }
+
+    .stage {
+      --paper: #fff;
+      --ink: #151410;
+      --blue: #135780;
+      --blue-ink: #064977;
+      --sky: #c4e8f8;
+      --muted: #5e5b55;
+      --line: #807d75;
+      --coral: #ee7380;
+      --pink: #f6c0ca;
+      --error: #a53c48;
+      --transition: 240ms cubic-bezier(.24, .58, .32, 1);
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      align-items: center;
+      min-height: 558px;
+      padding: clamp(12px, 5vw, 50px);
+      overflow: hidden;
+      border-radius: 28px;
+      background: var(--paper);
+      color: var(--ink);
+      color-scheme: light;
+    }
+    .context {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      gap: 13px;
+      padding: 15px 22px;
+      background: radial-gradient(ellipse 42% 37% at 100% 0%, var(--pink), transparent 88%),
+        radial-gradient(ellipse 37% 39% at 0% 4%, var(--sky), transparent 91%), var(--paper);
+      filter: blur(2px);
+    }
+    .context img { width: min(50%, 240px); }
+    .context p { font-size: clamp(29px, 8vw, 49px); line-height: .9; font-weight: 1000; text-align: center; letter-spacing: -.066em; }
+    .context .row {
+      width: 92%;
+      min-height: 52px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 18px 20px 17px 19px;
+      background: var(--paper);
+      font-weight: 950;
+    }
+    .context .row:nth-of-type(2) { color: #fff; background: var(--blue); border-color: var(--blue); }
+    .context .row:nth-of-type(3) { color: var(--blue-ink); background: var(--sky); border-color: var(--sky); }
+    .stage::before { content: ""; position: absolute; z-index: -1; inset: 0; background: #23344142; }
+
+    .panel {
+      --panel-stroke: var(--ink);
+      position: relative;
+      isolation: isolate;
+      width: min(100%, 490px);
+      margin-inline: auto;
+      padding: clamp(15px, 5vw, 30px);
+    }
+    .paper-art, .panel-paint, .heading-paint, .control-art {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .paper-art { filter: drop-shadow(0 15px 23px #182b3b32); }
+    .panel-fill { fill: var(--paper); }
+    .panel-outline {
+      fill: none;
+      stroke: var(--panel-stroke);
+      stroke-width: 1.65;
+      vector-effect: non-scaling-stroke;
+      transition: stroke var(--transition);
+    }
+    .panel-paint { opacity: 0; transition: opacity var(--transition); }
+    .heading {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .heading h1 {
+      font-size: clamp(24px, 6.5vw, 35px);
+      font-weight: 1000;
+      line-height: 1.04;
+      letter-spacing: -.048em;
+      filter: url(#ink-edge);
+    }
+    .heading-paint {
+      inset: -3px -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 6px);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+    .rays { flex: 0 0 24px; width: 24px; height: 24px; align-self: center; margin-left: 5px; color: var(--coral); }
+    .board:has(#brush:checked) .heading { padding-inline: 9px; color: var(--blue-ink); }
+    .board:has(#brush:checked) .heading-paint,
+    .board:has(#edges:checked) .panel-paint { opacity: 1; }
+    .board:has(#edges:checked) .panel { --panel-stroke: transparent; }
+
+    .fields { display: grid; gap: 12px; }
+    .field { min-width: 0; }
+    .field label { display: block; margin: 0 0 5px 1px; font-weight: 950; font-size: 15px; }
+    .field-shell, .button {
+      --control-fill: var(--paper);
+      --control-line: var(--line);
+      --hatch-rest: 0;
+      position: relative;
+      isolation: isolate;
+    }
+    .field-shell { transition: color var(--transition); }
+    .field-shell:focus-within { --control-line: var(--blue-ink); color: var(--blue-ink); }
+    .field[data-invalid] .field-shell { --control-line: var(--error); }
+    .field[data-invalid] .field-message { color: var(--error); }
+    .board:has(#edges:checked) .field-shell { --hatch-rest: .23; }
+    .input {
+      display: block;
+      width: 100%;
+      min-height: 49px;
+      border: 0;
+      padding: 9px 12px;
+      background: transparent;
+      color: inherit;
+      font-size: 16px;
+      outline: 0;
+    }
+    .input::placeholder { color: var(--muted); opacity: 1; }
+    .field-message { min-height: 18px; margin: 4px 0 0 2px; color: var(--muted); font-size: 13px; }
+    .control-fill { fill: var(--control-fill); }
+    .control-line {
+      fill: none;
+      stroke: var(--control-line);
+      stroke-width: 1.25;
+      vector-effect: non-scaling-stroke;
+      transition: stroke var(--transition), stroke-width var(--transition);
+    }
+    .field-shell:focus-within .control-line { stroke-width: 2.25; }
+    .rest-hatch { fill: url(#field-rest); opacity: var(--hatch-rest); transition: opacity var(--transition); }
+    .wave { opacity: 0; transition: opacity var(--transition); }
+    .wave-visible .wave { opacity: 1; }
+    .finish-note { min-height: 18px; margin-top: 6px; color: var(--blue-ink); font-size: 13px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .button {
+      min-height: 48px;
+      border: 0;
+      padding: 9px 5px;
+      background: transparent;
+      color: var(--blue-ink);
+      font-weight: 950;
+      cursor: pointer;
+    }
+    .cancel { --control-line: var(--blue-ink); }
+    .confirm { --control-fill: var(--blue); --control-line: var(--blue); color: #fffdf4; }
+    .button:focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 3px; border-radius: 15px; }
+    @media (max-width: 359px) {
+      .board { padding-inline: 8px; }
+      .stage { min-height: 510px; border-radius: 23px; }
+      .heading { min-height: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0s !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="definitions" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="ink-edge" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".028 .049" numOctaves="1" seed="4" result="pressure"/>
+        <feDisplacementMap in="SourceGraphic" in2="pressure" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+        <feGaussianBlur in="ink" stdDeviation=".44"/>
+      </filter>
+      <g id="hover-hatch-lines">
+        <g fill="currentColor">
+          <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z"/>
+          <path opacity=".42" d="M15 10c-1.6 12 .9 24 .8 38q0 15-1.5 29c-.4-13 .2-23-.4-37C13 26 13 15 15 10Z"/>
+          <path opacity=".55" d="M28 2c-2.6 19-3.2 38-1.1 58q1.2 12 1.8 21c.8-13-.2-29-.5-45Q27.8 15 28 2Z"/>
+          <path opacity=".51" d="M45.5 20c-2.4 13-1.8 25-1.1 35q.5 11-.6 22C43 66 41.5 54 42 42q.4-15 3.5-22Z"/>
+          <path opacity=".45" d="M61 6c-1 9 1.4 20 2.4 34q1.5 17-.4 37c.1-16-.7-27-2.1-40Q58.9 14 61 6Z"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".5" stroke-width=".8" d="M9 3c1.3 19-1 34 .3 53m.1 6 1.1 16"/>
+          <path opacity=".4" stroke-width="1.35" d="M21.4 4c-1 19-.5 34 .2 50"/>
+          <path opacity=".55" stroke-width="1.05" d="M35 7c.9 13-1.2 29-.4 45q.4 14 .8 27"/>
+          <path opacity=".32" stroke-width=".7" d="M40 2q-1.5 15-1.2 28M49 33q-.6 15 0 39"/>
+          <path opacity=".48" stroke-width="1.15" d="M54 10c-.9 19 .6 39 .9 62"/>
+          <path opacity=".48" stroke-width=".82" d="M69 2c.7 13-.5 29 .4 44m.1 6q.6 12 0 26"/>
+        </g>
+      </g>
+      <pattern id="hover-hatch" width="74" height="82" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+        <rect width="74" height="82" fill="#d9eff7"/>
+        <use href="#hover-hatch-lines" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-light" href="#hover-hatch">
+        <use href="#hover-hatch-lines" color="#fff" opacity=".32"/>
+      </pattern>
+      <radialGradient id="hover-hatch-front">
+        <stop offset=".86" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="brushwash" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>
+        <feMorphology in="paint" operator="erode" radius="6" result="core"/>
+        <feComposite in="paint" in2="core" operator="out" result="rim"/>
+        <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13" result="bristles"/>
+        <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints"/>
+        <feComposite in="rim-glints" in2="paint" operator="in" result="glints"/>
+        <feMerge><feMergeNode in="paint"/><feMergeNode in="glints"/></feMerge>
+      </filter>
+      <path id="paper" d="M30 2C177-.2 314 3.4 468 2Q499 2 498 32L498 324Q497.5 358 467 357C339 357 169 359 32 357Q2 356 2 326L1.8 32Q2 2 30 2Z"/>
+      <clipPath id="paper-clip"><use href="#paper"/></clipPath>
+      <path id="text-field" d="M17 1.6C112 .6 216 2.4 342 1.4Q359 1.4 358.4 17L358.6 32Q358 48.5 341 48.1C224 47.6 131 50 18 48.4Q1.6 48.3 1.7 33L1.6 17Q1.4 2.2 17 1.6Z"/>
+      <path id="number-field" d="M16 1.5C131 3 248 .2 342 1.8Q358.1 2.1 358.3 17.8L358.4 32.6Q357.8 48.4 342 48.5C252 49.9 142 47.2 18 48.2Q1.5 48.2 1.5 33L1.6 17Q2 1.6 16 1.5Z"/>
+      <path id="cancel-shape" d="M33 2C128 .6 245 2.7 325 1.8Q358 1.7 358 18L358.5 32Q358 48.4 324 48.3C234 47.8 131 49.7 32 48.4Q1.8 48.2 1.7 32L1.9 17Q2 2.5 33 2Z"/>
+      <path id="confirm-shape" d="M35 1.7C144 1 227 2.4 324 2.1Q359 2 358.6 18.5L358.2 31.5Q358 48.6 324 48.4C236 47.4 121 50 33 48.2Q1.6 48 1.5 31.8L1.9 18Q2.1 2.2 35 1.7Z"/>
+      <pattern id="field-rest" href="#hover-hatch">
+        <use href="#hover-hatch-lines" color="#68b4cd"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <main class="board">
+    <fieldset class="options">
+      <legend>Оформление формы</legend>
+      <div><input id="paper-style" type="radio" name="style" checked><label for="paper-style">Штрихи</label></div>
+      <div><input id="brush" type="radio" name="style"><label for="brush">Мазок</label></div>
+      <div><input id="edges" type="radio" name="style"><label for="edges">Углы</label></div>
+    </fieldset>
+    <p class="help">Выберите поле или наведите на кнопку, чтобы увидеть штриховку.</p>
+    <div class="stage">
+      <div class="context" aria-hidden="true">
+        <img src="../демо-кладовка/characters.webp" alt="">
+        <p>Разобрать<br>кладовку</p>
+        <div class="row">Верхняя полка</div>
+        <div class="row">Вещи на отдачу</div>
+        <div class="row">Нижние коробки</div>
+      </div>
+
+      <section class="panel" aria-labelledby="form-title">
+        <svg class="paper-art" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
+          <use class="panel-fill" href="#paper"/>
+          <use class="panel-outline" href="#paper"/>
+        </svg>
+        <svg class="panel-paint" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
+          <g clip-path="url(#paper-clip)" filter="url(#brushwash)">
+            <path fill="#c4e8f8" d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"/>
+            <path fill="#f6c0ca" d="M520 299c-24 4-37 22-73 32-27 7-60 7-83 29l-4 13h161Z"/>
+          </g>
+        </svg>
+        <header class="heading">
+          <svg class="heading-paint" viewBox="0 0 390 85" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#c4e8f8" filter="url(#brushwash)" d="M3 47C-1 24 19 11 51 11c33 0 51 7 79 3 48-7 80 5 115-1C298 4 348 6 369 18c19 11 26 22 14 39-17 23-74 21-115 16-41-5-72 3-105 3-30 0-47-8-79-4C44 78 12 70 3 47Z"/>
+          </svg>
+          <h1 id="form-title">Новая подзадача</h1>
+          <svg class="rays" viewBox="0 0 30 30" aria-hidden="true">
+            <path d="M5 12Q6 6 9 3m2.5 13Q18 11 23 10m-8 11 10 1" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+        </header>
+
+        <form id="example-form" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="task-name">Название</label>
+              <div class="field-shell" data-hatch="hover-hatch">
+                <svg class="control-art" viewBox="0 0 360 50" preserveAspectRatio="none" aria-hidden="true">
+                  <use class="control-fill" href="#text-field"/>
+                  <use class="rest-hatch" href="#text-field"/>
+                  <use class="control-line" href="#text-field"/>
+                </svg>
+                <input class="input" id="task-name" maxlength="70" placeholder="Например, разобрать обувь" required>
+              </div>
+              <p class="field-message" id="name-feedback" hidden>Введи название подзадачи</p>
+            </div>
+            <div class="field">
+              <label for="task-length">Длительность, мин</label>
+              <div class="field-shell" data-hatch="hover-hatch">
+                <svg class="control-art" viewBox="0 0 360 50" preserveAspectRatio="none" aria-hidden="true">
+                  <use class="control-fill" href="#number-field"/>
+                  <use class="rest-hatch" href="#number-field"/>
+                  <use class="control-line" href="#number-field"/>
+                </svg>
+                <input class="input" id="task-length" type="number" inputmode="numeric" min="1" max="119" step="1" placeholder="Например, 45" aria-describedby="length-feedback" required>
+              </div>
+              <p class="field-message" id="length-feedback" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="button cancel" type="reset" data-hatch="hover-hatch">
+              <svg class="control-art" viewBox="0 0 360 50" preserveAspectRatio="none" aria-hidden="true">
+                <use class="control-fill" href="#cancel-shape"/>
+                <use class="control-line" href="#cancel-shape"/>
+              </svg>
+              Отмена
+            </button>
+            <button class="button confirm" type="submit" data-hatch="hover-hatch-light">
+              <svg class="control-art" viewBox="0 0 360 50" preserveAspectRatio="none" aria-hidden="true">
+                <use class="control-fill" href="#confirm-shape"/>
+                <use class="control-line" href="#confirm-shape"/>
+              </svg>
+              Готово
+            </button>
+          </div>
+          <p class="finish-note" id="form-feedback" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const form = document.querySelector('#example-form');
+    const nameInput = document.querySelector('#task-name');
+    const lengthInput = document.querySelector('#task-length');
+    const nameFeedback = document.querySelector('#name-feedback');
+    const lengthFeedback = document.querySelector('#length-feedback');
+    const formFeedback = document.querySelector('#form-feedback');
+
+    function addHatchWave(control, index) {
+      const art = control.querySelector('svg');
+      const size = art.viewBox.baseVal;
+      const mask = document.createElementNS(svgNamespace, 'mask');
+      const front = document.createElementNS(svgNamespace, 'ellipse');
+      const pattern = document.createElementNS(svgNamespace, 'pattern');
+      const restPattern = control.querySelector('.rest-hatch') && pattern.cloneNode();
+      const wave = art.querySelector('.control-fill').cloneNode();
+      const field = control.querySelector('input');
+      mask.id = 'form-mask-' + index;
+      mask.setAttribute('maskUnits', 'userSpaceOnUse');
+      mask.setAttribute('x', 0);
+      mask.setAttribute('y', 0);
+      mask.setAttribute('width', size.width);
+      mask.setAttribute('height', size.height);
+      front.setAttribute('fill', 'url(#hover-hatch-front)');
+      mask.append(front);
+      pattern.id = 'form-pattern-' + index;
+      pattern.setAttribute('href', '#' + control.dataset.hatch);
+      wave.setAttribute('class', 'wave');
+      wave.setAttribute('fill', 'url(#' + pattern.id + ')');
+      wave.setAttribute('mask', 'url(#' + mask.id + ')');
+      art.append(mask, pattern);
+      art.insertBefore(wave, art.querySelector('.control-line'));
+      if (restPattern) {
+        restPattern.id = 'form-rest-' + index;
+        restPattern.setAttribute('href', '#field-rest');
+        art.append(restPattern);
+        control.querySelector('.rest-hatch').style.fill = 'url(#' + restPattern.id + ')';
+      }
+      let animation;
+
+      function alignPattern(bounds) {
+        const sx = size.width / bounds.width;
+        const sy = size.height / bounds.height;
+        const transform = 'scale(' + sx + ' ' + sy + ') rotate(28)';
+        pattern.setAttribute('patternTransform', transform);
+        restPattern?.setAttribute('patternTransform', transform);
+        return { sx, sy };
+      }
+
+      function reveal(event) {
+        if (control.classList.contains('wave-visible')) return;
+        const bounds = art.getBoundingClientRect();
+        const { sx, sy } = alignPattern(bounds);
+        const x = event ? event.clientX - bounds.left : bounds.width / 2;
+        const y = event ? event.clientY - bounds.top : bounds.height / 2;
+        const reach = Math.hypot(Math.max(x, bounds.width - x), Math.max(y, bounds.height - y)) / .86;
+        front.setAttribute('cx', x * sx);
+        front.setAttribute('cy', y * sy);
+        front.setAttribute('rx', reach * sx);
+        front.setAttribute('ry', reach * sy);
+        animation?.cancel();
+        if (!reducedMotion.matches) {
+          animation = front.animate(
+            [{ rx: '0px', ry: '0px' }, { rx: reach * sx + 'px', ry: reach * sy + 'px' }],
+            { duration: 560, easing: 'cubic-bezier(.23,.61,.35,1)' },
+          );
+        }
+        control.classList.add('wave-visible');
+      }
+
+      function hide() {
+        if (!control.matches(':hover, :focus-within')) control.classList.remove('wave-visible');
+      }
+
+      const observer = new ResizeObserver(() => alignPattern(art.getBoundingClientRect()));
+      observer.observe(control);
+      control.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') reveal(event);
+      });
+      control.addEventListener('pointerleave', hide);
+      if (field) control.addEventListener('pointerdown', reveal);
+      control.addEventListener('focusin', () => {
+        if (field || control.matches(':focus-visible')) reveal();
+      });
+      control.addEventListener('focusout', () => requestAnimationFrame(hide));
+    }
+
+    document.querySelectorAll('[data-hatch]').forEach(addHatchWave);
+
+    function showNameError(invalid) {
+      nameFeedback.hidden = !invalid;
+      nameInput.closest('.field').toggleAttribute('data-invalid', invalid);
+      nameInput.setAttribute('aria-invalid', String(invalid));
+      if (invalid) nameInput.setAttribute('aria-describedby', 'name-feedback');
+      else nameInput.removeAttribute('aria-describedby');
+    }
+
+    function showLength(inputRequired = false) {
+      const value = lengthInput.valueAsNumber;
+      const empty = lengthInput.value === '' && !lengthInput.validity.badInput;
+      const invalid = (inputRequired || !empty) && (!Number.isInteger(value) || value < 1 || value > 119);
+      let message = '';
+      if (invalid) message = value >= 120 ? 'Нужно меньше 2 ч' : 'Укажи целое число от 1 до 119';
+      else if (value >= 60) message = value === 60 ? '1 ч' : '1 ч ' + (value - 60) + ' мин';
+      lengthFeedback.textContent = message;
+      lengthInput.closest('.field').toggleAttribute('data-invalid', invalid);
+      lengthInput.setAttribute('aria-invalid', String(invalid));
+      return !invalid;
+    }
+
+    nameInput.addEventListener('input', () => {
+      showNameError(false);
+      formFeedback.textContent = '';
+    });
+    lengthInput.addEventListener('input', () => {
+      showLength();
+      formFeedback.textContent = '';
+    });
+    form.addEventListener('reset', () => {
+      showNameError(false);
+      formFeedback.textContent = '';
+      requestAnimationFrame(() => showLength());
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const nameValid = Boolean(nameInput.value.trim());
+      const lengthValid = showLength(true);
+      showNameError(!nameValid);
+      if (!nameValid || !lengthValid) {
+        (nameValid ? lengthInput : nameInput).focus();
+        return;
+      }
+      formFeedback.textContent = 'Подзадача готова';
+    });
+  </script>
+</body>
+</html>

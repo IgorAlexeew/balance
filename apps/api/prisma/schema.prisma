@@ -105,10 +105,25 @@ model Task {
   updatedAt   DateTime     @updatedAt
 
   reminder Reminder?
+  steps    TaskStep[]
 
   @@index([createdById])
   @@index([assigneeId])
   @@index([groupId])
+}
+
+model TaskStep {
+  id        String    @id @default(cuid())
+  taskId    String
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position  Int
+  title     String
+  minutes   Int
+  elapsedMs Int       @default(0)
+  startedAt DateTime?
+  done      Boolean   @default(false)
+
+  @@unique([taskId, position])
 }
 
 model Reminder {

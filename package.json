@@ -11,6 +11,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "review:notebook": "pnpm --filter @balance/web build && node hosting/build.mjs && node hosting/review.mjs",
     "check": "turbo run lint typecheck test",
     "db:migrate": "pnpm --filter @balance/api db:migrate",
     "db:seed": "pnpm --filter @balance/api db:seed",
@@ -19,6 +20,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "playwright-core": "1.66.0",
     "prettier": "^3.6.2",
     "turbo": "^2.11.6",
     "typescript": "~5.9.3"

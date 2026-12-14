@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { AppProviders } from './entrypoint/app-providers'
 import { router } from './routes/router'
 import './styles.css'

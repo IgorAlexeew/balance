@@ -1,0 +1,1042 @@
+.nb-list {
+  display: grid;
+  gap: clamp(12px, 2.7cqw, 20px);
+  container-type: inline-size;
+}
+.nb-task {
+  --paper: #fff;
+  --vpad: clamp(10px, 2.8cqw, 20px);
+  --hpad: clamp(9px, 2.5cqw, 18px);
+  --group: url(#project-next-fill);
+  --blue: #064977;
+  --pencil: #62676d;
+  --paint: #c4e8f8;
+  --label: #31596b;
+  --stroke: #ee738c;
+  position: relative;
+  min-width: 0;
+  padding: var(--vpad) var(--hpad);
+  isolation: isolate;
+  color: var(--label);
+  line-height: normal;
+}
+.task-cover[data-hatching],
+.step-card[data-hatching] {
+  --pencil: #505963;
+}
+.cover-meta,
+.step-card small,
+.step-wrap[data-tone='later'] .step-action {
+  transition: color 220ms cubic-bezier(0.24, 0.58, 0.32, 1);
+}
+.nb-task[data-tone='later'] {
+  --group: url(#project-later-fill);
+}
+:is(.nb-task, .completion-ink)[data-tone='done'] {
+  --paint: #d5eee1;
+  --ground: var(--paint);
+  --group: url(#project-done-fill);
+  --label: #285f48;
+}
+.nb-task[data-tone='active'] {
+  --group: url(#project-active-fill);
+}
+:is(.nb-task, .completion-ink):not([data-tone='done']) {
+  --ground: #0d537e;
+  --label: white;
+}
+.cover-wash {
+  position: absolute;
+  inset: calc(-1 * var(--vpad)) calc(-1 * var(--hpad));
+  border-radius: clamp(29px, 8.6cqw, 59px);
+  pointer-events: none;
+  z-index: -2;
+  --paper: var(--group);
+}
+/* The printed washes use the same grain at 2x (704 × 140 + 4px bleed).
+   Keep the corners intact. Only the side edges have to span extra lines of text. */
+.cover-wash:empty {
+  border-image-slice: 106 350 fill;
+  border-image-width: min(max(7.53cqw, 35px), 42%) max(24.86cqw, 91px);
+  border-image-repeat: stretch round;
+  border-image-outset: 0.57cqw;
+}
+/* Keep the grain on the ink itself. Filtering the whole SVG forces
+   Gecko to composite the complete wash again as the page is uncovered. */
+.cover-wash .paper-face {
+  filter: url(#brushwash);
+}
+.group-paint,
+.cover-wash {
+  transition: opacity 190ms ease;
+}
+.nb-task[data-open='true'] .cover-wash,
+.nb-task[data-open='false'] .group-paint {
+  opacity: 0;
+}
+.nb-task[data-open='false'] .group-paint {
+  transition-delay: 110ms;
+}
+.nb-task[data-open='true'] .group-paint {
+  transition: opacity 65ms cubic-bezier(0, 0.84, 0.18, 1);
+}
+.task-tools [data-pen-button][data-variant='ghost'] {
+  color: inherit;
+}
+
+/* Top stays anchored. Only the bottom edge travels when the paper opens. */
+.group-paint {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* A slow or missing texture must leave white controls legible. Keep
+     the first coat inside the feathered edges of the original artwork. */
+  padding: 3cqw;
+  border-radius: 12cqw 10.5cqw 11.6cqw 10.75cqw;
+  background:
+    repeating-linear-gradient(
+      134deg,
+      #ffffff0d 0 1.35px,
+      transparent 1.8px 7.7px,
+      #ffffff0e 8px 9px,
+      transparent 9.5px 13px
+    ),
+    var(--ground);
+  background-clip: content-box;
+  --texture: url('/notebook/paint.webp');
+  --cap: min(11.9cqw, 50%);
+  --period: 125cqw;
+  --overlap: min(7cqw, 20%);
+  --bristles: url('/notebook/bristles.svg');
+}
+/* The inside of a closed group is invisible. Fetch its texture on first
+   opening and keep it through the closing stroke and any reversals. */
+.nb-task[data-open='false']:not([data-toggled]) .group-paint {
+  --texture: none;
+  background: none;
+}
+@media (min-resolution: 1.25dppx) {
+  .group-paint {
+    --texture: url('/notebook/today-blue-paint.png');
+  }
+}
+.group-paint::before,
+.group-paint::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--cap);
+  background:
+    var(--bristles) left top/100% auto no-repeat,
+    var(--paint);
+  mask: var(--texture) center top / 100% auto repeat-y;
+}
+.group-paint::after {
+  inset: auto 0 0;
+  height: calc(var(--cap) + 1px);
+  mask-position: center bottom;
+  background-position: center bottom;
+}
+.group-paint i {
+  position: absolute;
+  z-index: -1;
+  inset: 11.7cqw 0;
+  background: var(--paint);
+  mask: var(--texture) center -62.5cqw / 100% var(--period) repeat-y;
+}
+/* Overlap the two fixed-scale impressions at each end of the source image.
+   The lower one covers the round corners at the repeat boundary of the upper one. */
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::before {
+  background: var(--texture) center top / 100% var(--period) repeat-y;
+  mask-image:
+    linear-gradient(black 17cqw, transparent 20cqw),
+    repeating-linear-gradient(
+      transparent 0 11cqw,
+      black 17cqw calc(var(--period) - 17cqw),
+      transparent calc(var(--period) - 11cqw) var(--period)
+    );
+}
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::after {
+  height: calc(var(--cap) + var(--overlap) + 1px);
+  background: var(--texture) center bottom / 100% var(--period) no-repeat;
+  mask: linear-gradient(transparent, black var(--overlap));
+}
+:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint i {
+  bottom: 9cqw;
+  background: var(--texture) center -62.5cqw / 100% var(--period) repeat-y;
+  mask: linear-gradient(transparent, black 5cqw, black calc(100% - 2.8cqw), transparent);
+}
+.ink-hit {
+  position: relative;
+  text-align: left;
+  width: 100%;
+  isolation: isolate;
+}
+.ink-hit:focus-visible {
+  outline-color: transparent;
+}
+.ink-hit:focus-visible > .paper-surface .paper-face {
+  stroke: #b13c60;
+  stroke-width: 3.6;
+}
+.task-cover:active {
+  translate: 0 1px;
+}
+.task-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(19px, 4.8cqw, 30px);
+  align-items: center;
+  min-height: clamp(73px, 18cqw, 118px);
+  gap: 8px;
+  padding: clamp(12px, 2.9cqw, 20px) clamp(21px, 5.1cqw, 35px) clamp(12px, 2.9cqw, 20px)
+    clamp(24px, 6.5cqw, 45px);
+  color: var(--blue);
+}
+.task-cover > .paper-surface {
+  filter: drop-shadow(1px 2px 0 #002e4f24);
+}
+.nb-task[data-tone='done'] .task-cover {
+  --hatch: url(#hover-hatch-done);
+}
+.cover-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+}
+.cover-title strong {
+  display: block;
+  line-height: 1.09;
+  font-size: clamp(21px, 6.25cqw, 40px);
+  font-weight: 1000;
+  letter-spacing: -0.033em;
+}
+.cover-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px 13px;
+  flex-wrap: wrap;
+  font-size: clamp(15px, 4.35cqw, 27px);
+  font-weight: 900;
+  margin-top: 0.15em;
+  color: var(--pencil);
+}
+.cover-meta > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cover-meta > span + span {
+  font-size: 0.87em;
+  font-weight: 750;
+}
+.cover-meta svg,
+.step-card small svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2.4;
+}
+.is-late {
+  color: var(--destructive);
+}
+.cover-chevron {
+  width: 100%;
+  height: auto;
+  stroke-width: 2.8;
+}
+.task-cover .nb-sparks,
+.cover-check {
+  position: absolute;
+  width: clamp(27px, 7.4cqw, 48px);
+  height: auto;
+  left: 0;
+  top: -5px;
+  color: #f2758b;
+  stroke-width: 5.5;
+  transform: rotate(-83deg);
+}
+.cover-check {
+  transform: none;
+  top: 50%;
+  left: clamp(2px, 0.7cqw, 5px);
+  width: clamp(18px, 4cqw, 26px);
+  translate: 0 -50%;
+  stroke-width: 3.3;
+  color: var(--green);
+}
+.nb-task[data-tone='done'] .task-cover {
+  color: var(--green);
+}
+/* The sheet reveals whole rows. Only the clipping area changes height. */
+.unfold {
+  /* Leave room for the rays without changing the measure of the cards. */
+  margin-inline: calc(-1 * var(--hpad) - 5px);
+  padding-inline: 5px;
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: clip;
+  mask-image: linear-gradient(black calc(100% - 24px), transparent);
+  mask-size: 100% calc(100% + 24px);
+  mask-repeat: no-repeat;
+  mask-position: 0 -24px;
+  transition:
+    grid-template-rows 285ms cubic-bezier(0.25, 0.65, 0.25, 1),
+    mask-position 60ms;
+}
+.unfold > div {
+  min-height: 0;
+}
+.nb-task[data-open='true'] .unfold {
+  grid-template-rows: 1fr;
+  mask-position: 0 0;
+  transition-delay: 0ms, 175ms;
+}
+.nb-inside {
+  padding: clamp(5px, 1.2cqw, 9px) calc(clamp(9px, 2.5cqw, 18px) + clamp(2px, 1.5cqw, 10px)) 0;
+  display: grid;
+  gap: clamp(7px, 1.5cqw, 11px);
+}
+.task-note,
+.nb-meta {
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
+}
+.task-note {
+  white-space: pre-wrap;
+  line-height: 1.38;
+}
+.nb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 16px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding-bottom: 5px;
+}
+.nb-meta span,
+.task-tools button,
+.task-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  min-width: 0;
+}
+.nb-meta svg {
+  width: 16px;
+  height: 16px;
+}
+.task-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(15px, 4cqw, 26px);
+  font-weight: 900;
+  gap: 6px clamp(10px, 4cqw, 26px);
+  flex-wrap: wrap;
+}
+.mark-notice {
+  order: 1;
+  grid-column: 1 / -1;
+  flex: 1 0 100%;
+  justify-self: stretch;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  padding: 3px 4% 5px;
+  font-size: clamp(14px, 3cqw, 18px);
+  color: #81213f;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+.mark-notice > span {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 15px 7px 8px;
+  max-width: 100%;
+}
+.mark-notice > span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffe2e9;
+  clip-path: polygon(2% 5%, 77% 0, 100% 4%, 98.8% 36%, 100% 35%, 98% 96%, 56% 100%, 0 96%, 1.3% 57%, 0 58%);
+  z-index: -1;
+}
+.mark-notice svg {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  fill: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark-notice > span {
+    animation: nib-pass 190ms cubic-bezier(0.15, 0.55, 0.21, 1);
+  }
+  .mark-notice path:last-child {
+    stroke-dasharray: 1;
+    animation: jot-down 185ms 32ms cubic-bezier(0.17, 0.6, 0.24, 1) backwards;
+  }
+}
+.task-tools > button {
+  min-height: 44px;
+  justify-content: center;
+}
+.task-tools > button[aria-label] {
+  width: 40px;
+  border-radius: 12px;
+}
+.open-subtasks {
+  border-radius: 1.5em;
+}
+.task-tools > button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+.task-tools > button[aria-label]:hover {
+  background: #ffffff33;
+}
+.task-tools > button > .pen-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.task-tools label {
+  /* Reserve the longer of «Готово» and «Вернуть» so the pen stays under the finger. */
+  min-width: calc(32px + 4.3em);
+  cursor: pointer;
+  min-height: 36px;
+}
+.step-wrap[data-tone='later'] {
+  --tab-height: 0px;
+}
+.step-wrap[data-tone='later'] .step-card {
+  align-content: center;
+  padding-top: clamp(10px, 2.2cqw, 15px);
+}
+.step-wrap[data-tone='expired'] {
+  --tab: var(--expired-tab);
+  --tab-ink: #8f2243;
+}
+.step-wrap[data-tone='expired'] .step-tab {
+  width: clamp(135px, 35cqw, 230px);
+}
+.completion-ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  z-index: 1;
+  align-items: end;
+  padding-bottom: var(--vpad);
+  background: white;
+  color: var(--label);
+  pointer-events: none;
+}
+.completion-ink label i {
+  width: 26px;
+  height: 26px;
+}
+.completion-ink * {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.nb-task:has(.completion-ink) .task-cover {
+  z-index: 2;
+}
+.task-tools > button[aria-label] {
+  transition-property: background-color;
+}
+.task-tools[data-steps='true'] {
+  margin-top: calc(3px - clamp(7px, 1.5cqw, 11px));
+  margin-bottom: -5px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 0;
+}
+/* Keep both small drawings clear of the lower corners on the last row. */
+.task-tools[data-steps='true']:last-child {
+  padding-inline: max(0px, 10cqw - 35px);
+}
+.task-tools[data-steps='true'] > button:first-child {
+  grid-column: 2;
+  gap: 0.5em;
+  padding: 6px 9px;
+}
+.task-tools[data-steps='true'] .pen-arrow {
+  width: 1em;
+  height: 1em;
+}
+.task-tools[data-steps='true'] > button:nth-child(2) {
+  grid-column: 1;
+  grid-row: 1;
+}
+.task-tools[data-steps='true'] > button:last-child {
+  justify-self: end;
+}
+.task-tools button[aria-label] {
+  color: inherit;
+}
+.task-tools button[aria-label] .pen-icon {
+  width: clamp(18px, 3.8cqw, 24px);
+  height: auto;
+}
+.step-tab[hidden] {
+  display: none;
+}
+.step-preview {
+  display: grid;
+  gap: inherit;
+}
+.step-preview[data-even='true'] {
+  grid-auto-rows: 1fr;
+}
+.step-preview:empty {
+  display: none;
+}
+
+.step-wrap {
+  --tab: #e4eff4;
+  --tab-ink: #324f62;
+  --stroke: #a9e3fa;
+  --tab-height: clamp(22px, 5.5cqw, 36px);
+  position: relative;
+  min-width: 0;
+}
+.step-wrap[data-tone='running'] {
+  --tab: var(--running-tab);
+  --tab-ink: #fff;
+  --stroke: #f5b2c7;
+}
+.step-wrap[data-tone='paused'] {
+  --tab: var(--paused-tab);
+  --tab-ink: #315c71;
+}
+.step-wrap[data-tone='done'] {
+  --tab: var(--done-tab);
+  --tab-ink: #164c32;
+  --stroke: #a9e6c6;
+  --hatch: url(#hover-hatch-done);
+}
+.step-wrap[data-tone='next'] {
+  --tab: var(--next-tab);
+  --tab-ink: #064977;
+}
+.step-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5cqw 8px;
+  min-height: calc(clamp(71px, 15.3cqw, 101px) + clamp(22px, 5.5cqw, 36px));
+  padding: calc(var(--tab-height) + 1.9cqw) clamp(12px, 3.3cqw, 23px) clamp(9px, 2.1cqw, 14px);
+  border-radius: clamp(12px, 3.5cqw, 24px);
+  color: #201e1b;
+  height: 100%;
+  transition: translate 160ms ease-out;
+}
+.step-tab {
+  position: absolute;
+  left: clamp(10px, 3cqw, 20px);
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: clamp(108px, 30cqw, 194px);
+  height: var(--tab-height);
+  color: var(--tab-ink);
+  font-size: min(clamp(14px, 3.9cqw, 25px), var(--max-size, 25px));
+  font-weight: 1000;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(var(--tab-x, 0), var(--tab-y, 2.5px)) rotate(var(--tilt, 0deg));
+}
+.step-name {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  min-width: 0;
+}
+.step-name strong {
+  min-width: 0;
+  font-size: clamp(19px, 5.55cqw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 1000;
+  overflow-wrap: anywhere;
+}
+.step-name svg {
+  width: clamp(21px, 5.2cqw, 34px);
+  height: auto;
+  flex: none;
+  color: #17b775;
+  stroke-width: 3.8;
+}
+.step-wrap[data-tone='done'] .step-name {
+  grid-column: 1;
+  color: #163a26;
+}
+.step-action,
+.step-card small {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 850;
+  line-height: 1.3;
+}
+.step-action {
+  position: relative;
+  justify-self: start;
+  gap: 0.36em;
+  padding-bottom: 2px;
+  font-size: clamp(14px, 4.45cqw, 28px);
+  font-weight: 950;
+}
+.step-wrap[data-tone='next'] .step-action::after {
+  content: '';
+  position: absolute;
+  height: clamp(3px, 0.8cqw, 5px);
+  left: 1.3em;
+  right: -0.1em;
+  bottom: -2px;
+  background: #f184a1;
+  border-radius: 60% 40% 40% 60%;
+  transform: rotate(-0.7deg);
+  box-shadow: 0 3px 0 -1px #f6b6c8;
+}
+.step-action > svg {
+  width: 0.92em;
+  height: 0.92em;
+  stroke-width: 2.6;
+  flex: none;
+}
+.step-card small {
+  gap: 0.3em;
+  color: var(--pencil);
+  font-size: clamp(12px, 3.65cqw, 23px);
+  white-space: nowrap;
+  justify-self: end;
+}
+.step-card small svg {
+  width: 1.02em;
+  height: 1.02em;
+  stroke-width: 2.25;
+}
+.step-wrap[data-tone='running'] .step-action {
+  color: var(--primary);
+}
+.step-wrap[data-tone='later'] .step-action {
+  color: var(--pencil);
+}
+@media (hover: hover) {
+  .step-card:not([aria-disabled='true']):hover {
+    translate: 0 -1px;
+  }
+}
+.step-card:not([aria-disabled='true']):active {
+  translate: 0 1px;
+}
+@container (max-width:330px) {
+  .step-card {
+    padding-inline: 11px;
+    column-gap: 5px;
+  }
+  .step-wrap[data-tone='done'] .step-name {
+    grid-column: 1/-1;
+  }
+  .step-wrap[data-tone='done'] small {
+    grid-column: 2;
+  }
+  .step-action {
+    font-size: 14px;
+  }
+  .step-card small {
+    font-size: 12px;
+  }
+}
+/* Saved palettes change just the tabs. Keep every writing surface white. */
+[data-ink='paper'] {
+  --done-tab: #c4efd6;
+  --next-tab: #c4e8f8;
+  --paused-tab: #deedf2;
+  --running-tab: #135780;
+  --expired-tab: #ffdae2;
+}
+[data-ink='pastel'] {
+  --done-tab: #e2f6ec;
+  --next-tab: #e2f4fc;
+  --paused-tab: #eef4f7;
+  --running-tab: #376988;
+  --expired-tab: #ffeaf0;
+}
+[data-ink='bright'] {
+  --done-tab: #75e1b4;
+  --next-tab: #7bcffa;
+  --paused-tab: #b6dce9;
+  --running-tab: #00519a;
+  --expired-tab: #ffb1c6;
+}
+
+/* Ink belongs to the selected word. Keep the whole column available for touch. */
+.task-index {
+  container-type: inline-size;
+}
+.task-index [data-slot='tabs'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 3cqw, 26px);
+  margin-top: clamp(16px, 4cqw, 30px);
+}
+.task-index [data-slot='tabs-list'] {
+  display: grid;
+  grid-template-columns: 0.73fr 1fr 1.25fr 1.36fr;
+  gap: 3px;
+  padding-bottom: 4px;
+}
+.task-index [role='tab'] {
+  display: grid;
+  place-items: center;
+  padding: 8px 2px 11px;
+  font-size: clamp(0.98rem, 3.05cqw, 1.21rem);
+  line-height: 1.15;
+  letter-spacing: -0.017em;
+  font-weight: 900;
+}
+.task-index [role='tab']:nth-child(3)[aria-selected='true'] {
+  --brush-ink: #35aa78;
+  color: #175539;
+}
+.task-index [role='tab']:last-child[aria-selected='true'] {
+  --brush-ink: #eb6689;
+  color: #982949;
+}
+.task-index [role='tab'][aria-selected='true'] {
+  font-weight: 1000;
+}
+.task-results {
+  position: relative;
+  min-width: 0;
+}
+.task-results:has(.loading-tasks) {
+  overflow: clip;
+}
+.task-results [role='tabpanel'] {
+  border-radius: 20px;
+}
+.task-results [role='tabpanel'][inert] {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+/* Keep the same animation name if the user switches motion off mid-exit.
+   Radix needs its final event to unmount the outgoing list. */
+.task-results [role='tabpanel'][inert]:not([hidden]) {
+  animation: put-away 270ms steps(1, end) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-results [role='tabpanel'][inert] {
+    visibility: hidden;
+  }
+  .task-results * {
+    transition: none;
+  }
+}
+.task-results .blank-tasks,
+.task-results .loading-tasks {
+  min-height: clamp(306px, 44cqw + 133px, 380px);
+}
+.task-results .blank-tasks {
+  align-content: start;
+  padding-block: clamp(30px, 25cqw - 33px, 68px) 2px;
+}
+.task-results .blank-tasks h2 {
+  text-wrap: balance;
+}
+.task-results .blank-tasks button {
+  margin-top: 5px;
+}
+@media (max-height: 620px) {
+  @container (max-width: 415px) {
+    .task-results .blank-tasks,
+    .task-results .loading-tasks {
+      min-height: 269px;
+    }
+    .task-results .blank-tasks {
+      gap: 6px;
+      padding-top: 13px;
+    }
+    .task-results .blank-tasks > svg {
+      width: 118px;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Soften the moving edge where the last task is still being revealed. */
+  .task-results {
+    --edge: 20px;
+    padding-bottom: var(--edge);
+    margin-bottom: calc(-1 * var(--edge));
+  }
+  .task-results::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: var(--edge);
+    background: linear-gradient(transparent, var(--background));
+  }
+  /* Repaint the outside of each page, keeping the lettering intact. Even
+     a second interruption must never join pieces of two different titles. */
+  .task-results [role='tabpanel']:not([inert]) {
+    position: relative;
+    z-index: 1;
+  }
+  .task-results [role='tabpanel'][inert] > :is(.nb-list, .loading-tasks) {
+    opacity: 0;
+    transition: opacity 110ms ease-out;
+  }
+  .task-results:has(
+      > [role='tabpanel']:not([inert]) > .nb-list,
+      > [inert]:not([hidden]) ~ [inert]:not([hidden])
+    )
+    [role='tabpanel'][inert]
+    :is(.cover-title, .cover-check, .cover-chevron, .unfold, .nb-sparks, .blank-tasks) {
+    visibility: hidden;
+  }
+  .task-results[data-from] [role='tabpanel']:not([inert]) .nb-task:nth-child(-n + 6) .cover-wash {
+    animation: nib-pass 275ms var(--wash-delay, 0ms) cubic-bezier(0.16, 0.71, 0.24, 1) backwards;
+  }
+  .task-results .nb-task:nth-child(2) {
+    --wash-delay: 31ms;
+  }
+  .task-results .nb-task:nth-child(3) {
+    --wash-delay: 53ms;
+  }
+  .task-results .nb-task:nth-child(n + 4) {
+    --wash-delay: 75ms;
+  }
+  .task-results [role='tabpanel']:not([inert]) .cover-title {
+    transition: opacity 173ms cubic-bezier(0.15, 0.55, 0.3, 1);
+  }
+  /* The sketch can stay in place between empty filters. Clear its complete
+     caption before writing a different sentence over the same baseline. */
+  .task-results [role='tabpanel'] > .blank-tasks > * {
+    transition: opacity 163ms 114ms cubic-bezier(0.15, 0.55, 0.31, 1);
+  }
+  .task-results [role='tabpanel'] > .blank-tasks > svg {
+    transition-delay: 79ms;
+  }
+  .task-results [role='tabpanel'][inert] > .blank-tasks > * {
+    transition: opacity 91ms ease-out;
+    opacity: 0;
+  }
+  .task-results[data-from='sketch'] [role='tabpanel']:not([inert]) > .blank-tasks > svg {
+    transition-delay: 0ms;
+  }
+  @starting-style {
+    .task-results [role='tabpanel']:not([inert]) > .blank-tasks > * {
+      opacity: 0;
+    }
+    .task-results[data-from] [role='tabpanel']:not([inert]) .cover-title {
+      opacity: 0.28;
+    }
+  }
+  .blank-tasks svg .pencil-lines {
+    stroke-dasharray: 1 1;
+    animation: jot-down 245ms 110ms cubic-bezier(0.2, 0.65, 0.24, 1) both;
+  }
+  .blank-tasks .pencil-lines + .pencil-lines:not(.pencil-checks) {
+    animation-delay: 143ms;
+  }
+  .blank-tasks svg .pencil-checks {
+    animation-duration: 215ms;
+    animation-delay: 188ms;
+  }
+  .blank-tasks .pencil-checks + .pencil-checks {
+    animation-delay: 250ms;
+  }
+  .blank-tasks .pencil-checks + .pencil-checks + .pencil-checks {
+    animation-delay: 312ms;
+  }
+}
+@keyframes put-away {
+  to {
+    visibility: hidden;
+  }
+}
+.task-index .cover-title strong {
+  font-size: clamp(20px, 5.55cqw, 32px);
+}
+.task-index .cover-meta {
+  font-size: clamp(14px, 4.35cqw, 21px);
+}
+.task-index .task-cover {
+  min-height: clamp(70px, 16cqw, 100px);
+}
+.task-index .nb-task:not(:first-child) .nb-sparks {
+  display: none;
+}
+.task-index .nb-task:not(:first-child) .task-cover {
+  padding-left: clamp(24px, 5cqw, 35px);
+}
+.task-index .nb-task .cover-meta .is-late {
+  color: #ab2346;
+}
+.task-index .cover-meta > span + span {
+  font-size: 0.92em;
+  font-weight: 850;
+}
+
+.blank-tasks {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+  gap: 10px;
+  padding: clamp(20px, 7cqw, 46px) 9px;
+  min-height: min(37svh, 360px);
+}
+.blank-tasks > svg {
+  width: clamp(135px, 41cqw, 204px);
+  margin-bottom: 5px;
+}
+.blank-tasks h2 {
+  color: #151410;
+  font-size: clamp(23px, 6cqw, 35px);
+  line-height: 1.04;
+  font-weight: 1000;
+  letter-spacing: -0.038em;
+  filter: url(#ink-edge);
+}
+.blank-tasks p {
+  color: #475d6b;
+  font-size: clamp(16px, 3.8cqw, 19px);
+  font-weight: 750;
+  line-height: 1.38;
+  max-width: 22em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.blank-tasks button {
+  margin-top: 12px;
+}
+@media (max-width: 600px) and (min-height: 700px) {
+  .today > .blank-tasks > svg {
+    width: min(58cqw, 24svh, 213px);
+  }
+  .today > .blank-tasks h2 {
+    font-size: clamp(24px, 7.6cqw, 31px);
+  }
+}
+.loading-tasks {
+  display: grid;
+  gap: 14px;
+}
+.loading-tasks > [data-slot='skeleton'] {
+  height: clamp(75px, 18cqw, 108px);
+  width: 100%;
+  border-radius: 18px 22px 16px 27px;
+}
+@container (max-width:495px) {
+  .task-index .task-cover .nb-sparks {
+    left: -3px;
+    top: -7px;
+  }
+  .task-index [data-slot='tabs-list'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .task-index .page-heading {
+    gap: 7px;
+  }
+  .task-index .page-heading button {
+    font-size: 0.96rem;
+    gap: 4px;
+    padding-inline: 12px;
+  }
+}
+@container (max-width:295px) {
+  .task-index .page-heading button {
+    font-size: 0.91rem;
+    padding-inline: 9px;
+  }
+}
+@container (max-width:415px) {
+  .task-tools[data-steps='false'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 0 4px;
+    justify-items: start;
+  }
+  .task-tools[data-steps='false'] :is(label, .open-subtasks) {
+    padding-inline-start: 5px;
+    gap: 8px;
+  }
+  .task-tools[data-steps='false'] .open-subtasks > .pen-icon {
+    width: 26px;
+    height: 20px;
+  }
+  .task-tools[data-steps='false'] .open-subtasks {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .task-tools[data-steps='false'] > button[aria-label] {
+    justify-self: center;
+  }
+}
+
+.nb-task .cover-title strong[data-long='true'] {
+  font-size: clamp(18px, 4.7cqw, 27px);
+  line-height: 1.14;
+}
+.task-tools [aria-disabled='true'],
+.step-card[aria-disabled='true'] {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A page turn uncovers the entire drawing. Trace the lines individually
+     when the reader opens a group on the page. */
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(-n + 4) .paper-line {
+    stroke-dasharray: 1.04 1.08;
+    animation: jot-down 365ms 40ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(2) .paper-line {
+    animation-delay: 74ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(3) .paper-line {
+    animation-delay: 110ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-wrap:nth-child(4) .paper-line {
+    animation-delay: 149ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .step-name .pen-check path,
+  .nb-task .cover-check path,
+  .finished[open] .nb-footer .pen-check path {
+    stroke-dasharray: 30;
+    animation: draw-tick 255ms 76ms cubic-bezier(0.14, 0.58, 0.3, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path {
+    stroke-dasharray: 1.04 1.08;
+    animation: draw-accent 212ms 48ms cubic-bezier(0.12, 0.62, 0.24, 1) backwards;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path:nth-child(2) {
+    animation-delay: 0ms;
+  }
+  .nb-task[data-toggled][data-open='true'] .nb-sparks path:nth-child(3) {
+    animation-delay: 62ms;
+  }
+  .today-family,
+  .task-notice .unavailable-task .blank-tasks h2 {
+    animation: nib-pass 285ms cubic-bezier(0.19, 0.62, 0.26, 1) backwards;
+  }
+  .blank-tasks svg > path:last-child {
+    animation: nib-pass 190ms 113ms cubic-bezier(0.12, 0.65, 0.29, 1) backwards;
+  }
+  .paper-tab {
+    transition: fill 190ms ease-out;
+  }
+}

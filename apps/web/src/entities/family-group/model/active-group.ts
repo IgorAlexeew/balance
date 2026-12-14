@@ -30,5 +30,13 @@ export function useActiveGroup() {
   const group = storedId ? (groups.find((g) => g.id === storedId) ?? null) : null
   // Пока список групп грузится, доверяем сохранённому id, чтобы не мигать личными данными
   const groupId = groupsQuery.isSuccess ? (group?.id ?? null) : storedId
-  return { groupId, group, groups, setActiveGroupId, isLoading: groupsQuery.isLoading }
+  return {
+    groupId,
+    group,
+    groups,
+    setActiveGroupId,
+    isLoading: groupsQuery.isLoading,
+    isError: groupsQuery.isError,
+    refetch: groupsQuery.refetch,
+  }
 }

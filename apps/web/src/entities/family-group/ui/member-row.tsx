@@ -1,29 +1,21 @@
-import { Crown } from 'lucide-react'
 import type { FamilyMemberDTO } from '@balance/contracts'
-import { initials } from '@/shared/lib/format'
-import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
+import { Portrait } from '@/shared/ui/avatar'
+import { Crown } from '@/shared/ui/pen-icons'
 
 export function MemberRow({ member, isMe }: { member: FamilyMemberDTO; isMe: boolean }) {
+  const owner = member.role === 'owner'
+
   return (
-    <div className="flex items-center gap-2 py-1.5">
-      <Avatar className="size-7">
-        {member.image && <AvatarImage src={member.image} alt="" />}
-        <AvatarFallback className="bg-sky/25 text-xs font-semibold text-sky-ink">
-          {initials(member.name)}
-        </AvatarFallback>
-      </Avatar>
-      <span className="truncate text-sm font-medium">
-        {member.name ?? 'Участник'}
-        {isMe && <span className="font-normal text-muted-foreground"> (вы)</span>}
+    <li className="family-member">
+      <Portrait name={member.name} image={member.image} />
+      <span className="member-name">
+        {member.name || 'Без имени'}
+        {isMe && <span> (вы)</span>}
       </span>
-      {member.role === 'owner' ? (
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-          <Crown className="size-3.5 text-rose-ink" />
-          Владелец
-        </span>
-      ) : (
-        <span className="ml-auto shrink-0 text-xs text-muted-foreground">Участник</span>
-      )}
-    </div>
+      <span className="member-role">
+        {owner && <Crown />}
+        {owner ? 'Владелец' : 'Участник'}
+      </span>
+    </li>
   )
 }

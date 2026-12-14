@@ -160,7 +160,26 @@ export async function seedDemoData(prisma: PrismaClient, user: User): Promise<vo
       reminder: { create: { type: 'weekly', daysOfWeek: '7', time: '18:00' } },
     },
     {
+      title: 'Разобрать кладовку',
+      deadline: at(0, 17),
+      steps: {
+        create: [
+          { title: 'Нижние коробки', minutes: 90, position: 0, done: true },
+          { title: 'Верхняя полка', minutes: 45, position: 1 },
+          { title: 'Вещи на отдачу', minutes: 40, position: 2 },
+          { title: 'Зимние вещи', minutes: 25, position: 3 },
+        ],
+      },
+    },
+    {
       title: 'Сдать отчёт по проекту',
+      steps: {
+        create: [
+          { title: 'Собрать цифры за месяц', minutes: 20, position: 0 },
+          { title: 'Проверить выводы', minutes: 15, position: 1 },
+          { title: 'Отправить команде', minutes: 5, position: 2 },
+        ],
+      },
       priority: 'urgent',
       deadline: at(0, 18, 30),
       reminder: { create: { type: 'at_deadline' } },
@@ -232,6 +251,7 @@ export async function seedDemoData(prisma: PrismaClient, user: User): Promise<vo
         userId: user.id,
         groupId: group.id,
       },
+      { title: 'Урок английского', start: at(0, 18), end: at(0, 19), color: 'teal', userId: user.id },
       { title: 'Приём у врача', start: at(2, 10), end: at(2, 11), color: 'amber', userId: user.id },
       {
         title: 'Футбольный матч Миши',

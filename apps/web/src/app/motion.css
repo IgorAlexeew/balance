@@ -1,0 +1,228 @@
+/* Let the centre start alone. Negative dash offsets erase each ray from its root. */
+.ink-rays {
+  --ray-width: clamp(12px, 3vw, 19px);
+  --ray-height: clamp(29px, 7vw, 46px);
+  --travel: clamp(3px, 0.7vw, 6px);
+  --weight: 5.2;
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 3;
+  color: var(--stroke, #0e7caa);
+  animation: ink-lifetime 640ms linear both;
+}
+.ink-rays > svg {
+  position: absolute;
+  top: calc((100% - var(--ray-height)) / 2);
+  width: var(--ray-width) !important;
+  height: var(--ray-height) !important;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--weight);
+  stroke-linecap: round;
+  animation: ink-travel 630ms cubic-bezier(0.12, 0.68, 0.22, 1) both;
+}
+.ink-rays > svg:first-child {
+  right: calc(100% + 1px);
+  --dx: calc(-1 * var(--travel));
+}
+.ink-rays > svg:last-child {
+  left: calc(100% + 1px);
+  --dx: var(--travel);
+}
+.ink-rays path {
+  stroke-dasharray: 1 3;
+  animation: ink-draw 590ms 50ms both;
+}
+.ink-rays path:nth-child(2) {
+  animation-delay: 0ms;
+}
+.task-cover .ink-rays {
+  --ray-width: clamp(13px, 3.8cqw, 26px);
+  --ray-height: clamp(54px, 12.5cqw, 75px);
+  --travel: clamp(4px, 1.3cqw, 9px);
+  --weight: clamp(3.55px, 6px - 0.35cqw, 4.8px);
+  color: #0e7caa;
+}
+.step-card .ink-rays {
+  --weight: 4.4;
+  --ray-height: clamp(36px, 10.5cqw, 54px);
+  --ray-width: clamp(10px, 2.9cqw, 17px);
+  --travel: clamp(1px, 0.5cqw, 3px);
+  color: #ffc0d0;
+}
+.nb-task[data-tone='done'] .ink-rays {
+  color: #188664;
+}
+/* A short mark beneath corner icons stays inside the page, away from the portrait. */
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays {
+  --angle: 90deg;
+  --ray-width: clamp(7px, 1.16vw, 9px);
+  --ray-height: clamp(20px, 0.95em, 32px);
+  --weight: 5.9;
+}
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays > svg:first-child {
+  display: none;
+}
+:is(.book-icon, .quick-task, .pocket-trigger) .ink-rays > svg:last-child {
+  --dx: 0px;
+  --dy: 1.6px;
+  left: calc(50% - var(--ray-width) / 2);
+  top: calc(100% - (var(--ray-height) + var(--ray-width)) / 2 - 1px);
+}
+:is(.pocket-trigger, .book-icon:last-child) .ink-rays {
+  color: #b42c53;
+}
+.timer-actions .ink-rays {
+  --angle: -90deg;
+  --ray-width: clamp(13px, 3.75cqw, 24px);
+  --ray-height: clamp(52px, 13cqw, 86px);
+  --travel: clamp(6px, 1.7cqw, 10px);
+  --weight: 5;
+}
+.timer-actions .ink-rays > svg {
+  --dx: 0px;
+  left: calc(50% - var(--ray-width) / 2);
+  right: auto;
+}
+.timer-actions .ink-rays > svg:first-child {
+  top: calc(100% - var(--ray-height) / 2 + var(--ray-width) / 2 + 2px);
+  --dy: var(--travel);
+}
+.timer-actions .ink-rays > svg:last-child {
+  top: calc((var(--ray-height) + var(--ray-width)) / -2 - 2px);
+  --dy: calc(-1 * var(--travel));
+}
+:is(.page-actions, [data-slot$='-footer']) button:has(+ button) .ink-rays svg:last-child,
+:is(.page-actions, [data-slot$='-footer']) button + button .ink-rays svg:first-child {
+  display: none;
+}
+@keyframes ink-lifetime {
+  from,
+  51% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ink-travel {
+  from {
+    transform: rotate(var(--angle, 0deg));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy, 0)) rotate(var(--angle, 0deg));
+  }
+}
+@keyframes ink-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.14, 0.68, 0.3, 1);
+  }
+  3% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.14, 0.68, 0.3, 1);
+  }
+  29%,
+  44% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0.1, 0.38, 1);
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-rays {
+    display: none;
+    animation: none;
+  }
+}
+
+/* Неровный проход свежих чернил по уже обновлённой надписи. */
+.ink-text {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: baseline;
+}
+.ink-text[data-align='end'] {
+  text-align: end;
+}
+.ink-text[data-align='center'] {
+  text-align: center;
+}
+.ink-text > [data-fresh-ink] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: color-mix(in srgb, currentColor 38%, #1b98c1);
+  white-space: inherit;
+  text-align: inherit;
+}
+.ink-text > [data-fresh-ink]::before {
+  content: attr(data-fresh-ink);
+}
+
+/* Keep the tip on the moving crease, including when a fold is interrupted. */
+@supports (d: path('M0 0 L1 1')) {
+  :is([aria-expanded], summary) > :is(.pen-down, .pen-right) > path {
+    transition: d 224ms cubic-bezier(0.16, 0.6, 0.3, 1);
+  }
+  :is([aria-expanded='true'], details[open] > summary) > .pen-down > path {
+    d: path('M5 15q3.5-3.1 7-6.8L19.5 15');
+  }
+  details[open] > summary > .pen-right > path {
+    d: path('M5 9q3.5 3.1 7 6.8L19.5 9');
+  }
+}
+@supports not (d: path('M0 0 L1 1')) {
+  :is([aria-expanded='true'], details[open] > summary) > .pen-down {
+    scale: 1 -1;
+  }
+  details[open] > summary > .pen-right {
+    rotate: 90deg;
+  }
+}
+
+/* Shared pen movements. Checks use SVG units, longer paths use pathLength=1. */
+@keyframes draw-tick {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes jot-down {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes draw-accent {
+  from {
+    stroke-dashoffset: 1.07;
+    opacity: 0;
+  }
+  13% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

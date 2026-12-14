@@ -1,4 +1,5 @@
-import { BellRing, Clock, Pencil, UserRound } from 'lucide-react'
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
+import { BellRing, Clock, Pencil, UserRound } from '@/shared/ui/pen-icons'
 import type { TaskDTO } from '@balance/contracts'
 import { humanizeReminder, isOverdueTask, PriorityChip } from '@/entities/task'
 import { TaskDoneCheckbox } from '@/features/task-complete'
@@ -22,7 +23,7 @@ export function TaskCard({
   const showAuthor = !!task.createdByName && task.createdById !== currentUserId
 
   return (
-    <Card className="gap-0 p-4 transition-transform hover:-translate-y-0.5">
+    <Card className="gap-0 rounded-xl border p-4 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-start gap-3">
         <TaskDoneCheckbox task={task} className="mt-0.5" />
         <div className="min-w-0 flex-1">
@@ -43,7 +44,7 @@ export function TaskCard({
               <span
                 className={cn(
                   'inline-flex items-center gap-1 text-xs',
-                  overdue ? 'text-rose-ink' : 'text-muted-foreground',
+                  overdue ? 'text-rose-600 ' : 'text-muted-foreground',
                 )}
               >
                 <Clock className="size-3" />
@@ -70,6 +71,7 @@ export function TaskCard({
             variant="ghost"
             size="icon"
             className="size-8"
+            {...dialogTriggerProps}
             onClick={() => onEdit(task)}
             aria-label={`Редактировать задачу «${task.title}»`}
           >

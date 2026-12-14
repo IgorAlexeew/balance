@@ -1,0 +1,1152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Кладовка · Штрихи и бирки</title>
+  <link rel="stylesheet" href="../демо-кладовка/demo.css">
+  <script src="../демо-кладовка/drawn-outline.js"></script>
+  <style>
+    body {
+      background: var(--background, #f2f4f5);
+      color: var(--foreground, #151410);
+      color-scheme: light dark;
+    }
+    .reference-board {
+      max-width: 530px;
+      margin-inline: auto;
+      padding: 14px 10px 16px;
+    }
+    .reference-options { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; }
+    .reference-options legend { margin-bottom: 5px; padding: 0; font-size: 17px; font-weight: 950; }
+    .reference-options input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .reference-options label {
+      display: grid;
+      place-items: center;
+      min-height: 36px;
+      padding: 4px 12px;
+      border: 1px solid var(--border, #9d9b94);
+      border-radius: .65em;
+      font-size: 14px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    .reference-options input:checked + label {
+      color: var(--primary-foreground, #fff);
+      background: var(--primary, #135780);
+      border-color: transparent;
+    }
+    .reference-options label:hover { color: var(--accent-foreground, #064977); background: var(--accent, #eaf6fb); }
+    .reference-options input:focus-visible + label { outline: 2px solid var(--ring, #075886); outline-offset: 2px; }
+    .reference-hint {
+      margin: 7px 0 10px;
+      color: var(--muted-foreground, #57554f);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .reference-viewport {
+      block-size: 620px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      overflow-anchor: none;
+      scrollbar-width: thin;
+      scrollbar-color: #bed7e1 transparent;
+      border-radius: 26px;
+      background: #fff;
+      color-scheme: light;
+      box-shadow: 0 3px 16px #20344124;
+    }
+    .reference-viewport:focus-visible { outline-offset: 2px; }
+    .reference-board .workspace { display: block; width: 100%; padding: 0; }
+    .reference-board .screen {
+      width: 100%;
+      min-height: 620px;
+      padding-inline: clamp(16px, 5.1%, 30px);
+      border-radius: 0;
+      overflow: visible;
+      color: var(--ink);
+      font-synthesis: none;
+    }
+    .reference-board .timer-screen, .reference-board [data-view="timer"] .task-screen { display: none; }
+    .reference-board [data-view="timer"] .timer-screen { display: block; }
+    .reference-board .screen-bar, .reference-board .timer-screen .screen-bar { min-height: 22cqw; }
+    .reference-board #task-details { margin-top: .55rem; }
+    .reference-board #task-details > .swash { margin-bottom: 3.6cqw; }
+    #task-editor { color-scheme: light; }
+
+    .reference-board .characters {
+      position: relative;
+      isolation: isolate;
+    }
+    .reference-board .characters::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 53%, #f6c0ca95 82%, #f6c0ca);
+      clip-path: polygon(11% 93%, 23% 84%, 29% 82%, 48% 84%, 61% 81%, 80% 76%, 87% 79%, 94% 89%, 100% 100%, 10% 100%);
+      mask: url("../демо-кладовка/characters.webp") center / contain no-repeat;
+      mix-blend-mode: color;
+    }
+
+    #quick-toggle {
+      isolation: isolate;
+      z-index: 8;
+      color: #064977;
+    }
+    #quick-toggle .icon {
+      position: absolute;
+      transition: opacity var(--control-transition);
+    }
+    #quick-toggle .quick-close, #quick-toggle[aria-expanded="true"] .quick-dots { opacity: 0; }
+    #quick-toggle[aria-expanded="true"] .quick-close { opacity: 1; }
+
+    #tag-anchor { display: none; }
+    [data-quick-variant="tags"] #tag-anchor {
+      display: block;
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: end;
+      position: relative;
+      z-index: 5;
+    }
+    .quick-panel {
+      --quick-motion: 260ms cubic-bezier(.23,.63,.3,1);
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows var(--quick-motion), opacity var(--quick-motion);
+    }
+    .quick-panel:not([inert]) { grid-template-rows: 1fr; opacity: 1; }
+    .quick-clip { min-height: 0; overflow: clip; }
+    .quick-items {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      padding: 4px 2px 10px;
+    }
+    .quick-item {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      align-items: center;
+      gap: 4px;
+      min-height: 45px;
+      padding: 4px 11px 4px 4px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--blue-ink);
+      font-size: clamp(16px, 5.15cqw, 22px);
+      font-weight: 950;
+      line-height: 1.14;
+      text-align: start;
+      transition: color var(--quick-motion);
+    }
+    .quick-item:focus-visible { outline-offset: -2px; }
+    .quick-item .icon { width: 20px; height: 20px; stroke-width: 2.7; }
+    .quick-item-mark {
+      position: relative;
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      isolation: isolate;
+    }
+    .quick-grain {
+      position: absolute;
+      width: 36px;
+      height: 17px;
+      inset: auto auto -1px 1px;
+      z-index: -1;
+      fill: #8acbe6;
+      opacity: .72;
+      transition: opacity var(--quick-motion);
+    }
+    .quick-item:last-child .quick-grain { fill: #ee7380; }
+    .quick-item:is(:hover, :focus-visible) .quick-grain { opacity: .92; }
+    .quick-item:is(:hover, :focus-visible) { color: #1b7599; }
+    .quick-item:active { color: #0b638e; }
+    .quick-item:active .quick-grain { opacity: 1; }
+    .quick-items > .quick-item + .quick-item { margin-top: 3px; }
+    .quick-rule, .quick-tag-edge, .quick-pink { position: absolute; pointer-events: none; }
+    .quick-rule { width: 100%; height: 6px; left: 0; top: -4px; fill: #9ed8f1; }
+    .quick-tag-edge, .quick-pink { display: none; }
+    #stroke-anchor .quick-rule { mask-image: linear-gradient(90deg, transparent, #000 5%, #000 78%, transparent); }
+    #tag-anchor .quick-panel { width: min(68cqw, 262px); }
+    #tag-anchor .quick-items { padding: 1px 0 10px 11px; }
+    #tag-anchor .quick-item { grid-template-columns: 30px minmax(0, 1fr); padding-inline: 5px 15px; font-size: clamp(14px, 4.6cqw, 19px); min-height: 43px; }
+    #tag-anchor .quick-item:last-child { margin-left: 8px; }
+    #tag-anchor .quick-grain { left: auto; right: -1px; width: 24px; }
+    #tag-anchor .quick-rule { display: none; }
+    #tag-anchor .quick-tag-edge {
+      display: block;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+      z-index: -1;
+      fill: #fffdfb;
+      filter: drop-shadow(0 2px 1px #06497728);
+    }
+    #tag-anchor .quick-pink {
+      display: block;
+      inset: -3px -23px 0 -3px;
+      width: calc(100% + 26px);
+      height: 100%;
+      z-index: -2;
+      fill: #f6c0ca;
+    }
+  </style>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+    <defs>
+      <filter id="ink-edge" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".028 .049" numOctaves="1" seed="4" result="pressure"/>
+        <feDisplacementMap in="SourceGraphic" in2="pressure" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+        <feGaussianBlur in="ink" stdDeviation=".44"/>
+      </filter>
+      <linearGradient id="invalid-outline-fill" x2="100%" y2="18%">
+        <stop stop-color="#f7b9c3" stop-opacity=".56"/><stop offset="1" stop-color="#f7bec7" stop-opacity=".53"/>
+      </linearGradient>
+      <linearGradient id="coral-outline-fill" x2="100%" y2="45%">
+        <stop stop-color="#e7616a"/><stop offset=".63" stop-color="#e96269"/><stop offset="1" stop-color="#e25865"/>
+      </linearGradient>
+      <g id="hover-hatch-lines">
+        <g fill="currentColor">
+          <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z"/>
+          <path opacity=".42" d="M15 10c-1.6 12 .9 24 .8 38q0 15-1.5 29c-.4-13 .2-23-.4-37C13 26 13 15 15 10Z"/>
+          <path opacity=".55" d="M28 2c-2.6 19-3.2 38-1.1 58q1.2 12 1.8 21c.8-13-.2-29-.5-45Q27.8 15 28 2Z"/>
+          <path opacity=".51" d="M45.5 20c-2.4 13-1.8 25-1.1 35q.5 11-.6 22C43 66 41.5 54 42 42q.4-15 3.5-22Z"/>
+          <path opacity=".45" d="M61 6c-1 9 1.4 20 2.4 34q1.5 17-.4 37c.1-16-.7-27-2.1-40Q58.9 14 61 6Z"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".5" stroke-width=".8" d="M9 3c1.3 19-1 34 .3 53m.1 6 1.1 16"/>
+          <path opacity=".4" stroke-width="1.35" d="M21.4 4c-1 19-.5 34 .2 50"/>
+          <path opacity=".55" stroke-width="1.05" d="M35 7c.9 13-1.2 29-.4 45q.4 14 .8 27"/>
+          <path opacity=".32" stroke-width=".7" d="M40 2q-1.5 15-1.2 28M49 33q-.6 15 0 39"/>
+          <path opacity=".48" stroke-width="1.15" d="M54 10c-.9 19 .6 39 .9 62"/>
+          <path opacity=".48" stroke-width=".82" d="M69 2c.7 13-.5 29 .4 44m.1 6q.6 12 0 26"/>
+        </g>
+      </g>
+      <g id="hover-hatch-strokes">
+        <use href="#hover-hatch-lines"/>
+        <use href="#hover-hatch-lines" transform="translate(0 164) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 23) scale(-1 1)"/>
+        <use href="#hover-hatch-lines" transform="translate(148 187) scale(-1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="-33"/>
+        <use href="#hover-hatch-lines" transform="translate(148 131) scale(1 -1)"/>
+        <use href="#hover-hatch-lines" x="148" y="131"/>
+      </g>
+      <rect id="hover-hatch-ground" width="222" height="164"/>
+      <pattern id="hover-hatch" width="222" height="164" patternUnits="userSpaceOnUse" patternTransform="rotate(28) scale(1.06)">
+        <use href="#hover-hatch-ground" fill="#d9eff7"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-light" href="#hover-hatch">
+        <use href="#hover-hatch-strokes" color="#fff" opacity=".32"/>
+      </pattern>
+      <pattern id="hover-hatch-running" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#135780"/>
+        <use href="#hover-hatch-strokes" color="#fff" opacity=".32"/>
+      </pattern>
+      <pattern id="hover-hatch-next" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#c4e8f8"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <pattern id="hover-hatch-done" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#e7f8ef"/>
+        <use href="#hover-hatch-strokes" color="#6b9882"/>
+      </pattern>
+      <pattern id="hover-hatch-gray" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#efeeec"/>
+        <use href="#hover-hatch-strokes" color="#807d75"/>
+      </pattern>
+      <pattern id="editor-field-fill" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#fff"/>
+        <use href="#hover-hatch-strokes" color="#68b4cd" opacity=".23"/>
+      </pattern>
+      <pattern id="editor-error-hatch" href="#hover-hatch">
+        <use href="#hover-hatch-ground" fill="#fbe5e8"/>
+        <use href="#hover-hatch-strokes" color="#a53c48" opacity=".65"/>
+      </pattern>
+      <pattern id="add-hatch" href="#hover-hatch">
+        <use href="#hover-hatch-strokes" color="#68b4cd"/>
+      </pattern>
+      <radialGradient id="add-hatch-fade">
+        <stop offset=".18" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <mask id="add-hatch-center" maskContentUnits="objectBoundingBox">
+        <rect width="1" height="1" fill="url(#add-hatch-fade)"/>
+      </mask>
+      <pattern id="task-in-progress-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#135780"/>
+        <g fill="#fff" opacity=".30">
+          <path d="M-4 53C2 38 18 13 21 4C21 14 9 38-4 58ZM7 61C16 49 23 36 29 27C28 38 16 55 10 61ZM21 61C24 53 36 35 41 21C42 32 29 55 25 61Z"/>
+          <path opacity=".85" d="M34 60C42 50 45 40 52 30C53 39 43 52 39 60ZM58 57C62 50 68 41 72 30C73 40 65 52 63 57Z"/>
+          <g fill="none" stroke="#fff" stroke-linecap="round">
+            <path stroke-width="1.65" d="M-1 29Q9 15 12 5M13 46Q26 28 32 10M25 45Q35 28 40 16"/>
+            <path opacity=".72" stroke-width=".9" d="M46 54Q53 45 57 35M55 53Q62 43 66 34M72 54Q78 46 80 41"/>
+            <path opacity=".58" d="M82 53Q87 46 88 42M93 53l3-6"/>
+          </g>
+        </g>
+      </pattern>
+      <g id="longitudinal-strokes" fill="currentColor">
+        <path d="M138 6C178 7 208 2 254-1C221 5 177 9 138 6Z"/>
+        <path opacity=".8" d="M191 11C237 8 277 8 324-1C305 6 244 13 191 11Z"/>
+        <path d="M72 58C113 54 169 51 225 54C175 56 120 55 72 61Z"/>
+        <path opacity=".78" d="M141 57C178 53 250 55 307 49C291 53 234 59 141 59Z"/>
+        <path d="M310 58C327 56 351 49 363 43L365 47C348 54 332 58 310 58Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".68" stroke-width="1.35" d="M82 5Q119 3 153 5M212 6Q253 4 286 1M307 9Q335 6 359-.5M55 55Q83 51 109 52M238 52Q278 51 301 47"/>
+          <path opacity=".82" stroke-width=".85" d="M155 11Q176 12 201 9M286 11Q321 9 341 5M29 55Q42 54 54 52M108 56Q144 53 167 53M311 53Q330 49 342 44"/>
+        </g>
+      </g>
+      <pattern id="task-next-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#c4e8f8"/>
+        <use href="#longitudinal-strokes" color="#064977" opacity=".18"/>
+      </pattern>
+      <g id="completed-strokes" fill="currentColor">
+        <path d="M0 8C12 3 25 1 38 3C25 4 13 7 0 10Z"/>
+        <path opacity=".78" d="M9 18C19 13 30 12 42 13C31 15 20 17 9 20Z"/>
+        <path d="M2 38C12 33 22 32 31 34C21 35 12 38 2 40Z"/>
+        <path opacity=".72" d="M21 52C30 48 40 47 49 49C39 50 30 53 21 54Z"/>
+        <path d="M320 6C331 2 343 2 360 5C344 4 333 5 320 8Z"/>
+        <path opacity=".8" d="M333 16C342 12 351 12 360 14C351 14 343 16 333 18Z"/>
+        <path d="M339 35C347 32 354 32 361 34C354 34 347 36 339 37Z"/>
+        <path opacity=".7" d="M315 51C326 47 337 47 347 49C335 50 326 52 315 53Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round">
+          <path opacity=".72" stroke-width=".9" d="M3 13Q17 7 30 7M5 43Q17 37 27 37M326 11Q341 7 355 8M334 41Q346 37 359 38"/>
+          <path opacity=".55" stroke-width=".65" d="M15 24Q25 20 35 21M324 27Q336 23 348 24M30 56Q39 53 48 53M309 4Q319 1 328 2"/>
+        </g>
+      </g>
+      <pattern id="task-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#e7f8ef"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
+      </pattern>
+      <pattern id="badge-done-fill" width="1" height="1" viewBox="0 0 360 58" preserveAspectRatio="none">
+        <rect width="360" height="58" fill="#cfeadc"/>
+        <use href="#completed-strokes" color="#1f5740" opacity=".20"/>
+      </pattern>
+      <path id="tag-shape" d="M5 2.5C23 1 36 2.5 48 1.8C61 1.2 72 2.4 80 1.5Q84 2.8 83 6.8Q85 10 83 13.2Q84 17 82.2 21.9Q81.8 24.4 77 24.2C60 25.1 52 23.3 38 24.3C25 25.2 16 23.8 5 25Q1 24.3 1.9 20.6Q.2 17.3 1.5 14.3Q.2 10.7 1.6 7.4Q.4 3.6 5 2.5Z"/>
+      <radialGradient id="hover-hatch-front">
+        <stop offset=".86" stop-color="#fff"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="brushwash" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".043 .2" numOctaves="3" seed="9" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="5.5" xChannelSelector="R" yChannelSelector="G" result="paint"/>
+        <feMorphology in="paint" operator="erode" radius="6" result="core"/>
+        <feComposite in="paint" in2="core" operator="out" result="rim"/>
+        <feGaussianBlur in="rim" stdDeviation="2.4" result="soft-rim"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .26 .31 .13 0 -.13" result="bristles"/>
+        <feComposite in="bristles" in2="soft-rim" operator="in" result="rim-glints"/>
+        <feComposite in="rim-glints" in2="paint" operator="in" result="glints"/>
+        <feMerge><feMergeNode in="paint"/><feMergeNode in="glints"/></feMerge>
+      </filter>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M21 12.4 3.2 12M10.4 4.9 3 12l7.2 7.4"/>
+      </symbol>
+      <symbol id="dots" viewBox="0 0 24 24">
+        <circle cx="4" cy="12" r="2.35"/><circle cx="12" cy="11.8" r="2.45"/><circle cx="20" cy="12.1" r="2.4"/>
+      </symbol>
+      <symbol id="edit" viewBox="0 0 24 24">
+        <path d="m3 21 1.4-5.8L17.9 2.6l3.5 3.8L8 19.2 3 21Zm1.4-5.8L8 19.2m7.1-14L19 9"/>
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4.6 11.8 20M4.5 12.5l15.1-.4"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5q-2-1-2 1.4V18q0 2.4 2 1.4l11.7-6.3q1.8-1.1 0-2.2Z"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="m8 4-.3 15m8.3-15 .3 15"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m3 12 6 6 12-13"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 .2A9 9 0 0 1 21 12Zm-9-5.4v5.5l3.6 2.1"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m4 12 14.7.2m-5.8-6.1 6 6-6 6"/></symbol>
+      <symbol id="task-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="alert" viewBox="0 0 24 24">
+        <path d="M22 11.8a10 10 0 1 1-20 .4 10 10 0 1 1 20-.4ZM12 6v6.8m0 4.3v.1"/>
+      </symbol>
+      <symbol id="accent" viewBox="0 0 48 51">
+        <path d="M4 26Q10 12 17 4M19 34q12-7 24-10M24 46l17 1"/>
+      </symbol>
+      <symbol id="corners" viewBox="0 0 580 800">
+        <path fill="#9ed8f1" d="M-18-20H179c-15 17-31 18-50 38-26 25-38 75-65 98-26 21-62 41-82 90Z"/>
+        <path fill="#f6c0ca" d="M593-32h-39c-18 31-9 50-35 79-21 23-62 34-66 69-3 20 14 31 18 57 6 31 25 53 66 56 30 2 42-13 61-32Z"/>
+        <path fill="#f6c0ca" d="M-15 732c34 31 77 24 107 45 17 11 25 24 40 36H-22Z"/>
+        <path fill="#9ed8f1" d="M598 702c-31 3-38 41-66 56-30 17-72 9-108 24l-45 30h222Z"/>
+      </symbol>
+      <symbol id="quick-dots" viewBox="0 0 24 24">
+        <path d="M2.7 13c-.3-1.5.7-2.8 2.3-2.9 1.5-.1 2.4 1 2.3 2.4-.1 1.4-1.4 2.4-2.8 2.3-1-.1-1.6-.7-1.8-1.8ZM10 12c-.3-1.3.8-2.7 2.1-2.8 1.5-.2 2.6.8 2.7 2.3 0 1.4-1.1 2.5-2.5 2.5-1.2 0-2-.8-2.3-2ZM17.6 12.1c-.2-1.3.8-2.6 2.2-2.7 1.3 0 2.4 1.1 2.4 2.5-.1 1.3-1.2 2.4-2.4 2.4-1.2 0-2.1-.9-2.2-2.2Z"/>
+      </symbol>
+      <symbol id="quick-close" viewBox="0 0 24 24"><path d="M6 5.7Q12 12 18.4 18.2M6.4 18.6Q11.6 12.2 18.2 5.9"/></symbol>
+      <symbol id="quick-grain" viewBox="0 0 42 18">
+        <path d="M1 16Q5 11 12 8Q8 13 2 17ZM6 17Q13 7 23 3Q16 11 8 18ZM15 17Q21 8 30 4Q27 10 17 18ZM22 16Q27 8 37 3Q32 11 24 17ZM31 16Q36 10 41 8Q38 13 32 17Z"/>
+      </symbol>
+      <path id="quick-rule" d="M1 7Q28 1 77 4C154 8 202 0 338 5Q301 7 225 7C165 9 106 6 61 7Q15 9 1 7Z"/>
+      <path id="quick-tag-edge" d="M13 4Q67 1 91 2C143 3 177 1 210 2Q208 10 211 16Q208 23 209 29Q196 35 169 34C123 32 87 37 56 36Q24 38 10 32L1 24Q11 17 10 11Z"/>
+      <path id="quick-pink" d="M8 44Q-10 32 13 16Q37 2 89 4C154 7 213-2 242 5L243 84Q194 85 149 77C121 72 92 80 52 74Q11 70 8 57Z"/>
+    </defs>
+  </svg>
+
+  <div class="reference-board">
+    <fieldset class="reference-options" id="reference-options">
+      <legend>Меню в «Кладовке»</legend>
+      <input type="radio" name="menu-style" id="choose-strokes" value="strokes" checked><label for="choose-strokes">Штрихи</label>
+      <input type="radio" name="menu-style" id="choose-tags" value="tags"><label for="choose-tags">Бирки</label>
+    </fieldset>
+    <p class="reference-hint" id="reference-hint"></p>
+    <div class="reference-viewport" id="reference-viewport" role="region" tabindex="0" aria-label="Прокручиваемый экран «Кладовка»" aria-describedby="reference-hint">
+      <main class="workspace" id="workspace" data-view="tasks">
+        <section class="screen task-screen" aria-label="Подзадачи">
+          <svg class="corner-paint" viewBox="0 0 580 800" preserveAspectRatio="none" aria-hidden="true">
+            <use href="#corners" filter="url(#brushwash)"/>
+          </svg>
+          <header class="screen-bar">
+            <a class="icon-button" id="overview-link" href="#today" aria-label="Назад к списку задач">
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <span class="art characters" aria-hidden="true"></span>
+            <button type="button" class="icon-button options" id="quick-toggle" aria-label="Действия с задачей" aria-expanded="false" aria-controls="quick-panel">
+              <svg class="icon dots quick-dots" aria-hidden="true"><use href="#quick-dots"/></svg>
+              <svg class="icon quick-close" aria-hidden="true"><use href="#quick-close"/></svg>
+            </button>
+            <div id="tag-anchor"></div>
+          </header>
+
+          <div id="overview" hidden>
+            <h1 class="ink title" id="today-title" tabindex="-1">Сегодня</h1>
+            <a class="outline overview-task" href="#tasks">
+              <span>Разобрать кладовку</span>
+              <small id="overview-count"></small>
+            </a>
+          </div>
+
+          <div id="task-details">
+            <h1 class="ink title" id="tasks-title" tabindex="-1">Разобрать<br>кладовку</h1>
+            <div class="swash" aria-hidden="true"></div>
+            <div id="stroke-anchor">
+              <div id="quick-panel" class="quick-panel" role="group" aria-label="Действия с задачей" inert>
+                <div class="quick-clip">
+                  <div class="quick-items">
+                    <svg class="quick-pink" viewBox="0 0 242 84" preserveAspectRatio="none" aria-hidden="true"><use href="#quick-pink" filter="url(#brushwash)"/></svg>
+                    <a href="#timer" id="open-timer" class="quick-item">
+                      <svg class="quick-tag-edge" viewBox="0 0 212 38" preserveAspectRatio="none" aria-hidden="true"><use href="#quick-tag-edge"/></svg>
+                      <span class="quick-item-mark">
+                        <svg class="quick-grain" aria-hidden="true"><use href="#quick-grain"/></svg>
+                        <svg class="icon" aria-hidden="true"><use href="#clock"/></svg>
+                      </span>
+                      <span>Открыть таймер</span>
+                    </a>
+                    <button type="button" id="menu-add" class="quick-item">
+                      <svg class="quick-rule" viewBox="0 0 340 10" preserveAspectRatio="none" aria-hidden="true"><use href="#quick-rule"/></svg>
+                      <svg class="quick-tag-edge" viewBox="0 0 212 38" preserveAspectRatio="none" aria-hidden="true"><use href="#quick-tag-edge"/></svg>
+                      <span class="quick-item-mark">
+                        <svg class="quick-grain" aria-hidden="true"><use href="#quick-grain"/></svg>
+                        <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>
+                      </span>
+                      <span>Добавить подзадачу</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <h2 class="ink section-title">Подзадачи <svg class="accent" aria-hidden="true"><use href="#accent"/></svg></h2>
+            <ul id="subtasks" class="subtasks"></ul>
+            <button type="button" id="add-task" class="outline add-task" data-hover-effect="hatch">
+              <svg class="add-task-hatch" aria-hidden="true" focusable="false">
+                <rect width="100%" height="100%" fill="url(#add-hatch)" mask="url(#add-hatch-center)"/>
+              </svg>
+              <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Подзадача
+            </button>
+            <button type="button" id="save-tasks" class="filled save-tasks" disabled>
+              <span id="save-label" class="save-caption">Сохранить</span>
+            </button>
+            <span id="save-status" class="visually-hidden" role="status"></span>
+          </div>
+        </section>
+
+        <section class="screen timer-screen" aria-label="Таймер">
+          <svg class="corner-paint timer-corners" viewBox="0 0 580 800" preserveAspectRatio="none" aria-hidden="true">
+            <path filter="url(#brushwash)" fill="#9ed8f1" d="M-15-14h205c-15 28-34 36-68 49-26 10-53 8-79 10C4 48-11 72-18 89ZM-11 713c27 33 54 43 85 53 30 9 51 27 62 43H-17Z"/>
+            <path filter="url(#brushwash)" fill="#f6c0ca" d="M598-16H424c6 32 16 63 44 82 36 25 72 13 96 63 10 20 19 31 32 40ZM592 691c-13 13-23 35-44 52-24 20-74 24-110 32-31 7-67 16-92 37h252Z"/>
+          </svg>
+          <header class="screen-bar">
+            <a class="icon-button" href="#tasks" aria-label="Назад к подзадачам">
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </a>
+            <span class="art characters" aria-hidden="true"></span>
+            <details class="options">
+              <summary class="icon-button" aria-label="Действия с таймером"><svg class="icon dots" aria-hidden="true"><use href="#dots"/></svg></summary>
+              <div class="menu">
+                <button type="button" id="restart-timer">Начать заново</button>
+                <a href="#tasks">К подзадачам</a>
+              </div>
+            </details>
+          </header>
+
+          <div class="timer-heading">
+            <p class="parent-title">Разобрать кладовку</p>
+            <h2 class="ink title" id="timer-title" tabindex="-1">Верхняя полка</h2>
+            <div class="swash" aria-hidden="true"></div>
+            <p class="timer-status" id="timer-status" role="status" data-state="running">
+              <svg class="icon" aria-hidden="true"><use id="status-icon" href="#play"/></svg>
+              <span id="status-label">В работе</span>
+            </p>
+          </div>
+
+          <div class="timer-field" id="timer-field">
+            <svg class="field-wash" viewBox="0 0 580 350" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="#addff3" filter="url(#brushwash)" d="M5 174C-8 120 25 70 72 57c43-13 68 9 104 9 35 0 73-12 105-15C389 44 411 3 477 10c55 6 91 34 98 81 5 29-10 55-8 90 2 40 19 76 3 110-25 52-119 62-168 46-56-18-85 15-130 8-38-5-58-24-101-18-37 5-64 23-96 14C35 331-4 292 5 246c7-31 9-41 0-72Z"/>
+            </svg>
+            <div class="timer-reading">
+              <svg class="accent timer-accent" aria-hidden="true"><use href="#accent"/></svg>
+              <output class="ink digits" id="remaining" role="timer" aria-label="Оставшееся время" aria-live="off">32:10</output>
+              <p id="timer-total">Из 45 мин</p>
+            </div>
+            <span class="art orb" aria-hidden="true"></span>
+          </div>
+
+          <p id="timer-empty" class="timer-empty" hidden>Добавь подзадачу с длительностью от 1 до 119 минут, чтобы запустить таймер.</p>
+          <div class="timer-actions" id="timer-actions">
+            <button type="button" id="pause-timer" class="outline" data-hover-effect="hatch">
+              <svg class="icon" aria-hidden="true"><use id="pause-icon" href="#pause"/></svg><span id="pause-label">Пауза</span>
+            </button>
+            <button type="button" id="finish-timer" class="filled coral">
+              <svg class="icon" aria-hidden="true"><use id="finish-icon" href="#check"/></svg><span id="finish-label">Завершить</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="task-editor" aria-labelledby="editor-title">
+    <svg class="editor-paper" viewBox="0 0 500 360" preserveAspectRatio="none" aria-hidden="true">
+      <g filter="url(#brushwash)">
+        <path fill="#c4e8f8" d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"/>
+        <path fill="#f6c0ca" d="M520 299c-24 4-37 22-73 32-27 7-60 7-83 29l-4 13h161Z"/>
+      </g>
+    </svg>
+    <form id="edit-form" novalidate>
+      <header class="editor-heading">
+        <h2 class="ink" id="editor-title">Подзадача</h2>
+        <svg class="accent" aria-hidden="true"><use href="#accent"/></svg>
+      </header>
+      <label for="task-name">Название</label>
+      <div class="editor-input" data-hover-effect="hatch">
+        <input id="task-name" type="text" required maxlength="70" autocomplete="off" placeholder="Например, разобрать обувь">
+      </div>
+      <p id="name-feedback" class="field-feedback" data-error aria-live="polite" hidden>Введи название подзадачи</p>
+      <label for="task-minutes">Длительность, мин</label>
+      <div class="editor-input" data-hover-effect="hatch">
+        <input id="task-minutes" type="number" inputmode="numeric" required min="1" max="119" step="1" placeholder="Например, 45" aria-describedby="minutes-feedback">
+      </div>
+      <p id="minutes-feedback" class="field-feedback" aria-live="polite"></p>
+      <div class="editor-actions">
+        <button type="button" id="cancel-edit" class="outline" data-hover-effect="hatch">Отмена</button>
+        <button type="submit" id="apply-edit" class="filled">Готово</button>
+      </div>
+      <button type="button" class="delete-task" id="delete-task">Удалить подзадачу</button>
+    </form>
+  </dialog>
+
+  <template id="task-row-template">
+    <li>
+      <div class="task-row">
+        <button type="button" class="task-open">
+          <svg class="icon task-state-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#task-dot"/></svg>
+          <span class="task-copy">
+            <span class="task-name"></span>
+            <span class="task-status" hidden></span>
+          </span>
+          <time class="minutes">
+            <svg class="minutes-tag" viewBox="0 0 84 26" preserveAspectRatio="none" aria-hidden="true"><use href="#tag-shape"/></svg>
+            <span class="minutes-value"></span>
+          </time>
+        </button>
+        <button type="button" class="icon-button task-edit">
+          <svg class="icon" aria-hidden="true"><use href="#edit"/></svg>
+        </button>
+      </div>
+      <p class="task-error" hidden><svg class="icon" aria-hidden="true"><use href="#alert"/></svg><span></span></p>
+    </li>
+  </template>
+  <template id="control-ink-template">
+    <span class="control-ink" aria-hidden="true">
+      <svg class="control-ink-left" viewBox="0 0 36 58" preserveAspectRatio="none">
+        <g transform="translate(36 0) scale(-1 1)">
+          <path pathLength="1" vector-effect="non-scaling-stroke" d="M5 18Q16 14 29 6"/>
+          <path pathLength="1" vector-effect="non-scaling-stroke" d="M6 29Q18 30 32 28"/>
+          <path pathLength="1" vector-effect="non-scaling-stroke" d="M5 40Q17 44 30 51"/>
+        </g>
+      </svg>
+      <svg class="control-ink-right" viewBox="0 0 36 58" preserveAspectRatio="none">
+        <path pathLength="1" vector-effect="non-scaling-stroke" d="M5 17Q16 12 30 6"/>
+        <path pathLength="1" vector-effect="non-scaling-stroke" d="M6 28Q20 27 32 25"/>
+        <path pathLength="1" vector-effect="non-scaling-stroke" d="M5 39Q18 43 29 50"/>
+      </svg>
+    </span>
+  </template>
+  <script>
+    const seedTasks = [
+      { id: 'top-shelf', name: 'Верхняя полка', minutes: 45 },
+      { id: 'give-away', name: 'Вещи на отдачу', minutes: 80 },
+      { id: 'boxes', name: 'Нижние коробки', minutes: 30 },
+      { id: 'shoes', name: 'Разобрать обувь', minutes: 20 },
+      { id: 'jars', name: 'Переставить банки', minutes: 15 },
+      { id: 'tools', name: 'Сложить инструменты', minutes: 35 },
+      { id: 'shelves', name: 'Протереть полки', minutes: 15 },
+      { id: 'label', name: 'Подписать коробки', minutes: 10 },
+    ];
+    const storageKey = 'balance-closet-menu-preview-v1';
+    const byId = (id) => document.getElementById(id);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const controlSelector = 'button, a[href], summary, .editor-input';
+    const controlInkTemplate = byId('control-ink-template');
+    const taskStates = {
+      done: { label: 'Готово', icon: '#check' },
+      running: { label: 'В работе', icon: '#clock' },
+      paused: { label: 'На паузе', icon: '#pause' },
+      next: { label: 'Дальше', icon: '#next' },
+      later: { label: '', icon: '#task-dot' },
+    };
+
+    const workspace = byId('workspace');
+    const list = byId('subtasks');
+    const saveButton = byId('save-tasks');
+    const saveLabel = byId('save-label');
+    const editor = byId('task-editor');
+    const nameInput = byId('task-name');
+    const minutesInput = byId('task-minutes');
+    const remaining = byId('remaining');
+    const timerTitle = byId('timer-title');
+    const timerStatus = byId('timer-status');
+    const statusLabel = byId('status-label');
+    const pauseLabel = byId('pause-label');
+    const finishLabel = byId('finish-label');
+
+    let tasks = loadTasks();
+    let activeTaskId = tasks.find((task) => !minutesError(task.minutes))?.id;
+    let editedTaskId;
+    let clockInterval;
+    const clocks = new Map();
+
+    function loadTasks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved) && saved.every((task) => task && typeof task.id === 'string' && typeof task.name === 'string' && !minutesError(task.minutes))) {
+          return saved;
+        }
+      } catch {
+        // The draft is still usable when the browser restricts file storage.
+      }
+      return seedTasks.map((task) => ({ ...task }));
+    }
+
+    function minutesError(minutes) {
+      if (!Number.isInteger(minutes) || minutes < 1) return 'Укажи целое число от 1 до 119';
+      if (minutes >= 120) return 'Нужно меньше 2 ч';
+      return '';
+    }
+
+    function minutesLabel(minutes) {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      if (hours === 0) return `${rest} мин`;
+      return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`;
+    }
+
+    function updateText(node, value) {
+      if (node.textContent !== value) node.textContent = value;
+    }
+
+    function fadeControlInk(ink) {
+      ink.dataset.retiring = '';
+      const fade = ink.animate([{ opacity: getComputedStyle(ink).opacity }, { opacity: 0 }], {
+        duration: 110,
+        easing: 'ease-out',
+        fill: 'forwards',
+      });
+      const removeInk = () => ink.remove();
+      fade.finished.then(removeInk, removeInk);
+    }
+
+    function playControlInk(control) {
+      if (reducedMotion.matches || !control?.isConnected || control.matches(':disabled, .quick-item, #quick-toggle')) return;
+      if (control.querySelector('input:disabled')) return;
+      const surface = control.closest('.task-row') ?? control;
+      const previous = surface.querySelector(':scope > .control-ink:not([data-retiring])');
+
+      const ink = controlInkTemplate.content.firstElementChild.cloneNode(true);
+      surface.append(ink);
+      const [fade] = ink.getAnimations();
+      if (!fade) {
+        ink.remove();
+        return;
+      }
+      if (previous) fadeControlInk(previous);
+      const removeInk = () => ink.remove();
+      fade.finished.then(removeInk, removeInk);
+    }
+
+    function updateTaskStates() {
+      const activeIndex = tasks.findIndex((task) => task.id === activeTaskId);
+      const activeState = clocks.get(activeTaskId)?.state;
+      const inProgress = activeState === 'running' || activeState === 'paused';
+      const nextStart = inProgress || activeState === 'done' ? activeIndex + 1 : 0;
+      const next = tasks.slice(nextStart).find((task) => !minutesError(task.minutes) && clocks.get(task.id)?.state !== 'done');
+
+      for (const [index, task] of tasks.entries()) {
+        const row = list.children[index];
+        const surface = row.firstElementChild;
+        if (surface.hasAttribute('data-invalid')) continue;
+
+        let state = 'later';
+        if (clocks.get(task.id)?.state === 'done') state = 'done';
+        else if (index === activeIndex && inProgress) state = activeState;
+        else if (task === next) state = 'next';
+        if (surface.dataset.taskState === state) continue;
+
+        surface.dataset.taskState = state;
+        const { label, icon } = taskStates[state];
+        const status = row.querySelector('.task-status');
+        status.textContent = label;
+        status.hidden = !label;
+        row.querySelector('.task-state-icon use').setAttribute('href', icon);
+        if (state === 'running' || state === 'paused') row.setAttribute('aria-current', 'step');
+        else row.removeAttribute('aria-current');
+      }
+    }
+
+    function renderTasks() {
+      const rows = tasks.map((task) => {
+        const row = byId('task-row-template').content.firstElementChild.cloneNode(true);
+        const open = row.querySelector('.task-open');
+        const edit = row.querySelector('.task-edit');
+        const error = row.querySelector('.task-error');
+        const message = minutesError(task.minutes);
+        const surface = row.querySelector('.task-row');
+        row.dataset.taskId = task.id;
+        row.querySelector('.task-name').textContent = task.name;
+        const duration = row.querySelector('.minutes');
+        duration.dateTime = `PT${task.minutes}M`;
+        duration.querySelector('.minutes-value').textContent = minutesLabel(task.minutes);
+        edit.setAttribute('aria-label', `Редактировать «${task.name}»`);
+        surface.toggleAttribute('data-invalid', Boolean(message));
+        if (message) {
+          row.querySelector('.task-state-icon use').setAttribute('href', '#alert');
+          error.id = `duration-error-${task.id}`;
+          error.hidden = false;
+          error.lastElementChild.textContent = message;
+          open.setAttribute('aria-describedby', error.id);
+        } else {
+          surface.dataset.hoverEffect = 'hatch';
+        }
+        open.addEventListener('click', () => openTask(task));
+        edit.addEventListener('click', () => openEditor(task));
+        return row;
+      });
+      unobserveDrawnOutlines(list);
+      list.replaceChildren(...rows);
+      updateTaskStates();
+      observeDrawnOutlines(list);
+      saveButton.disabled = tasks.some((task) => Boolean(minutesError(task.minutes)));
+      byId('overview-count').textContent = `Подзадач: ${tasks.length}`;
+      byId('open-timer').hidden = tasks.every((task) => minutesError(task.minutes));
+    }
+
+    function openEditor(task) {
+      editedTaskId = task?.id;
+      byId('editor-title').textContent = task ? 'Редактировать подзадачу' : 'Новая подзадача';
+      nameInput.value = task?.name ?? '';
+      showNameError(false);
+      minutesInput.value = task?.minutes ?? '';
+      byId('delete-task').hidden = !task;
+      const error = task ? minutesError(task.minutes) : '';
+      showMinutesFeedback(error);
+      editor.showModal();
+      if (error) {
+        minutesInput.focus();
+        minutesInput.select();
+      } else {
+        nameInput.select();
+      }
+    }
+
+    function showNameError(invalid) {
+      byId('name-feedback').hidden = !invalid;
+      nameInput.setAttribute('aria-invalid', String(invalid));
+      if (invalid) nameInput.setAttribute('aria-describedby', 'name-feedback');
+      else nameInput.removeAttribute('aria-describedby');
+    }
+
+    function showMinutesFeedback(message) {
+      const feedback = byId('minutes-feedback');
+      const minutes = minutesInput.valueAsNumber;
+      feedback.textContent = message || (minutes >= 60 ? minutesLabel(minutes) : '');
+      feedback.toggleAttribute('data-error', Boolean(message));
+      minutesInput.setAttribute('aria-invalid', String(Boolean(message)));
+    }
+
+    function markDraftChanged() {
+      saveLabel.textContent = 'Сохранить';
+      byId('save-status').textContent = '';
+      renderTasks();
+    }
+
+    function getActiveTask() {
+      return tasks.find((task) => task.id === activeTaskId);
+    }
+
+    function getClock(task) {
+      let clock = clocks.get(task.id);
+      if (!clock) {
+        const elapsed = task.id === 'top-shelf' && task.minutes === 45 ? (45 * 60 - 32 * 60 - 10) * 1000 : 0;
+        clock = { state: 'ready', elapsed, startedAt: 0 };
+        clocks.set(task.id, clock);
+      }
+      return clock;
+    }
+
+    function usedTime(clock) {
+      return clock.elapsed + (clock.state === 'running' ? performance.now() - clock.startedAt : 0);
+    }
+
+    function stopClock(clock, state, limit) {
+      clock.elapsed = Math.min(usedTime(clock), limit);
+      clock.state = state;
+      clearInterval(clockInterval);
+    }
+
+    function startClock(clock) {
+      clock.state = 'running';
+      clock.startedAt = performance.now();
+      clearInterval(clockInterval);
+      clockInterval = setInterval(renderTimer, 200);
+      renderTimer();
+      updateTaskStates();
+    }
+
+    function finishClock(clock, limit) {
+      stopClock(clock, 'done', limit);
+      updateTaskStates();
+    }
+
+    function showTimerState(state) {
+      const labels = {
+        ready: ['Готово к запуску', 'Начать', '#play'],
+        running: ['В работе', 'Пауза', '#pause'],
+        paused: ['На паузе', 'Продолжить', '#play'],
+        done: ['Завершено', 'Заново', '#play'],
+      };
+      const [status, pause, icon] = labels[state];
+      timerStatus.dataset.state = state;
+      updateText(statusLabel, status);
+      updateText(pauseLabel, pause);
+      updateText(finishLabel, state === 'done' ? 'К списку' : 'Завершить');
+      const statusIcon = { ready: '#play', running: '#play', paused: '#pause', done: '#check' };
+      byId('status-icon').setAttribute('href', statusIcon[state]);
+      byId('pause-icon').setAttribute('href', icon);
+      byId('finish-icon').setAttribute('href', state === 'done' ? '#arrow' : '#check');
+    }
+
+    function renderTimer() {
+      const task = getActiveTask();
+      const vacant = !task;
+      for (const id of ['timer-field', 'timer-actions', 'timer-status', 'restart-timer']) byId(id).hidden = vacant;
+      byId('timer-empty').hidden = !vacant;
+      if (!task) {
+        updateText(timerTitle, 'Таймер');
+        return;
+      }
+
+      const clock = getClock(task);
+      const limit = task.minutes * 60_000;
+      const secondsLeft = Math.max(0, Math.ceil((limit - usedTime(clock)) / 1000));
+      if (secondsLeft === 0 && clock.state !== 'done') finishClock(clock, limit);
+      updateText(timerTitle, task.name);
+      remaining.toggleAttribute('data-three-minute-digits', secondsLeft >= 100 * 60);
+      updateText(remaining, `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`);
+      updateText(byId('timer-total'), `Из ${minutesLabel(task.minutes)}`);
+      if (timerStatus.dataset.state !== clock.state) showTimerState(clock.state);
+    }
+
+    function openTask(task) {
+      if (minutesError(task.minutes)) {
+        openEditor(task);
+        return;
+      }
+      const current = getActiveTask();
+      if (current && current.id !== task.id) {
+        const currentClock = getClock(current);
+        if (currentClock.state === 'running') stopClock(currentClock, 'paused', current.minutes * 60_000);
+      }
+      activeTaskId = task.id;
+      const clock = getClock(task);
+      if (clock.state === 'ready') startClock(clock);
+      else {
+        renderTimer();
+        updateTaskStates();
+      }
+      navigate('timer');
+    }
+
+    function resetTimer() {
+      const task = getActiveTask();
+      if (!task) return;
+      const clock = getClock(task);
+      clock.elapsed = 0;
+      startClock(clock);
+    }
+
+    function navigate(view) {
+      if (location.hash === `#${view}`) {
+        renderRoute(true);
+      } else {
+        location.hash = view;
+      }
+    }
+
+    function renderRoute(focusHeading) {
+      const fragment = location.hash.slice(1);
+      const view = fragment === 'timer' || fragment === 'today' ? fragment : 'tasks';
+      workspace.dataset.view = view;
+      byId('overview').hidden = view !== 'today';
+      byId('task-details').hidden = view === 'today';
+      byId('overview-link').hidden = view === 'today';
+      byId('overview-link').parentNode.querySelector('.options').hidden = view === 'today';
+      document.querySelectorAll('.options[open]').forEach((menu) => { menu.open = false; });
+      if (view === 'timer') {
+        const task = getActiveTask();
+        const clock = task && getClock(task);
+        if (clock?.state === 'ready') startClock(clock);
+      }
+      if (focusHeading) {
+        const titleId = view === 'timer' ? 'timer-title' : `${view}-title`;
+        byId(titleId).focus({ preventScroll: true });
+        preview.scrollTop = 0;
+        resetQuickScroll();
+        setQuickMenu(false);
+      }
+    }
+
+    window.addEventListener('hashchange', () => renderRoute(true));
+    document.addEventListener('pointerdown', (event) => {
+      if (event.isPrimary && event.button === 0) playControlInk(event.target.closest(controlSelector));
+    });
+    document.addEventListener('click', (event) => {
+      document.querySelectorAll('.options[open]').forEach((menu) => {
+        if (!menu.contains(event.target) || event.target.closest('.menu a, .menu button')) menu.open = false;
+      });
+      if (event.detail === 0) playControlInk(event.target.closest(controlSelector));
+    });
+
+    byId('add-task').addEventListener('click', () => openEditor());
+    byId('cancel-edit').addEventListener('click', () => editor.close());
+    nameInput.addEventListener('input', () => showNameError(false));
+    minutesInput.addEventListener('input', () => {
+      const hasValue = minutesInput.value !== '' || minutesInput.validity.badInput;
+      showMinutesFeedback(hasValue ? minutesError(minutesInput.valueAsNumber) : '');
+    });
+    byId('edit-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const minutes = minutesInput.valueAsNumber;
+      const message = minutesError(minutes);
+      showMinutesFeedback(message);
+      showNameError(!name);
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+      if (message) {
+        minutesInput.focus();
+        return;
+      }
+      const task = tasks.find((item) => item.id === editedTaskId);
+      if (task) {
+        Object.assign(task, { name, minutes });
+      } else {
+        tasks.push({ id: crypto.randomUUID(), name, minutes });
+      }
+      activeTaskId ??= tasks.find((item) => !minutesError(item.minutes))?.id;
+      editor.close();
+      markDraftChanged();
+      renderTimer();
+      (task ? list.querySelector(`[data-task-id="${task.id}"] .task-edit`) : byId('add-task'))?.focus();
+    });
+    byId('delete-task').addEventListener('click', () => {
+      tasks = tasks.filter((task) => task.id !== editedTaskId);
+      clocks.delete(editedTaskId);
+      if (editedTaskId === activeTaskId) {
+        clearInterval(clockInterval);
+        activeTaskId = tasks.find((task) => !minutesError(task.minutes))?.id;
+      }
+      editor.close();
+      markDraftChanged();
+      renderTimer();
+      byId('add-task').focus();
+    });
+    saveButton.addEventListener('click', () => {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        saveLabel.textContent = 'Сохранено';
+        byId('save-status').textContent = 'Подзадачи сохранены';
+      } catch {
+        saveLabel.textContent = 'Повторить сохранение';
+        byId('save-status').textContent = 'Браузер не смог сохранить подзадачи';
+      }
+    });
+    byId('pause-timer').addEventListener('click', () => {
+      const task = getActiveTask();
+      const clock = getClock(task);
+      if (clock.state === 'running') {
+        stopClock(clock, 'paused', task.minutes * 60_000);
+        renderTimer();
+        updateTaskStates();
+      } else if (clock.state === 'done') {
+        resetTimer();
+      } else {
+        startClock(clock);
+      }
+    });
+    byId('finish-timer').addEventListener('click', () => {
+      const task = getActiveTask();
+      const clock = getClock(task);
+      if (clock.state === 'done') {
+        navigate('tasks');
+      } else {
+        finishClock(clock, task.minutes * 60_000);
+        renderTimer();
+      }
+    });
+    byId('restart-timer').addEventListener('click', resetTimer);
+
+    const preview = byId('reference-viewport');
+    const quickPanel = byId('quick-panel');
+    const quickToggle = byId('quick-toggle');
+    const quickHint = byId('reference-hint');
+    const scrollIntentThreshold = 14;
+    const pullThreshold = 22;
+    const wheelPause = 180;
+    let lastScrollTop = 0;
+    let reachedTopAt = -Infinity;
+    let downwardDistance = 0;
+    let wheelGesture = null;
+    let pullStart = null;
+
+    function setQuickMenu(open, restoreFocus = false) {
+      if (!open && restoreFocus) quickToggle.focus({ preventScroll: true });
+      quickToggle.setAttribute('aria-expanded', String(open));
+      quickPanel.inert = !open;
+    }
+
+    function canRevealByScroll() {
+      return workspace.dataset.view === 'tasks' && workspace.dataset.quickVariant === 'strokes' && !editor.open;
+    }
+
+    function chooseQuickVariant(variant) {
+      workspace.dataset.quickVariant = variant;
+      byId(variant === 'tags' ? 'tag-anchor' : 'stroke-anchor').append(quickPanel);
+      quickHint.textContent = variant === 'tags'
+        ? 'Кнопка в правом верхнем углу открывает и сворачивает бирки.'
+        : 'Вернись к началу списка, затем ещё раз прокрути вверх или потяни список вниз.';
+      setQuickMenu(variant === 'tags' && workspace.dataset.view === 'tasks');
+      preview.scrollTop = 0;
+      resetQuickScroll();
+    }
+
+    function resetQuickScroll() {
+      lastScrollTop = Math.max(0, preview.scrollTop);
+      reachedTopAt = -Infinity;
+      downwardDistance = 0;
+      wheelGesture = null;
+      pullStart = null;
+    }
+
+    preview.addEventListener('scroll', (event) => {
+      const current = Math.max(0, preview.scrollTop);
+      const delta = current - lastScrollTop;
+      if (lastScrollTop > 1 && current <= 1) reachedTopAt = event.timeStamp;
+      lastScrollTop = current;
+      if (!canRevealByScroll() || delta === 0) return;
+      downwardDistance = delta > 0 ? downwardDistance + delta : 0;
+      if (downwardDistance >= scrollIntentThreshold && !quickPanel.querySelector(':focus-visible')) {
+        setQuickMenu(false, quickPanel.contains(document.activeElement));
+        downwardDistance = 0;
+      }
+    }, { passive: true });
+
+    preview.addEventListener('wheel', (event) => {
+      if (!canRevealByScroll() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      const direction = Math.sign(event.deltaY);
+      // Trackpad momentum arrives in the same burst of wheel events as the original gesture.
+      if (!wheelGesture || event.timeStamp - wheelGesture.lastAt >= wheelPause || wheelGesture.direction !== direction) {
+        const startedAtTop = lastScrollTop <= 1 && preview.scrollTop <= 1 && event.timeStamp - reachedTopAt >= wheelPause;
+        wheelGesture = { direction, eligible: direction < 0 && startedAtTop, distance: 0 };
+      }
+      wheelGesture.lastAt = event.timeStamp;
+      if (!wheelGesture.eligible || preview.scrollTop > 1 || !quickPanel.inert) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? preview.clientHeight : 1;
+      wheelGesture.distance += Math.abs(event.deltaY) * unit;
+      if (wheelGesture.distance >= scrollIntentThreshold) {
+        wheelGesture.eligible = false;
+        setQuickMenu(true);
+      }
+    }, { passive: true });
+
+    preview.addEventListener('touchstart', (event) => {
+      pullStart = canRevealByScroll() && preview.scrollTop <= 1 && event.touches.length === 1 ? event.touches[0] : null;
+    }, { passive: true });
+    preview.addEventListener('touchmove', (event) => {
+      if (!pullStart) return;
+      const current = event.touches[0];
+      if (event.touches.length !== 1 || current.identifier !== pullStart.identifier || preview.scrollTop > 1) {
+        pullStart = null;
+        return;
+      }
+      const distance = current.clientY - pullStart.clientY;
+      if (distance > pullThreshold && distance > Math.abs(current.clientX - pullStart.clientX) * 1.3) {
+        setQuickMenu(true);
+        pullStart = null;
+      }
+    }, { passive: true });
+    for (const type of ['touchend', 'touchcancel']) {
+      preview.addEventListener(type, () => { pullStart = null; }, { passive: true });
+    }
+
+    quickToggle.addEventListener('click', () => setQuickMenu(quickPanel.inert));
+    byId('reference-options').addEventListener('change', (event) => chooseQuickVariant(event.target.value));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !quickPanel.inert && !editor.open) {
+        event.preventDefault();
+        setQuickMenu(false, quickPanel.contains(document.activeElement));
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (workspace.dataset.quickVariant === 'tags' && !quickToggle.contains(event.target) && !quickPanel.contains(event.target)) {
+        setQuickMenu(false);
+      }
+    });
+    byId('open-timer').addEventListener('click', () => setQuickMenu(false));
+    byId('menu-add').addEventListener('click', () => {
+      setQuickMenu(false, true);
+      openEditor();
+    });
+    chooseQuickVariant('strokes');
+
+    const finishedTask = tasks.find((task) => task.id === 'top-shelf');
+    if (finishedTask) Object.assign(getClock(finishedTask), { state: 'done', elapsed: finishedTask.minutes * 60_000 });
+    activeTaskId = tasks.find((task) => task.id === 'give-away')?.id
+      ?? tasks.find((task) => task.id !== finishedTask?.id)?.id
+      ?? finishedTask?.id;
+
+    renderTasks();
+    renderTimer();
+    renderRoute(false);
+    const sample = getActiveTask();
+    if (sample?.id === 'give-away' && getClock(sample).state === 'ready') startClock(getClock(sample));
+    observeDrawnOutlines(document);
+  </script>
+</body>
+</html>

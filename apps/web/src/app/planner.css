@@ -1,0 +1,1226 @@
+/* Один разворот. Одинаковый выбор дня на узком и широком листе. */
+.calendar-book {
+  container: calendar / inline-size;
+}
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: clamp(28px, 6cqw, 76px);
+  margin-top: clamp(20px, 4cqw, 40px);
+  align-items: start;
+}
+.month-page,
+.day-page {
+  min-width: 0;
+  container-type: inline-size;
+}
+.month-page .flip-month {
+  margin: 0 0 3cqw;
+  justify-content: space-between;
+}
+.month-page .flip-title {
+  flex: 1;
+}
+.month-leaves button .paper-face {
+  transition: fill 190ms ease-out;
+}
+.week-heading,
+.month-dates,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.week-heading {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0.9em;
+  font-size: clamp(0.91rem, 3.8cqw, 1.3rem);
+  line-height: 1;
+  font-weight: 950;
+  color: #074571;
+  padding-block: 0.62em;
+  --paper: #d4eff9;
+  margin-bottom: 4px;
+}
+.week-heading .paper-surface {
+  rotate: -0.6deg;
+}
+/* Animate only the change in week count. Resizing keeps every row flush. */
+@property --month-weeks {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 5;
+}
+.month-dates {
+  --week-height: clamp(47px, 12.5cqw, 78px);
+  --month-weeks: 5;
+  align-content: start;
+  height: calc(var(--week-height) * var(--month-weeks));
+  overflow: clip;
+  transition: --month-weeks 235ms cubic-bezier(0.19, 0.62, 0.27, 1);
+}
+.month-dates[data-weeks='4'] {
+  --month-weeks: 4;
+}
+.month-dates[data-weeks='6'] {
+  --month-weeks: 6;
+}
+.month-dates button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: var(--week-height);
+  font-size: clamp(1.05rem, 4.7cqw, 1.75rem);
+  line-height: 1;
+  isolation: isolate;
+  border-radius: 0.65em;
+  padding: 0;
+  color: var(--ink);
+  font-weight: 900;
+}
+.week-rule {
+  grid-column: 1/-1;
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.week-rule::before,
+.week-rule i {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: #d0dde2;
+  clip-path: polygon(
+    0 26%,
+    15% 11%,
+    34% 39%,
+    59% 22%,
+    79% 50%,
+    99% 11%,
+    100% 44%,
+    86% 76%,
+    79% 92%,
+    57% 68%,
+    32% 83%,
+    15% 59%,
+    0 79%
+  );
+}
+.week-rule i {
+  opacity: 0;
+  height: 3px;
+  background: #408bb2;
+  clip-path: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 60%, transparent 100%);
+}
+.week-rule:nth-of-type(even)::before {
+  scale: -1 1;
+}
+.month-dates button[data-outside] {
+  color: #64727c;
+  font-weight: 700;
+}
+.month-dates button:focus-visible {
+  outline-offset: -2px;
+}
+.date-number {
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+  width: min(1.81em, 12cqw);
+  aspect-ratio: 1;
+}
+.day-ink {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: var(--navy);
+  border-radius: 47% 54% 46% 52% / 54% 46% 51% 47%;
+  /* Uneven advancing bristles clip the dark paint and its white number together. */
+  clip-path: polygon(
+    -33% 0,
+    -12% 0,
+    -18% 23%,
+    -7% 28%,
+    -16% 42%,
+    -12% 52%,
+    -22% 73%,
+    -15% 85%,
+    -27% 100%,
+    -33% 100%
+  );
+  transition: clip-path 160ms cubic-bezier(0.22, 0.6, 0.34, 1);
+}
+.day-ink::before {
+  content: attr(data-day);
+}
+button[aria-pressed='true'] .day-ink {
+  clip-path: polygon(
+    -33% 0,
+    118% 0,
+    110% 23%,
+    121% 28%,
+    112% 42%,
+    116% 52%,
+    106% 73%,
+    113% 85%,
+    101% 100%,
+    -33% 100%
+  );
+  transition-duration: 220ms;
+}
+.date-number svg {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  pointer-events: none;
+  rotate: -9deg;
+}
+.date-marks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 8px;
+  margin-top: 4px;
+}
+.date-marks i,
+.month-key i,
+.due-mark {
+  display: block;
+  flex: none;
+  width: clamp(5px, 1.4cqw, 9px);
+  aspect-ratio: 1;
+  background: #149d91;
+  border-radius: 52% 50% 46% 49% / 47% 50% 51% 55%;
+}
+.date-marks i:not(.due-mark, .more-events) {
+  transition: background-color 185ms ease-out;
+  box-shadow: inset 0 0 0 0.45px #18517777;
+}
+.date-marks i.more-events {
+  width: clamp(7px, 2.1cqw, 10px);
+  clip-path: polygon(
+    36% 0,
+    62% 0,
+    63% 37%,
+    100% 38%,
+    100% 64%,
+    63% 63%,
+    65% 100%,
+    38% 100%,
+    35% 64%,
+    0 65%,
+    0 38%,
+    36% 37%
+  );
+  background: var(--navy);
+}
+i.due-mark {
+  aspect-ratio: 0.86;
+  border-radius: 0;
+  clip-path: polygon(5% 1%, 95% 0, 100% 100%, 50% 71%, 0% 100%);
+  rotate: 6deg;
+  background: #e65a7c;
+}
+.month-key,
+.month-key span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.month-key {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em 1.3em;
+  color: var(--pencil);
+  margin-top: 1.05em;
+  font-size: clamp(0.85rem, 3.6cqw, 1rem);
+  font-weight: 800;
+}
+.month-key i {
+  width: 0.68em;
+}
+
+.agenda-heading {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35%;
+  align-items: center;
+  gap: 1cqw;
+  padding: 3.75cqw 2cqw 2.5cqw 7cqw;
+  margin: 0 -1cqw 3cqw;
+}
+.agenda-heading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.8;
+  z-index: -1;
+  background: url('/notebook/wash.png') center / 100% 100% no-repeat;
+}
+.datebook {
+  width: 80%;
+  height: auto;
+  justify-self: center;
+  pointer-events: none;
+}
+.agenda-loop,
+.letter-ink {
+  opacity: 0;
+  stroke-dasharray: 1 1.23;
+  animation: ink-draw 630ms 40ms both;
+}
+.letter-ink {
+  animation-duration: 850ms;
+  animation-delay: 105ms;
+}
+.agenda-heading h2 {
+  font-size: clamp(1.42rem, 8.35cqw, 2.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 1000;
+  color: var(--ink);
+}
+.agenda-heading small {
+  display: block;
+  font-size: 0.59em;
+  font-weight: 850;
+  color: #09466a;
+  letter-spacing: -0.02em;
+  margin-top: 0.32em;
+}
+.agenda-heading small .ink-text::first-letter,
+.agenda-heading small [data-fresh-ink]::first-letter {
+  text-transform: uppercase;
+}
+.agenda-records {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.agenda-event,
+.month-events button,
+.agenda-deadline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65em;
+  text-align: left;
+  min-height: 56px;
+  width: 100%;
+  padding: 10px 5px;
+  line-height: 1.16;
+  font-size: clamp(1.04rem, 4.65cqw, 1.35rem);
+  overflow-wrap: anywhere;
+}
+.agenda-event {
+  position: relative;
+  isolation: isolate;
+  --paper: white;
+  --paper-outline: #a6bbc5;
+  --hatch-opacity: 0.38;
+  border-radius: 1.1em;
+  padding: 0.65em 0.8em;
+}
+.event-slash {
+  position: relative;
+  display: block;
+  width: 0.34em;
+  height: 2.15em;
+  align-self: center;
+  border-radius: 56% 41% 55% 34%;
+  rotate: 4deg;
+}
+.event-slash::after {
+  content: '';
+  position: absolute;
+  inset: -1px -5px;
+  pointer-events: none;
+  background: inherit;
+  clip-path: polygon(
+    13% 14%,
+    17% 5%,
+    20% 65%,
+    12% 84%,
+    14% 43%,
+    11% 49%,
+    7% 37%,
+    9% 16%,
+    13% 14%,
+    85% 13%,
+    89% 31%,
+    91% 87%,
+    86% 96%,
+    80% 47%,
+    85% 13%
+  );
+  mask: linear-gradient(transparent 46%, black 57%) 0 0 / 100% 235%;
+  transition: mask-position 165ms ease-out;
+}
+:is(.agenda-event, .month-events button, .diary-event):focus-visible .event-slash::after {
+  mask-position: 0 100%;
+}
+@media (hover: hover) {
+  :is(.agenda-event, .month-events button, .diary-event):hover .event-slash::after {
+    mask-position: 0 100%;
+    transition-duration: 225ms;
+  }
+}
+.agenda-event b,
+.agenda-deadline b,
+.month-events b {
+  font-weight: 950;
+  letter-spacing: -0.022em;
+}
+.agenda-event .pen-icon,
+.month-events .pen-icon {
+  color: var(--navy);
+}
+.event-schedule,
+.agenda-event small,
+.month-events small {
+  display: block;
+  color: #51646c;
+  font-size: clamp(0.87rem, 3.55cqw, 1rem);
+  font-weight: 800;
+  margin: 0.16em 0;
+}
+.agenda-records h3 {
+  font-size: clamp(1.12rem, 5.25cqw, 1.5rem);
+  font-weight: 1000;
+  margin-top: 8px;
+  letter-spacing: -0.02em;
+}
+.agenda-deadline {
+  min-height: 44px;
+  padding: 6px 4px;
+}
+.agenda-deadline .due-mark {
+  width: 0.74em;
+}
+.agenda-deadline span {
+  font-size: 0.87em;
+  color: var(--raspberry);
+  font-weight: 900;
+}
+.agenda-deadline + .agenda-deadline {
+  border-top: 1px dashed #b6cad2;
+}
+.agenda-add,
+.month-events summary {
+  border-radius: 18px 22px 17px 20px;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  min-height: 48px;
+  color: var(--navy);
+  font-weight: 950;
+  font-size: clamp(1rem, 4.8cqw, 1.25rem);
+  --brush-ink: var(--pink);
+}
+.agenda-add {
+  margin: 10px auto;
+  padding-inline: 1em;
+  position: relative;
+  isolation: isolate;
+}
+.agenda-pencil {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(107%, 300px);
+  height: auto;
+  max-width: none;
+  translate: -50% -50%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.42;
+}
+.agenda-add:hover,
+.month-events summary:hover,
+.month-events button:hover {
+  color: var(--raspberry);
+}
+.agenda-empty {
+  padding: 0.8em;
+  text-align: center;
+  color: var(--pencil);
+  font-size: clamp(0.97rem, 4.6cqw, 1.2rem);
+  font-weight: 800;
+}
+.month-events {
+  border-top: 1px dashed #b6cad2;
+  padding-top: 0.35em;
+}
+.month-events .event-slash {
+  clip-path: inset(0 -5px 100%);
+  transition: clip-path 160ms ease-out;
+}
+.month-events[open] .event-slash {
+  clip-path: inset(-1px -5px -1px);
+  transition-duration: 240ms;
+}
+.month-events summary::-webkit-details-marker {
+  display: none;
+}
+.month-events summary > span:nth-child(2) {
+  margin-left: auto;
+}
+
+@container calendar (max-width: 720px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+    max-width: 540px;
+    margin-inline: auto;
+  }
+}
+@container calendar (max-width: 345px) {
+  .calendar-book .page-heading {
+    gap: 7px;
+  }
+  .calendar-book .page-actions button {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    font-size: 1.32rem;
+  }
+  .calendar-book .page-actions button > span:not([aria-hidden]) {
+    display: none;
+  }
+}
+
+/* В неделе отмечены фактические цвета событий. Ссылки открывают тот же день в календаре. */
+.diary {
+  container: diary / inline-size;
+}
+.diary-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -1.6cqw;
+  gap: 5px;
+  color: var(--ink);
+  isolation: isolate;
+}
+.diary-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: clamp(1.5rem, 8.35cqw, 2.4rem);
+}
+.diary-heading h2 .pen-icon {
+  width: 0.74em;
+  height: 0.74em;
+  color: var(--navy);
+  overflow: visible;
+  transition: color 165ms ease-out;
+}
+.diary-heading:is(:hover, :focus-visible) .pen-icon {
+  color: var(--raspberry);
+}
+.diary-heading .datebook {
+  width: 21%;
+  max-width: 92px;
+  margin-inline: 2%;
+}
+.diary .week {
+  margin: 2cqw -3px 4cqw;
+}
+.diary .week button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 0;
+  border-radius: 12px;
+  font-weight: 950;
+  font-size: clamp(1rem, 5cqw, 1.42rem);
+}
+.diary .week button > span:first-child {
+  color: var(--pencil);
+  font-size: clamp(0.85rem, 3.8cqw, 1rem);
+  font-weight: 850;
+}
+.diary .date-marks {
+  margin-top: 0;
+}
+.diary .diary-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: clamp(0.94rem, 4.7cqw, 1.18rem);
+  font-weight: 950;
+  letter-spacing: -0.02em;
+  min-height: 38px;
+}
+.diary-label button {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: var(--navy);
+  min-height: 38px;
+  --brush-ink: var(--pink);
+}
+.diary-records {
+  display: flow-root;
+}
+.diary-event {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  line-height: 1.18;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.69em 0.15em;
+  font-size: clamp(1rem, 4.6cqw, 1.24rem);
+}
+.diary-event b,
+.month-events button b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.diary-event:last-child {
+  padding-bottom: 0.12em;
+}
+.diary-event + .diary-event {
+  border-top: 1px dashed #b6cad2;
+}
+.diary-event b {
+  font-weight: 950;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.diary-event small {
+  display: block;
+  color: var(--pencil);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+  margin-top: 0.12em;
+}
+.diary-event > span:last-child {
+  font-size: 0.94em;
+  font-weight: 900;
+  color: var(--navy);
+}
+.diary-event:hover b {
+  color: var(--navy);
+}
+
+.event-editor form > [inert] {
+  opacity: 0.72;
+}
+.event-range {
+  container: event-range / inline-size;
+}
+/* Keep the time at its real size as the date draws over it. */
+.event-editor .nb-date {
+  --field-turn: 225ms cubic-bezier(0.17, 0.61, 0.26, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  transition:
+    grid-template-columns var(--field-turn),
+    gap var(--field-turn);
+}
+.event-editor .date-box {
+  container: event-date / inline-size;
+}
+@container event-date (width >= 14rem) {
+  .event-editor .nb-date .full-date:has(+ .short-date) {
+    display: inline;
+  }
+  .event-editor .nb-date .date-box :is(.short-date, .numeric-date) {
+    display: none;
+  }
+}
+.event-editor .nb-date > .pen-field {
+  width: 7rem;
+  justify-self: end;
+  clip-path: inset(-8px);
+  transition:
+    clip-path var(--field-turn),
+    opacity var(--field-turn);
+}
+.event-editor .nb-date input[type='time'] {
+  transition: opacity 80ms 65ms ease-out;
+}
+.event-editor .nb-date[data-hide-time] input[type='time'] {
+  opacity: 0;
+  transition: opacity 45ms ease-out;
+}
+.event-editor .nb-date[data-hide-time] {
+  grid-template-columns: minmax(0, 1fr) 0rem;
+  gap: 0;
+}
+.event-editor .nb-date[data-hide-time] > .pen-field {
+  display: block;
+  pointer-events: none;
+  clip-path: inset(-8px -8px -8px calc(100% + 8px));
+  opacity: 0;
+}
+@container event-range (width < 15.5rem) {
+  .event-editor .event-range .nb-date {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    transition:
+      grid-template-rows var(--field-turn),
+      gap var(--field-turn);
+  }
+  .event-editor .nb-date > .pen-field {
+    width: 100%;
+    align-self: end;
+  }
+  .event-editor .event-range .nb-date[data-hide-time] {
+    grid-template-rows: auto minmax(0, 0fr);
+  }
+  .event-editor .nb-date[data-hide-time] > .pen-field {
+    clip-path: inset(calc(100% + 8px) -8px -8px);
+  }
+}
+.event-palette {
+  min-width: 0;
+}
+.event-palette legend {
+  color: var(--ink);
+  font-weight: 950;
+}
+.event-palette legend > .ink-text {
+  color: var(--pencil);
+  margin-left: 0.3em;
+  font-size: 0.94rem;
+  font-weight: 750;
+}
+.event-palette > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  justify-items: center;
+  gap: 1%;
+  margin-top: 0.22em;
+}
+.event-palette label {
+  position: relative;
+  cursor: pointer;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.event-palette svg {
+  pointer-events: none;
+  max-width: 52px;
+  width: 100%;
+}
+.event-palette label:nth-child(2n) svg {
+  rotate: 8deg;
+}
+.event-palette label:nth-child(3n) svg {
+  rotate: -9deg;
+}
+.event-palette input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.event-palette label:has(input:focus-visible) {
+  outline: 2px solid var(--navy);
+  border-radius: 12px;
+}
+.palette-rim,
+.palette-check {
+  stroke-dasharray: 1.04 2;
+  stroke-dashoffset: 1.14;
+  transition: stroke-dashoffset 140ms cubic-bezier(0.18, 0.48, 0.28, 1);
+}
+.palette-rim {
+  color: var(--navy);
+}
+:checked + svg .palette-check,
+:focus-visible + svg .palette-rim {
+  stroke-dashoffset: 0;
+  transition-duration: 235ms;
+}
+@media (hover: hover) {
+  .event-palette label:hover .palette-rim {
+    stroke-dashoffset: 0;
+    transition-duration: 225ms;
+  }
+}
+.event-description summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--navy);
+  --brush-ink: var(--pink);
+  font-weight: 900;
+  min-height: 44px;
+  margin-top: -4px;
+}
+.event-description summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Семейная страница. В списке слева контакты, справа открытка с приглашением. */
+.family-book {
+  container: families / inline-size;
+}
+.family-book:has(> .nb-characters) {
+  padding-block: 0 clamp(16px, 5vw, 58px);
+}
+.family-book > .nb-characters {
+  width: clamp(170px, 54cqw, 278px);
+}
+.family-book > .nb-characters[data-large='true'] {
+  width: min(85cqw, 360px);
+}
+.family-book > .nb-characters + .page-heading {
+  text-align: center;
+  flex-direction: column;
+  gap: clamp(22px, 4cqw, 38px);
+  margin-top: 0.6em;
+}
+.family-book > .nb-characters + .page-heading p {
+  margin: 1em auto 0;
+  max-width: 32em;
+  font-size: clamp(1rem, 2cqw, 1.22rem);
+  text-wrap: balance;
+}
+.family-book > .nb-characters + .page-heading h1::after {
+  left: 13%;
+}
+.family-loading,
+.family-error {
+  display: grid;
+  justify-items: start;
+  gap: 1em;
+  margin-top: 2em;
+}
+.family-error,
+.agenda-records [role='alert'],
+.diary [role='alert'] {
+  color: var(--raspberry);
+  font-weight: 850;
+}
+.agenda-records [role='alert'] .ink-link,
+.diary [role='alert'] .ink-link {
+  display: flex;
+  --brush-ink: var(--pink);
+}
+.family-entry {
+  display: grid;
+  position: relative;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  column-gap: clamp(30px, 7cqw, 84px);
+  row-gap: clamp(20px, 3cqw, 36px);
+  margin-top: clamp(24px, 4cqw, 44px);
+  padding-top: clamp(22px, 3.8cqw, 40px);
+}
+.family-entry::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  background: #aed1df;
+  height: 3px;
+  clip-path: polygon(
+    0 26%,
+    15% 11%,
+    34% 39%,
+    59% 22%,
+    79% 50%,
+    99% 11%,
+    100% 44%,
+    86% 76%,
+    79% 92%,
+    57% 68%,
+    32% 83%,
+    15% 59%,
+    0 79%
+  );
+}
+.family-list {
+  container-type: inline-size;
+}
+.family-list h2 {
+  font-size: clamp(1.63rem, 6.3cqw, 2.38rem);
+  letter-spacing: -0.03em;
+  line-height: 1.13;
+  font-weight: 1000;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.family-info {
+  margin-top: 0.3em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  font-weight: 820;
+  font-size: clamp(0.93rem, 3.7cqw, 1.08rem);
+  color: var(--pencil);
+}
+.family-about {
+  font-weight: 720;
+  line-height: 1.38;
+  font-size: clamp(1.05rem, 3.85cqw, 1.26rem);
+  margin-top: 0.8em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.family-list ul {
+  margin-top: clamp(14px, 4.4cqw, 24px);
+}
+.family-member {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em;
+  padding-block: 0.64em;
+  font-weight: 900;
+  font-size: clamp(1.1rem, 4cqw, 1.33rem);
+  line-height: 1.22;
+}
+.family-member + .family-member {
+  border-top: 1.5px dashed #b3cdd9;
+}
+.family-member .portrait {
+  width: 2.2em;
+  --letter: #c1e9fa;
+}
+.family-member .portrait [data-slot='avatar-fallback'] {
+  color: var(--outline, #064977);
+  font-weight: 950;
+  font-size: 0.86em;
+}
+.family-member:nth-child(3n + 2) .portrait {
+  --letter: #ffd4e1;
+  --outline: #883351;
+  --contour: #dd849c;
+}
+.family-member:nth-child(3n + 2) .portrait svg {
+  rotate: 83deg;
+}
+.family-member:nth-child(3n + 3) .portrait {
+  --letter: #c5f0d7;
+  --outline: #195a48;
+  --contour: #5cbb9b;
+}
+.family-member:nth-child(3n + 3) .portrait svg {
+  rotate: -42deg;
+}
+.member-name {
+  overflow-wrap: anywhere;
+}
+.member-name span,
+.member-role {
+  color: var(--pencil);
+  font-weight: 740;
+  font-size: 0.82em;
+}
+.member-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+}
+.member-role .pen-icon {
+  color: #b16b16;
+  width: 1.26em;
+  height: 1.26em;
+}
+.family-invite {
+  position: relative;
+  isolation: isolate;
+  border-radius: 18px;
+  --paper: #e8f7fd;
+  --paper-outline: #acd0df;
+  padding: 0 clamp(12px, 3cqw, 36px) clamp(18px, 2.5cqw, 30px);
+  text-align: center;
+  container-type: inline-size;
+  align-self: center;
+  margin-top: 22px;
+}
+.family-invite:has(> button) {
+  padding-bottom: clamp(10px, 1.6cqw, 20px);
+}
+.family-invite > .paper-surface {
+  rotate: -0.7deg;
+}
+.mail-edges {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  z-index: -1;
+  pointer-events: none;
+  rotate: -0.7deg;
+}
+.family-entry + .family-entry .mail-edges {
+  display: none;
+}
+.invite-letter {
+  display: block;
+  height: auto;
+  margin: -30px auto 0.3em;
+  width: clamp(112px, 48cqw, 162px);
+}
+.family-invite h3 {
+  font-size: clamp(1.29rem, 7.8cqw, 1.75rem);
+  font-weight: 1000;
+  line-height: 1.15;
+}
+.family-invite p {
+  max-width: 20em;
+  margin: 0.45em auto 1em;
+  font-weight: 750;
+  font-size: clamp(0.94rem, 4.9cqw, 1.05rem);
+  line-height: 1.3;
+  color: var(--pencil);
+  text-wrap: balance;
+}
+.family-code {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  --paper: #fff;
+  --paper-outline: #93bccd;
+  border-radius: 18px;
+  padding: 0.34em 0.46em 0.34em 0.96em;
+  max-width: 20em;
+  gap: 5px;
+  margin-inline: auto;
+}
+.family-code code,
+#invitation {
+  color: var(--navy);
+  font-family: inherit;
+  font-weight: 950;
+  letter-spacing: 0.11em;
+  user-select: all;
+  font-size: clamp(0.91rem, 10cqw - 7.7px, 1.52rem);
+}
+#invitation {
+  text-align: center;
+  font-size: 1.35rem;
+  user-select: text;
+}
+.family-code button {
+  position: relative;
+  flex: none;
+  font-size: 1.24rem;
+}
+.family-code button::after {
+  content: '';
+  position: absolute;
+  right: 100%;
+  height: 90%;
+  border-left: 1.5px dashed #93bccd;
+  rotate: 1.4deg;
+}
+.family-code > .paper-surface .paper-face {
+  transition:
+    stroke 210ms ease-out,
+    fill 180ms ease-out;
+}
+.family-code[data-copied] {
+  --paper: #effdf5;
+  --paper-outline: #308362;
+}
+.family-code code {
+  position: relative;
+}
+.family-code code::after {
+  content: '';
+  position: absolute;
+  background: #369872;
+  opacity: 0.86;
+  pointer-events: none;
+  inset: auto -2% -2px;
+  height: 5px;
+  clip-path: polygon(2% 55%, 43% 33%, 81% 10%, 97% 21%, 100% 32%, 94% 53%, 96% 64%, 59% 67%, 24% 84%, 0 76%);
+  mask: linear-gradient(to right, #000 48%, transparent 50%) 100% 0 / 205% 100% no-repeat;
+  transition: mask-position 150ms ease-out;
+}
+.family-code[data-copied] code::after {
+  mask-position: 0 0;
+  transition: mask-position 275ms cubic-bezier(0.15, 0.55, 0.3, 1);
+}
+.copy-stamp path {
+  stroke-dasharray: 1.04 2;
+  transition:
+    stroke-dashoffset 175ms cubic-bezier(0.2, 0.6, 0.25, 1),
+    fill-opacity 125ms ease;
+}
+.copy-check {
+  color: #106545;
+  stroke-dashoffset: 1.15;
+}
+.family-code[data-copied] .copy-check {
+  stroke-dashoffset: 0;
+  transition-duration: 205ms;
+  transition-delay: 75ms;
+}
+.family-code[data-copied] :is(.copy-front, .copy-back) {
+  stroke-dashoffset: -1.15;
+  fill-opacity: 0;
+  transition-duration: 132ms;
+}
+.family-code:not([data-copied]) .copy-front {
+  transition-delay: 50ms;
+}
+.family-invite > button {
+  margin-top: 0.65em;
+}
+.family-entry footer,
+.family-actions,
+.current-family {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.family-entry footer {
+  justify-content: space-between;
+  gap: 14px;
+}
+.family-choice {
+  display: grid;
+  min-height: 48px;
+}
+.family-choice > * {
+  grid-area: 1/1;
+}
+.family-choice > button[inert] {
+  color: transparent;
+  transition: opacity 185ms ease-out;
+  opacity: 0;
+  pointer-events: none;
+}
+.current-family {
+  gap: 0.46em;
+  justify-content: center;
+  opacity: 0;
+  border-radius: 18px;
+  font-weight: 950;
+  font-size: 1.12rem;
+  color: #106545;
+}
+.current-family:focus-visible {
+  outline: 2.5px solid #b24263;
+  outline-offset: 3px;
+}
+.current-family svg {
+  width: 1.9em;
+  height: 1.9em;
+}
+.current-family svg path {
+  stroke-dasharray: 1.06 2;
+  stroke-dashoffset: 1.12;
+  transition: stroke-dashoffset 140ms ease-out;
+}
+.family-choice[data-active] .current-family {
+  opacity: 1;
+  transition: opacity 145ms ease-out;
+}
+.family-choice[data-active] .current-family svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 200ms 55ms cubic-bezier(0.16, 0.6, 0.3, 1);
+}
+.family-choice[data-active] .current-family svg path + path {
+  transition-delay: 125ms;
+  transition-duration: 160ms;
+}
+.family-actions {
+  gap: 4px;
+}
+.family-entry + .family-entry .invite-letter {
+  display: none;
+}
+.family-entry + .family-entry .family-invite {
+  margin-top: 0;
+  padding-top: 1.5em;
+}
+@container families (min-width:681px) {
+  .family-entry {
+    grid-template-rows: auto minmax(min-content, 1fr);
+  }
+  .family-invite {
+    grid-row: 1/3;
+    grid-column: 2;
+  }
+  .family-entry:has(.family-member:only-child) {
+    align-items: center;
+  }
+  .family-entry footer {
+    align-self: center;
+  }
+}
+@container families (max-width:680px) {
+  .family-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .family-book .page-heading {
+    gap: 18px;
+  }
+  .family-book .page-actions {
+    justify-content: center;
+  }
+  .family-invite {
+    margin-top: 20px;
+  }
+  .family-invite .invite-letter {
+    width: clamp(106px, 36cqw, 130px);
+  }
+}
+@container families (max-width:455px) {
+  .family-book .page-heading h1 {
+    font-size: clamp(1.81rem, 10.2cqw, 2.2rem);
+  }
+  .family-book .page-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .family-book:has(.family-entry) .page-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .family-book:has(.family-entry) .page-actions button {
+    padding-inline: 0.4em;
+    font-size: clamp(0.95rem, 5.2cqw, 1.05rem);
+  }
+  .family-book:has(.family-entry) .page-actions button span span {
+    display: none;
+  }
+  .family-entry footer {
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .family-choice {
+    width: 100%;
+  }
+}
+@container (max-width:326px) {
+  .family-member {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .family-member .portrait {
+    grid-row: span 2;
+  }
+  .member-role {
+    grid-column: 2;
+  }
+}
