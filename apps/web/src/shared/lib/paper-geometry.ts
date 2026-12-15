@@ -38,27 +38,35 @@ function buildWavyEdge(start: number, end: number, y: number, amplitude: number,
   ].join(' ')
 }
 
-export function buildOutlinePath(width: number, height: number, radius: number, profile: Profile) {
+export function buildOutlinePath(
+  width: number,
+  height: number,
+  radius: number,
+  profile: Profile,
+  sheet = false,
+) {
   const inset = 1.15
+  const top = sheet ? 4.5 : inset
   const right = width - inset
-  const bottom = height - inset
-  const limit = Math.min((right - inset) / 2, (bottom - inset) / 2)
+  const bottom = height - top
+  const limit = Math.min((right - inset) / 2, (bottom - top) / 2)
   const corner = Math.min(radius, limit)
   const [topLeft, topRight, bottomRight, bottomLeft] = profile.corners.map((factor) =>
     Math.min(limit, corner * factor),
   ) as Profile['corners']
-  const amplitude = Math.min(2.15, (right - inset - 2 * corner) / 130)
+  const span = right - inset - 2 * corner
+  const amplitude = sheet ? Math.min(3.6, span / 58) : Math.min(2.15, span / 130)
 
   return [
-    `M ${inset + topLeft} ${inset}`,
-    buildWavyEdge(inset + topLeft, right - topRight, inset, amplitude, profile.top),
-    `Q ${right} ${inset} ${right} ${inset + topRight}`,
+    `M ${inset + topLeft} ${top}`,
+    buildWavyEdge(inset + topLeft, right - topRight, top, amplitude, profile.top),
+    `Q ${right} ${top} ${right} ${top + topRight}`,
     `L ${right} ${bottom - bottomRight}`,
     `Q ${right} ${bottom} ${right - bottomRight} ${bottom}`,
     buildWavyEdge(right - bottomRight, inset + bottomLeft, bottom, amplitude, profile.bottom),
     `Q ${inset} ${bottom} ${inset} ${bottom - bottomLeft}`,
-    `L ${inset} ${inset + topLeft}`,
-    `Q ${inset} ${inset} ${inset + topLeft} ${inset}`,
+    `L ${inset} ${top + topLeft}`,
+    `Q ${inset} ${top} ${inset + topLeft} ${top}`,
     'Z',
   ].join(' ')
 }

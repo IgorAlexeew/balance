@@ -1,4 +1,5 @@
 import { attachMenuExit } from './menu-exit'
+import { aimMenuHatch } from './menu-hatch'
 import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -80,7 +81,11 @@ function SelectContent({
           <PaperSurface seed="options" hover={false} />
           <span className="select-edges" aria-hidden="true" />
           {/* A native viewport keeps its scroll position during a fast touch swipe. */}
-          <SelectPrimitive.Viewport ref={watchMenuEdges} data-slot="select-viewport">
+          <SelectPrimitive.Viewport
+            onPointerOver={aimMenuHatch}
+            ref={watchMenuEdges}
+            data-slot="select-viewport"
+          >
             {children}
           </SelectPrimitive.Viewport>
         </SelectPrimitive.Content>

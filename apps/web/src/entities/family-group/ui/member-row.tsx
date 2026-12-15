@@ -7,15 +7,13 @@ export function MemberRow({ member, isMe }: { member: FamilyMemberDTO; isMe: boo
 
   return (
     <li className="family-member">
-      <Portrait name={member.name} image={member.image} />
-      <span className="member-name">
-        {member.name || 'Без имени'}
-        {isMe && <span> (вы)</span>}
-      </span>
-      <span className="member-role">
+      <span className="member-picture">
+        <Portrait name={member.name} image={member.image} />
         {owner && <Crown />}
-        {owner ? 'Владелец' : 'Участник'}
+        {isMe && <span className="member-self">Вы</span>}
       </span>
+      <span className="member-name">{member.name || 'Без имени'}</span>
+      <span className="member-role">{owner ? 'Владелец' : 'Участник'}</span>
     </li>
   )
 }

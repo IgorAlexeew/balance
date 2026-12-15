@@ -3,11 +3,12 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } fr
 import type { TransactionDTO } from '@balance/contracts'
 import { CategoryIcon } from '@/entities/transaction'
 import { DeleteTransactionButton, useDeleteTransaction } from '@/features/transaction-delete'
-import { brushDashes, brushFrame, brushOffset, type Stroke } from '@/shared/lib/brush'
-import { fmtDayMonth, formatMoney } from '@/shared/lib/format'
+import { usePenStroke } from '@/shared/ui/use-pen-stroke'
+import { fmtDayMonth, formatMoney, todayLocalDate, WEEKDAY_FULL, WEEKDAY_SHORT } from '@/shared/lib/format'
 import { animateUnlessReduced } from '@/shared/lib/motion'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { Pencil } from '@/shared/ui/pen-icons'
+import { Pencil, X } from '@/shared/ui/pen-icons'
+import { PenTrace } from '@/shared/ui/pen-trace'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 
 const labels = { all: 'Все', income: 'Доходы', expense: 'Расходы' } as const
@@ -15,34 +16,12 @@ type Filter = keyof typeof labels
 
 /** Новый виток догоняет ещё не стёртый хвост при быстром переключении. */
 function FilterLoop({ selected }: { selected: boolean }) {
-  const shape = useRef<SVGPathElement>(null)
-  const wet = useRef<Stroke[]>(selected ? [[0, 1]] : [])
-  useLayoutEffect(() => {
-    const line = shape.current!
-    const before = wet.current
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    const start = performance.now()
-    const duration = selected ? 240 : 170
-    let frame = 0
-    function draw(now: number) {
-      const t = reduced.matches ? 1 : (now - start) / duration
-      wet.current = brushFrame(before, selected, t)
-      line.style.strokeDasharray = brushDashes(wet.current)
-      if (t < 1) frame = requestAnimationFrame(draw)
-    }
-    const settled = selected
-      ? before.length === 1 && before[0]?.[0] === 0 && before[0][1] === 1
-      : !before.length
-    draw(settled ? start + duration : start)
-    return () => cancelAnimationFrame(frame)
-  }, [selected])
+  const stroke = usePenStroke(selected)
   return (
     <svg className="filter-loop" aria-hidden="true" viewBox="0 0 100 44" preserveAspectRatio="none">
       <path
-        ref={shape}
-        strokeDashoffset={brushOffset}
+        {...stroke}
         vectorEffect="non-scaling-stroke"
-        pathLength="1"
         d="M75 5 C41 -2 0 5 3 24 S51 46 78 39 Q101 34 97 20 C93 4 66 2 45 4"
       />
     </svg>
@@ -59,6 +38,38 @@ function groupByDay(entries: TransactionDTO[]) {
   return groups
 }
 
+function DayLabel({ date, today }: { date: string; today: boolean }) {
+  const index = (new Date(date + 'T12:00:00').getDay() + 6) % 7
+  const label = fmtDayMonth(date)
+  const [day, month] = label.split(' ')
+  return (
+    <h3>
+      <time
+        dateTime={date}
+        aria-label={label + ', ' + WEEKDAY_FULL[index]}
+        data-weekend={index >= 5}
+        aria-current={today ? 'date' : undefined}
+      >
+        <b>
+          {day}
+          {today && (
+            <svg aria-hidden="true" viewBox="0 0 54 46">
+              <path d="M41 6C27 -1 4 5 3 22S24 46 40 39Q53 34 50 21 47 5 24 4" />
+            </svg>
+          )}
+        </b>{' '}
+        <span>
+          <span>{month}</span>{' '}
+          <small>
+            <span>{WEEKDAY_FULL[index]}</span>
+            <span>{WEEKDAY_SHORT[index]}</span>
+          </small>
+        </span>
+      </time>
+    </h3>
+  )
+}
+
 /** Filtering changes the visible dates and rows, keeping the drawings and actions intact. */
 const JournalEntry = memo(function JournalEntry({
   entry: t,
@@ -73,21 +84,22 @@ const JournalEntry = memo(function JournalEntry({
   onDelete: (t: TransactionDTO) => void
   deleting: boolean
 }) {
+  const amount = formatMoney(t.amount)
   return (
     <>
       <button type="button" {...dialogTriggerProps} className="edit-entry" onClick={() => onEdit(t)}>
         <PaperSurface seed={t.id} />
         <CategoryIcon category={t.category} />
-        <span>
+        <span className="entry-copy">
           <span className="sr-only">Изменить запись </span>
           <b>{t.category}</b>
           {(t.description || (showAuthor && t.userName)) && (
             <small>{[showAuthor && t.userName, t.description].filter(Boolean).join(' · ')}</small>
           )}
         </span>
-        <strong>
+        <strong data-long={amount.length > 12}>
           {t.type === 'income' ? '+' : '−'}
-          {formatMoney(t.amount)}
+          {amount}
           <svg aria-hidden="true" viewBox="0 0 108 11" preserveAspectRatio="none">
             <path pathLength="1" d="M3 7Q48 2 105 3 72 3 45 8" />
           </svg>
@@ -95,7 +107,7 @@ const JournalEntry = memo(function JournalEntry({
         <span className="entry-pencil" aria-hidden="true">
           <Pencil />
           <svg viewBox="0 0 24 6">
-            <path pathLength="1" d="M2 4Q11 2.3 22 3" />
+            <PenTrace d="M2 4Q11 2.3 22 3" />
           </svg>
         </span>
       </button>
@@ -148,6 +160,7 @@ export function TransactionsTable({
   isLoading,
   showAuthor,
   filter,
+  category,
   onFilterChange,
   onEdit,
   onEmpty,
@@ -156,6 +169,7 @@ export function TransactionsTable({
   isLoading: boolean
   showAuthor: boolean
   filter: Filter
+  category?: string
   onFilterChange: (value: Filter) => void
   onEdit: (t: TransactionDTO) => void
   onEmpty: () => void
@@ -169,12 +183,15 @@ export function TransactionsTable({
   const rows = leaving
     ? [...transactions.slice(0, erasing.index), erasing.entry, ...transactions.slice(erasing.index)]
     : transactions
+  const today = todayLocalDate()
   const days = groupByDay(rows)
   const missing = (['income', 'expense'] as const).find(
     (type) => !rows.some((entry) => entry.id !== erasing?.entry.id && entry.type === type),
   )
   const isVisible = (entry: TransactionDTO) =>
-    entry.id !== erasing?.entry.id && (filter === 'all' || filter === entry.type)
+    entry.id !== erasing?.entry.id &&
+    (filter === 'all' || filter === entry.type) &&
+    (!category || entry.category === category)
   useEffect(() => {
     if (!leaving) return
     const id = setTimeout(() => setErasing(undefined), 448)
@@ -213,7 +230,7 @@ export function TransactionsTable({
   }, [transactions, isLoading])
 
   function selectFilter(value: Filter) {
-    if (value === filter || !table.current) return
+    if ((value === filter && !category) || !table.current) return
     // Сворачиваем записи под рукой, не давая браузеру прокрутить фильтр к низу окна.
     const box = table.current.getBoundingClientRect()
     const foot = document.documentElement.scrollHeight - scrollY - box.bottom
@@ -237,7 +254,10 @@ export function TransactionsTable({
     const next = buttons[index + 1] ?? buttons[index - 1]
     if (next) next.focus()
     else if (transactions.length === 1) onEmpty()
-    else table.current.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus()
+    else if (category) {
+      table.current.querySelector<HTMLButtonElement>('[role=group] button')?.focus()
+      onFilterChange('all')
+    } else table.current.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus()
   }
 
   const remove = useDeleteTransaction(focusAfterRemoval)
@@ -255,6 +275,7 @@ export function TransactionsTable({
             <button
               type="button"
               key={type}
+              data-type={type}
               aria-pressed={filter === type}
               onClick={() => selectFilter(type)}
             >
@@ -265,6 +286,20 @@ export function TransactionsTable({
           ))}
         </div>
       </header>
+      {category && (
+        <button
+          className="category-reset"
+          type="button"
+          aria-label={'Снять фильтр «' + category + '»'}
+          onClick={() => {
+            table.current?.querySelector<HTMLButtonElement>('[role=group] button')?.focus()
+            selectFilter('all')
+          }}
+        >
+          <PaperSurface seed={category} />
+          <CategoryIcon category={category} /> {category} <X />
+        </button>
+      )}
       {missing && (
         <div className="entry-fold" inert={filter !== missing}>
           <p role="status">{missing === 'income' ? 'Доходов' : 'Расходов'} за этот месяц нет</p>
@@ -281,9 +316,7 @@ export function TransactionsTable({
             inert={!expanded}
           >
             <div className="entry-day">
-              <h3>
-                <time dateTime={date}>{fmtDayMonth(date)}</time>
-              </h3>
+              <DayLabel date={date} today={date === today} />
               <ul>
                 {entries.map((t) => (
                   <li

@@ -1,0 +1,244 @@
+.today {
+  display: flex;
+  flex-direction: column;
+}
+.today > .today-head {
+  text-align: center;
+}
+.date-jump {
+  display: none;
+}
+.day-break {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: clamp(12px, 4cqw, 26px) 0;
+  text-align: center;
+  row-gap: 9px;
+  flex: 1;
+}
+.day-break h2 {
+  filter: url(#ink-edge);
+  color: #151410;
+  font-size: clamp(23px, 7cqw, 35px);
+}
+.day-break p {
+  max-width: 22em;
+  font-size: clamp(1rem, 3.8cqw, 1.18rem);
+  font-weight: 750;
+  color: #475d6b;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.day-flight {
+  width: min(96%, 480px);
+  height: auto;
+  margin-bottom: clamp(4px, 2cqw, 13px);
+}
+@media (width>910px) {
+  .today {
+    padding-inline: clamp(22px, 2.4vw, 36px);
+    padding-bottom: 50px;
+  }
+  .today-head {
+    display: grid;
+    grid-template-columns: max-content auto;
+    justify-content: center;
+    align-items: center;
+    gap: 12px 18px;
+    padding: 24px 0 30px;
+  }
+  .today-head h1 {
+    font-size: 10cqw;
+    margin-top: 0.24em;
+    margin-bottom: 0.18em;
+  }
+  .today-head .cover-print {
+    width: 31cqw;
+  }
+  .today-head .cover-print[data-large='true'] {
+    width: 38cqw;
+  }
+  .today-family {
+    grid-column: 1/-1;
+    margin-block: 0;
+    font-size: clamp(16px, 3.8cqw, 22px);
+  }
+  .today .quick-task {
+    left: 2%;
+    top: 13px;
+  }
+  .today .nb-list {
+    gap: 14px;
+  }
+  /* Add breathing room gradually as a laptop window gets taller. */
+  .notebook:has(.today) {
+    --room: clamp(0px, 10svh - 72px, 20px);
+    padding-bottom: clamp(4px, 100svh - 912px, 50px);
+  }
+  .notebook:has(.today) .topline {
+    min-height: clamp(68px, 9.6svh, 84px);
+  }
+  .today[data-quiet] {
+    min-height: clamp(592px, 100svh - 94px, min(77vw, 825px));
+    --edge-height: calc(46px + var(--room) * 1.5);
+  }
+  .today[data-quiet] .day-break {
+    padding-top: 0;
+  }
+  .today[data-quiet] .today-head {
+    padding-block: calc(26px + var(--room) * 0.8) calc(15px + var(--room) * 0.75);
+  }
+  .today[data-quiet] .day-flight {
+    width: min(92%, clamp(300px, 57svh, 525px));
+    margin-bottom: calc(14px + var(--room) * 0.3);
+  }
+  .today-actions {
+    margin-top: 24px;
+    padding-bottom: 24px;
+  }
+  .today[data-quiet] .today-actions {
+    padding-inline: 5.5cqw;
+    margin-top: max(0px, var(--room) * 2 - 16px);
+    padding-bottom: calc(14px + var(--room) * 0.5);
+  }
+  .daily-rail .paper {
+    --cap-height: clamp(31px, 3vw, 39px);
+    --edge-height: calc(34px + var(--room) * 1.15);
+    padding-top: calc(23px + var(--room) * 0.55);
+    padding-bottom: calc(var(--edge-height) + 2px + var(--room) * 0.2);
+  }
+  .daily-rail {
+    gap: calc(3px + var(--room) * 0.2);
+  }
+  .diary-heading {
+    margin-top: calc(-3px - var(--room) * 0.15);
+  }
+  .diary-heading .datebook {
+    max-width: clamp(62px, calc(17svh - 64px), 92px);
+  }
+  .diary .week {
+    margin-block: 1.85cqw min(4cqw, 2cqw + var(--room) * 0.38);
+  }
+  .diary .quiet {
+    margin-top: calc(0.75cqw + var(--room) * 0.44);
+  }
+  .money .wallet-balance:not(:has([data-digits='long'])) {
+    min-height: clamp(36cqw, 20svh, 46cqw);
+    padding-block: min(4cqw, 2.5cqw + var(--room) * 0.3) min(2cqw, 1cqw + var(--room) * 0.2);
+    grid-template-columns: minmax(0, 1fr) clamp(34cqw, 17.45svh, 40cqw);
+  }
+  .money-heading {
+    margin-bottom: calc(var(--room) * 0.6);
+  }
+  .money-empty,
+  .money details {
+    margin-top: min(5.2cqw, 2.4cqw + var(--room) * 0.56);
+    padding-top: calc(3px + var(--room) * 0.25);
+  }
+  .money .book-totals {
+    margin-top: min(3.5cqw, 2.9cqw + var(--room) * 0.12);
+  }
+}
+@media (590px < width <= 910px) {
+  .today-head h1 {
+    font-size: 74px;
+  }
+  .today .cover-print {
+    width: 285px;
+  }
+}
+@media (width <= 910px) {
+  .today[data-quiet] .today-head h1 {
+    margin-bottom: 0.15em;
+  }
+  .date-jump {
+    line-height: 1.35;
+    font-weight: 850;
+    font-size: clamp(1rem, 4.2vw, 1.26rem);
+    color: var(--primary);
+    position: relative;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: -0.7em auto 0.6em;
+  }
+  .date-jump .pencil-hover::first-letter {
+    text-transform: uppercase;
+  }
+  .date-jump .pen-icon {
+    width: 0.84em;
+    height: 0.84em;
+  }
+  .today[data-quiet] .today-actions {
+    margin-top: 1rem;
+  }
+  .today-actions {
+    width: 100%;
+  }
+  .today .day-break {
+    row-gap: 7px;
+    padding-block: 4cqw 0.38em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day-flight :is(.flight-trace, .sunbeams path, .flight-sparks path) {
+    stroke-dasharray: 1 1.2;
+    animation: jot-down 420ms 135ms cubic-bezier(0.14, 0.55, 0.3, 1) backwards;
+  }
+  .day-flight :is(.sunbeams path, .flight-sparks path) {
+    animation-duration: 230ms;
+    animation-delay: 50ms;
+  }
+  .day-flight .sunbeams path:nth-child(even) {
+    animation-delay: 108ms;
+  }
+  .day-flight .flight-sparks path {
+    animation-delay: 440ms;
+  }
+  .day-flight .flight-sparks path:nth-child(2) {
+    animation-delay: 390ms;
+  }
+}
+
+@keyframes circle-today {
+  from {
+    stroke-dashoffset: 167;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diary .datebook {
+    animation: nib-pass 290ms 30ms cubic-bezier(0.2, 0.67, 0.23, 1) var(--drawing, running) backwards;
+  }
+  .diary [aria-current='date'] .date-number svg > path:first-child {
+    stroke-dasharray: 167 183;
+    animation: circle-today 340ms 184ms cubic-bezier(0.33, 0.56, 0.27, 1) var(--drawing, running) backwards;
+  }
+  .diary [aria-current='date'] .date-number svg > path:nth-child(2) {
+    animation: nib-pass 180ms 355ms ease-out var(--drawing, running) backwards;
+  }
+  .money .wallet-balance .painted-wash,
+  .money .book-totals dt::before {
+    /* Print the alpha once for both the paint and the two strips.
+       1120 × 160, 101deg, #000 39%, #000b 43%, #0007 46%,
+       #0009 47%, #0003 52%, transparent 55%. */
+    mask-image: url('./swash-front.png');
+    mask-size: 262% 100%;
+    mask-repeat: no-repeat;
+    animation: wet-edge 470ms 36ms cubic-bezier(0.14, 0.55, 0.31, 1) var(--drawing, running) backwards;
+  }
+  .money .pocket-art {
+    animation: nib-pass 235ms 152ms cubic-bezier(0.23, 0.66, 0.28, 1) var(--drawing, running) backwards;
+  }
+  .money .book-totals dt::before {
+    animation-duration: 202ms;
+    animation-delay: 274ms;
+  }
+  .money .book-totals > div + div dt::before {
+    animation-delay: 347ms;
+  }
+}

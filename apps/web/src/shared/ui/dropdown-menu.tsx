@@ -1,4 +1,5 @@
 import { attachMenuExit } from './menu-exit'
+import { aimMenuHatch } from './menu-hatch'
 import { PaperSurface } from './paper-surface'
 import * as React from 'react'
 import { cn } from '@/shared/lib/cn'
@@ -34,7 +35,9 @@ function DropdownMenuContent({
         {...props}
       >
         <PaperSurface seed="dropdown-menu" hover={false} />
-        <div className="menu-items">{props.children}</div>
+        <div className="menu-items" onPointerOver={aimMenuHatch}>
+          {props.children}
+        </div>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   )
@@ -193,7 +196,9 @@ function DropdownMenuSubContent({
       {...props}
     >
       <PaperSurface seed="submenu" hover={false} />
-      <div className="menu-items">{props.children}</div>
+      <div className="menu-items" onPointerOver={aimMenuHatch}>
+        {props.children}
+      </div>
     </DropdownMenuPrimitive.SubContent>
   )
 }

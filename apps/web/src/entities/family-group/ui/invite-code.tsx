@@ -4,9 +4,8 @@ import { animateUnlessReduced } from '@/shared/lib/motion'
 import { InkText } from '@/shared/ui/ink-text'
 import { Copy } from '@/shared/ui/pen-icons'
 import { Button } from '@/shared/ui/button'
-import { PaperSurface } from '@/shared/ui/paper-surface'
 
-function InviteLetter({ copied }: { copied: boolean }) {
+export function InviteLetter({ copied = false }: { copied?: boolean }) {
   return (
     <svg
       className="invite-letter"
@@ -103,14 +102,14 @@ export function InviteCode({ code, action }: { code: string; action?: ReactNode 
   useLayoutEffect(() => {
     if (previous.current === code) return
     previous.current = code
-    const edge = ticket.current?.querySelector(':scope > .paper-surface .paper-face')
+    const edge = ticket.current?.querySelector('.ticket-ink')
     if (!edge) return
     const writing = animateUnlessReduced(
       edge,
       {
         strokeDasharray: ['1.03 2', '1.03 2'],
         strokeDashoffset: [1.05, 0],
-        stroke: ['#2888b0', '#93bccd'],
+        stroke: ['#1772a5', '#74b7d0'],
       },
       { duration: 285, easing: 'cubic-bezier(.15,.55,.3,1)' },
     )
@@ -136,21 +135,42 @@ export function InviteCode({ code, action }: { code: string; action?: ReactNode 
 
   return (
     <section className="family-invite">
-      <PaperSurface seed={seed} hover={false} />
-      <svg className="mail-edges" aria-hidden="true" viewBox="0 0 400 74" fill="none" strokeLinecap="round">
-        <path stroke="#aacfdc" strokeWidth="1.7" d="M7 9Q32 24 78 47L114 66M391 10Q355 33 290 63" />
-        <path stroke="#9bd1e7" strokeWidth="1.15" d="M8 14l60 31M382 19l-59 32" />
-        <path
-          fill="#f3a5b1"
-          d="m19 37 7 4-5 17-8-4ZM51 53l7 4-3 15-8-4ZM346 54l-7 4 5 15 7-4ZM379 37l-7 4 5 16 8-4Z"
-        />
-        <path fill="#80c2dd" d="m34 45 8 4-5 16-8-4ZM362 46l-7 4 5 15 7-4Z" />
-      </svg>
-      <InviteLetter copied={copied} />
+      <div className="postal-mark" aria-hidden="true">
+        <svg className="post-trail" viewBox="0 0 386 120" fill="none" strokeLinecap="round">
+          <path
+            stroke="#86bcd5"
+            strokeWidth="2.1"
+            strokeDasharray="5 6"
+            d="M8 87Q42 89 73 59C101 28 59 12 53 38 47 64 68 86 122 67"
+          />
+          <path
+            className="post-ink"
+            pathLength="1"
+            stroke="#1b80ae"
+            strokeWidth="2.4"
+            d="M8 87Q42 89 73 59C101 28 59 12 53 38 47 64 68 86 122 67"
+          />
+          <path stroke="#d76584" strokeWidth="3" d="M274 44l9-10m-3 20 15-3m-14 14 8 3" />
+        </svg>
+        <InviteLetter copied={copied} />
+      </div>
       <h3>Код приглашения</h3>
-      <p>Поделитесь им с близкими, чтобы они вступили в группу.</p>
+      <p>Отправьте код близким, чтобы они вступили в группу.</p>
       <div className="family-code" data-copied={copied || undefined} ref={ticket}>
-        <PaperSurface seed={'code-' + seed} hover={false} />
+        <svg className="ticket-rule" aria-hidden="true" viewBox="0 0 324 64" preserveAspectRatio="none">
+          <path
+            fill="url(#add-hatch)"
+            d="M2 57q30-8 71-9l-7-2 137-3-7 4 36-2-2 7 11 2-17 4-124 3 6-2-96 2 4-2Z"
+          />
+          <path
+            className="ticket-ink"
+            pathLength="1"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            fill="none"
+            d="M5 57Q45 57 118 55.5L224 54m-23 4 34-1"
+          />
+        </svg>
         <code>
           <InkText>{code}</InkText>
         </code>

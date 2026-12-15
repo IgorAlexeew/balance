@@ -1,11 +1,10 @@
-import { useId, type ComponentProps } from 'react'
-import { PaperSurface } from './paper-surface'
+import type { ComponentProps } from 'react'
+import { WritingRule } from './writing-rule'
 
 export function Textarea({ ...props }: ComponentProps<'textarea'>) {
-  const id = useId()
   return (
     <span className="pen-field" data-kind="paragraph">
-      <PaperSurface seed={props.id || id} hover={false} />
+      <WritingRule />
       <textarea data-slot="textarea" {...props} />
     </span>
   )

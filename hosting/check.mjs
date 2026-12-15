@@ -27,10 +27,30 @@ assert.match(manifest.headers.get('content-type') ?? '', /^application\/manifest
 const app = await manifest.json()
 assert.equal(app.start_url, '/')
 assert.equal(app.display, 'standalone')
-for (const { src, type } of app.icons) {
+const theme = html.match(/name="theme-color" content="([^"]+)"/)?.[1]
+assert.equal(theme, app.theme_color.toLowerCase())
+const icons = [...app.icons]
+for (const [, sizes, src] of html.matchAll(
+  /rel="(?:icon|apple-touch-icon)"[^>]*sizes="(\d+x\d+)" href="([^"]+\.png)"/g,
+)) {
+  icons.push({ src, sizes, type: 'image/png' })
+}
+assert.ok(app.icons.some(({ purpose }) => purpose?.split(' ').includes('maskable')))
+assert.deepEqual(
+  icons
+    .filter(({ type }) => type === 'image/png')
+    .map((icon) => icon.sizes)
+    .sort(),
+  ['180x180', '192x192', '32x32', '512x512'],
+)
+for (const { src, type, sizes } of icons) {
   const icon = await call(src)
   assert.equal(icon.status, 200, src)
   assert.equal(icon.headers.get('content-type'), type, src)
+  if (type === 'image/png') {
+    const header = new DataView(await icon.arrayBuffer())
+    assert.equal(`${header.getUint32(16)}x${header.getUint32(20)}`, sizes, src)
+  }
 }
 
 for (const [, url] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g))

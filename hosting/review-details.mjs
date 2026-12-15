@@ -10,15 +10,33 @@ async function checkSheets(page, name) {
         .filter((node) => node.getClientRects().length)
         .map((node) => {
           const radius = getComputedStyle(node)
-          const paint = node.querySelector(':scope > :is(.paper-corners,.chapter-wash)')
+          const paint = node.querySelector(':scope > .paper-corners')
           const edge = paint && getComputedStyle(paint)
           const fullscreen =
-            (node.matches('.today') && innerWidth <= 910) ||
+            (node.matches('.paper') && innerWidth <= 910) ||
             (node.matches('.book-page') && innerWidth < 880) ||
             (node.matches('.book-cover,.entry-leaf,.error-leaf') && innerWidth <= 860)
+          const joined = node.matches('.book-cover,.entry-leaf') && innerWidth <= 860
+          const sheet = joined ? node.closest('.cover-spread') : node
+          const sheetBox = sheet.getBoundingClientRect()
+          const meetsEdge = (part, side) => {
+            const box = part?.getBoundingClientRect()
+            return (
+              !!box &&
+              box.height > 0 &&
+              Math.abs(box.width - sheetBox.width) < 1 &&
+              Math.abs(box.left - sheetBox.left) < 1 &&
+              Math.abs(box[side] - sheetBox[side]) < 1
+            )
+          }
+          const cap = sheet.querySelector(
+            joined ? '.paper-corners' : ':scope > :is(.paper-corners,.page-cap)',
+          )
+          const foot = sheet.querySelector(joined ? '.page-edge' : ':scope > .page-edge')
           return {
             kind: node.className,
             fullscreen,
+            bands: meetsEdge(cap, 'top') && meetsEdge(foot, 'bottom'),
             rounded: radius.borderRadius !== '0px',
             aligned:
               !edge ||
@@ -30,6 +48,7 @@ async function checkSheets(page, name) {
   for (const sheet of sheets) {
     assert.equal(sheet.rounded, !sheet.fullscreen, name + ' > ' + sheet.kind + ' paper shape')
     assert.ok(sheet.aligned, name + ' > ' + sheet.kind + ' paint corners')
+    assert.ok(sheet.bands, name + ' > ' + sheet.kind + ' missing or displaced top or bottom paint')
   }
 }
 
@@ -85,7 +104,9 @@ async function checkCoverMargin(cover) {
     canvas.width = Math.ceil(width)
     canvas.height = Math.ceil(height)
     const ctx = canvas.getContext('2d')
-    const corners = image.closest('.today').querySelectorAll('.paper-corners svg:first-child path')
+    const corners = image
+      .closest('.today')
+      .querySelectorAll('.paper-corners svg:first-child path,.page-cap .edge-wash path:nth-child(odd)')
     if (corners.length !== 2) throw new Error('Expected two painted corners')
     const margin = 8
     ctx.lineWidth = 2 * margin
@@ -153,8 +174,8 @@ async function checkInkLinks(page) {
 export async function checkDrawings(page, dir) {
   const cover = page.locator('.today .nb-characters')
   const profile = page.locator('.profile-button')
-  const checkChoice = async (choice) => {
-    const src = '/notebook/portraits/' + choice + '.webp'
+  const checkChoice = async (choice, style = 'book') => {
+    const src = '/notebook/portraits/' + style + '/' + choice + '.webp'
     await page.waitForFunction((path) => {
       const images = document.querySelectorAll('img.nb-characters')
       return (
@@ -162,7 +183,7 @@ export async function checkDrawings(page, dir) {
         [...images].every(
           (image) =>
             image.getAttribute('src') === path &&
-            image.currentSrc.endsWith(path.slice(path.lastIndexOf('/'))) &&
+            image.currentSrc.replace(/\/(small|medium)\//, '/').endsWith(path) &&
             image.complete &&
             image.naturalWidth > 0,
         )
@@ -180,6 +201,7 @@ export async function checkDrawings(page, dir) {
       return widths
     })
     assert.deepEqual(decoded, [304, 528, 1008])
+    assert.equal(await page.locator('.portrait-frame > .cover-print:not(.nb-characters)').count(), 0)
   }
 
   await page.setViewportSize({ width: 1366, height: 900 })
@@ -205,17 +227,50 @@ export async function checkDrawings(page, dir) {
   assert.ok(Math.abs(atEnd.y - atStart.y) < 1 && Math.abs(atEnd.height - atStart.height) < 1, 'Menu moved')
   await page.keyboard.press('Enter')
   await checkChoice('boy')
-  for (const id of ['girl', 'couple', ...Array.from({ length: 11 }, (_, i) => 'family-' + (i + 1))]) {
+  const drawings = ['boy', 'girl', 'couple', ...Array.from({ length: 11 }, (_, i) => 'family-' + (i + 1))]
+  for (const id of drawings.slice(1)) {
     await page.getByRole('button', { name: 'Следующий рисунок' }).click()
     await checkChoice(id)
   }
+  const style = (name) => page.getByRole('radio', { name, exact: true })
+  await style('Разворот').focus()
+  await page.keyboard.press('ArrowRight')
+  assert.ok(await style('Платок').isChecked())
+  await checkChoice('family-11', 'scarf')
+  await page.keyboard.press('Escape')
+  const portraits = []
+  const record = (request) => {
+    if (request.url().includes('/notebook/portraits/')) portraits.push(request.url())
+  }
+  page.on('request', record)
+  await page.reload()
+  await checkChoice('family-11', 'scarf')
+  page.off('request', record)
+  assert.ok(
+    portraits.every((url) => url.includes('/scarf/') && url.endsWith('/family-11.webp')),
+    'A different portrait was fetched before the profile loaded: ' + portraits,
+  )
+  await profile.click()
+  assert.ok(await style('Платок').isChecked())
+  for (const id of drawings) {
+    await page.getByRole('button', { name: 'Следующий рисунок' }).click()
+    await checkChoice(id, 'scarf')
+  }
+  await page.locator('.cover-styles label').filter({ hasText: 'Разворот' }).click()
+  await checkChoice('family-11')
   await page.keyboard.press('Escape')
   await page.reload()
   await checkChoice('family-11')
 
-  for (const width of [390, 320]) {
+  for (const width of [911, 1366, 1920, 768, 640, 390, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    await page.locator(width > 910 ? '.today .page-cap' : '.today .paper-corners').waitFor()
     await checkCoverMargin(cover)
+    const accessible = await page.locator('.quick-task').evaluate((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    })
+    assert.ok(accessible, 'The illustration intercepted the plus at ' + width)
   }
   const portrait = await cover.boundingBox()
   const add = await page.locator('.quick-task').boundingBox()
@@ -305,6 +360,21 @@ export async function checkTaskFilters(page, dir) {
   assert.equal(await results.evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
   assert.equal(await results.evaluate((el) => el.style.height), '')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  const search = page.getByRole('searchbox')
+  const count = await pane.locator('.nb-task').count()
+  await search.fill('  вЕРХняя ПоЛКа  ')
+  await pane.locator('.found-step').filter({ hasText: 'Верхняя полка' }).waitFor()
+  assert.equal(await pane.locator('.nb-task').count(), 1)
+  await search.fill('Такой подзадачи точно нет')
+  await pane.getByText('Совпадений нет').waitFor()
+  await pane.getByRole('button', { name: 'Очистить поиск' }).click()
+  await page.locator('#find-task:focus').waitFor()
+  assert.equal(await search.inputValue(), '')
+  await search.fill('кладовку')
+  await search.press('Escape')
+  assert.equal(await search.inputValue(), '')
+  assert.equal(await pane.locator('.nb-task').count(), count)
 }
 
 export async function checkDisclosure(page, dir) {
@@ -347,6 +417,24 @@ export async function checkDisclosure(page, dir) {
   assert.equal(await description.inputValue(), note)
   await toggle.press('Enter')
   await closed.waitFor({ state: 'attached' })
+
+  // The same disclosure must uncover its last selector on a short screen.
+  // Measuring without focusing it prevents the browser from scrolling for us.
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.waitForTimeout(330)
+  await toggle.click()
+  await page.waitForTimeout(440)
+  const visible = await panel.evaluate((el) => {
+    const region = el.parentElement.getBoundingClientRect()
+    const start = el.querySelector('summary').getBoundingClientRect()
+    const end = el.querySelector('#task-reminder').getBoundingClientRect()
+    return start.top >= region.top && end.bottom <= region.bottom
+  })
+  assert.ok(visible, 'The summary and reminder should both stay inside the scrollable form')
+  await page.screenshot({ path: resolve(dir, 'description-320.png'), caret: 'hide' })
+  await toggle.click()
+  await closed.waitFor({ state: 'attached' })
+  await page.setViewportSize({ width: 390, height: 844 })
 }
 
 // A long list uses measured heights even for offscreen entries. Resizing
@@ -396,6 +484,36 @@ export async function checkJournal(page, origin, post) {
   assert.deepEqual(await page.evaluate(() => window.resizeErrors), [])
   assert.equal(await page.locator('.today-leaf text').textContent(), '29')
   await checkLeafTap(page)
+  await checkJournalFilters(page)
+}
+
+async function checkJournalFilters(page) {
+  const filters = page.locator('.entries [aria-pressed]')
+  const active = page.locator('.entries [aria-pressed=true]')
+  const rows = page.locator('.entry-fold:not([inert]) li:not([inert])')
+  await filters.first().scrollIntoViewIfNeeded()
+  const check = async (type, count) => {
+    await active.locator('.filter-loop path[stroke-dasharray="1 1 1 3"]').waitFor()
+    assert.equal(await active.count(), 1)
+    assert.equal(await active.getAttribute('data-type'), type)
+    assert.equal(await rows.count(), count)
+    await filters.locator('.filter-loop path[stroke-dasharray="1 3"]').nth(1).waitFor()
+  }
+  await filters.nth(1).press('Enter')
+  await check('income', 0)
+  await page.locator('.entry-fold:not([inert]) [role=status]').waitFor()
+  // Change direction while the previous oval is still being erased.
+  for (const i of [2, 0, 1, 2]) {
+    await filters.nth(i).press('Space')
+    await page.waitForTimeout(35)
+  }
+  await check('expense', 29)
+  const colors = await filters
+    .locator('.filter-loop')
+    .evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).stroke))
+  assert.equal(new Set(colors).size, 3)
+  await filters.first().press('Enter')
+  await check('all', 29)
 }
 
 async function checkLeafTap(page) {
@@ -412,6 +530,51 @@ async function checkLeafTap(page) {
   await button.dispatchEvent('pointerup', { ...touch, clientX: box.x + box.width / 2 })
   await empty.waitFor({ state: 'detached', timeout: 2000 })
   await empty.waitFor({ timeout: 2000 })
+}
+
+// A response to an earlier action must leave the new editor usable.
+async function checkLateMessage(page, toast) {
+  for (const [width, height] of [
+    [1366, 850],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(300)
+    const form = await page.locator('.task-editor').boundingBox()
+    const note = await toast.boundingBox()
+    assert.ok(note.x >= 8 && note.x + note.width <= width - 8 && note.y + note.height <= height)
+    if (width === 320) {
+      assert.ok(Math.abs(note.x + note.width / 2 - width / 2) < 1)
+      assert.ok(note.y >= form.y + form.height)
+    } else assert.ok(note.x >= form.x + form.width)
+  }
+  await page.keyboard.press('Escape')
+  await page.locator('.task-editor').waitFor({ state: 'detached' })
+  await page.setViewportSize({ width: 1366, height: 850 })
+}
+
+// The tag narrows to a point on the left. Its bounding box alone cannot
+// tell us whether the check mark fits inside the white paper.
+async function checkCompletionMark(page) {
+  const mark = page.locator('.task-cover .cover-meta .cover-check').first()
+  await mark.waitFor()
+  const fits = await mark.evaluate((node) => {
+    const cover = node.closest('.task-cover')
+    const face = cover.querySelector('.paper-face')
+    const local = face.getScreenCTM().inverse()
+    const tick = node.getBoundingClientRect()
+    const title = cover.querySelector('strong').getBoundingClientRect()
+    return (
+      tick.width > 0 &&
+      Math.abs(tick.left - title.left) < 1 &&
+      [tick.left - 4, tick.right + 4].every((x) =>
+        [tick.top - 4, tick.bottom + 4].every((y) =>
+          face.isPointInFill(new DOMPoint(x, y).matrixTransform(local)),
+        ),
+      )
+    )
+  })
+  assert.ok(fits, 'The completed task needs space around its check mark')
 }
 
 // A closed list has no need for the inner texture. Drop that request when
@@ -437,12 +600,22 @@ export async function checkTaskInk(page, origin, post) {
     'none',
   )
   assert.equal(images, 0)
+  // Compare both top corners, including the rough outside edge, above
+  // the label and focus ring. Opening a short task used to replace them.
+  const box = await ground.boundingBox()
+  const top = () =>
+    page.screenshot({
+      clip: { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: 17 },
+      animations: 'disabled',
+    })
+  const closed = await top()
   await cover.press('Enter')
   const tick = page.getByRole('checkbox')
   await tick.waitFor()
   await page.waitForTimeout(360)
   assert.ok(images > 0)
-  assert.equal(await ground.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(13, 83, 126)')
+  assert.equal(await ground.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(19, 87, 128)')
+  assert.ok(closed.equals(await top()), 'Opening the task repainted the top edge')
   await page.unroute(paint, stop)
   const start = await tick.boundingBox()
   await tick.press('Space')
@@ -452,6 +625,7 @@ export async function checkTaskInk(page, origin, post) {
   await page.keyboard.press('Tab')
   await page.locator('.unfold .open-subtasks:focus').waitFor()
   await ink.waitFor({ state: 'detached' })
+  await checkCompletionMark(page)
   assert.deepEqual(await tick.boundingBox(), start)
   await tick.press('Space')
   await page.locator('[role=checkbox][data-state=unchecked][aria-busy=false]').waitFor()
@@ -490,8 +664,11 @@ export async function checkTaskInk(page, origin, post) {
     await entered.promise
     await warning.waitFor({ state: 'detached' })
     await cover.press('Enter')
+    await page.locator('.page-actions button').first().press('Enter')
+    await page.locator('#task-title').waitFor()
     gate.resolve()
     await toast.waitFor()
+    await checkLateMessage(page, toast)
   } finally {
     gate.resolve()
     await page.unroute(endpoint, unavailable)
@@ -506,8 +683,22 @@ export async function checkTaskInk(page, origin, post) {
   await tick.press('Space')
   await page.locator('[role=checkbox][data-state=unchecked][aria-busy=false]').waitFor()
 
-  // A Space press can sort the checked task well below the fold.
   for (let i = 1; i <= 9; i++) await post('tasks', { title: 'Положить в рюкзак · ' + i })
+  // With the paper edge in view, the browser used to anchor the page
+  // to that moving decoration and pull the title out from under the pointer.
+  await page.reload()
+  const last = page.locator('.task-cover').nth(9)
+  await last.waitFor()
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+  })
+  const anchor = await last.boundingBox()
+  await last.click()
+  await page.waitForTimeout(330)
+  assert.ok(Math.abs((await last.boundingBox()).y - anchor.y) < 1, 'Scroll followed the paper edge')
+
+  // A Space press can sort the checked task well below the fold.
   await page.setViewportSize({ width: 390, height: 620 })
   await page.reload()
   await cover.press('Enter')
@@ -516,6 +707,7 @@ export async function checkTaskInk(page, origin, post) {
   await tick.press('Space')
   await page.locator('[role=checkbox][data-state=checked]').waitFor()
   await page.locator('.task-cover:focus').first().waitFor()
+  await checkCompletionMark(page)
   assert.ok(
     await cover.evaluate(
       (node) => node === document.activeElement && node.getBoundingClientRect().bottom <= innerHeight,

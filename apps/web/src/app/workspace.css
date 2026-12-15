@@ -4,7 +4,7 @@
   /* A fractional scroll offset can expose one row of the previous page. */
   inset: -1px;
   z-index: 44;
-  background: #fff;
+  background: var(--desk);
 }
 .book-workspace,
 .timer-column {
@@ -16,7 +16,7 @@
   z-index: 45;
   overflow: auto;
   overscroll-behavior: contain;
-  background: white;
+  background: var(--desk);
   color: #151410;
   outline: 0;
 }
@@ -69,11 +69,11 @@
   width: 1em;
   height: 1em;
 }
-.book-bar .nb-characters {
+.book-bar .cover-print {
   width: 48cqw;
   margin: 0;
 }
-.book-bar .nb-characters[data-large='true'] {
+.book-bar .cover-print[data-large='true'] {
   width: 60cqw;
   margin-bottom: clamp(7px, 1.9cqw, 14px);
 }
@@ -117,6 +117,7 @@
 }
 .timer-parent {
   display: block;
+  transition: color 175ms ease;
   text-align: left;
   overflow-wrap: anywhere;
   margin-bottom: 2.1cqw;
@@ -138,11 +139,15 @@
         no-repeat;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      transition: background-position 195ms ease-in;
+      transition:
+        background-position 195ms ease-in,
+        color 175ms ease;
     }
     .timer-parent:is(:hover, :focus-visible) {
       background-position: left center;
-      transition: background-position 310ms cubic-bezier(0.2, 0.6, 0.35, 1);
+      transition:
+        background-position 310ms cubic-bezier(0.2, 0.6, 0.35, 1),
+        color 175ms ease;
     }
   }
 }
@@ -254,6 +259,10 @@
 .timer-actions button,
 .add-step,
 .book-return {
+  transition:
+    color 175ms ease,
+    translate 130ms ease,
+    opacity 150ms ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -280,6 +289,22 @@
   --stroke: #ca4865;
   --hatch: url(#hover-hatch-light);
   color: #211d1d;
+}
+.timer-actions button:last-child:focus-visible {
+  outline-color: var(--raspberry);
+}
+.timer-sheet[data-state='done'] .timer-actions button:last-child {
+  --paper: #c9efdf;
+  --paper-outline: #5baf92;
+  --stroke: #399a77;
+  --hatch: url(#hover-hatch-done);
+  color: #184934;
+}
+.timer-sheet[data-state='done'] .timer-actions button:last-child:focus-visible {
+  outline-color: var(--green);
+}
+.timer-sheet[data-state='done'] .timer-actions button:last-child [data-fresh-ink] {
+  color: #188361;
 }
 .timer-actions button[aria-disabled='true']:not(:disabled) {
   cursor: progress;
@@ -311,16 +336,10 @@
   translate: 0 1px;
 }
 @media (min-width: 880px) {
-  .book-backdrop,
-  .book-workspace {
-    background: var(--desk);
-  }
   .task-sheet,
   .timer-column,
   .task-notice {
-    background: var(--background);
     border-radius: var(--left-page);
-    box-shadow: var(--sheet-edge);
   }
   .timer-column {
     border-radius: var(--right-page);
@@ -390,11 +409,8 @@
   }
 }
 
-.book-page .paper-corners > svg:first-child {
+.book-page .paper-corners > svg {
   height: clamp(184px, 49cqw, 336px);
-}
-.book-page .paper-corners > svg:last-child {
-  height: min(13.75%, 32cqw, var(--foot) * 1.15);
 }
 .task-sheet h2 {
   display: flex;
@@ -518,6 +534,7 @@
   white-space: nowrap;
 }
 .edit-step {
+  transition: color 170ms ease-out;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -610,17 +627,29 @@
   font-weight: 750;
 }
 .empty-steps {
-  padding: 25px 12px;
+  padding: clamp(5px, 4svh, 32px) 12px 0;
   text-align: center;
   color: #064977;
   font-weight: 750;
 }
-.empty-steps .nb-sparks {
+.empty-steps svg {
   display: block;
-  width: 34px;
+  width: min(60%, 29svh, 290px);
   margin: 0 auto 8px;
-  color: #ed7686;
-  transform: rotate(-60deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .first-route {
+    stroke-dasharray: 1.04 1.12;
+    animation: jot-down 440ms 103ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+}
+@media (height<630px) {
+  .empty-steps {
+    padding-top: 0;
+  }
+  .empty-steps svg {
+    width: 125px;
+  }
 }
 .empty-steps p {
   font-size: clamp(20px, 5cqw, 30px);
@@ -747,6 +776,7 @@
   margin: 0;
 }
 .book-fold button {
+  transition: color 175ms ease;
   display: inline-flex;
   align-items: center;
   gap: 0.22em;
@@ -847,5 +877,103 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+/* Keep time on the same line as the digits. Each change of state
+   replaces ink in place rather than stretching an illustration. */
+.watch-label {
+  display: none;
+}
+.page-count {
+  font-size: clamp(15px, 4.6cqw, 24px);
+  letter-spacing: -0.02em;
+  font-weight: 900;
+  color: #195979;
+  margin-left: auto;
+  position: relative;
+  white-space: nowrap;
+  filter: none;
+}
+.page-count::after {
+  content: '';
+  position: absolute;
+  inset: auto -6% -0.25em;
+  height: 0.28em;
+  background: #87cde5;
+  mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
+}
+.time-scale {
+  position: absolute;
+  inset: 100% 0 auto;
+  display: block;
+  width: 88%;
+  margin: 2.45cqw auto 0;
+  overflow: visible;
+  color: #1278a0;
+}
+.timer-reading[data-long='true'] {
+  min-width: 100%;
+}
+.timer-sheet[data-state='done'] .time-scale {
+  color: #16846b;
+}
+.timer-sheet[data-state='expired'] .time-scale {
+  color: #b72c58;
+}
+.timer-sheet[data-state='paused'] .time-scale {
+  color: #43708a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .time-scale,
+  .page-count::after {
+    animation: nib-pass 350ms 110ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+  .time-left {
+    transition:
+      stroke-dashoffset 265ms ease-out,
+      stroke 180ms ease-out;
+  }
+  .time-tip {
+    transition:
+      transform 265ms ease-out,
+      color 180ms ease-out;
+  }
+  [data-state='running'] .time-left,
+  [data-state='running'] .time-tip {
+    transition-duration: 850ms;
+    transition-timing-function: linear;
+  }
+  .watch-hand {
+    stroke-dasharray: 1.04 1.07;
+    animation: jot-down 255ms 97ms ease-out backwards;
+  }
+}
+@media (width>=880px) {
+  .timer-sheet .book-bar .portrait-frame {
+    display: none;
+  }
+  .watch-label {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 1000;
+    font-size: clamp(24px, 6.45cqw, 34px);
+    letter-spacing: -0.04em;
+    gap: 0.29em;
+    color: #134d72;
+    padding-top: 2.5cqw;
+  }
+  .watch-label svg {
+    width: 1.74em;
+  }
+  .timer-sheet .book-bar {
+    min-height: 18.7cqw;
+  }
+  .timer-sheet .time-field {
+    margin-block: 0;
+  }
+  .timer-sheet .timer-parent {
+    font-size: clamp(18px, 4.5cqw, 28px);
   }
 }

@@ -116,7 +116,7 @@ export const ListTodo = pen(
     <path strokeWidth="2.4" d="M7.1 1.9 7 6M13.2 1.5l.5 4" />
     <path stroke="var(--sea)" strokeWidth="1.55" d="m7.1 16.9 4.2-.3" />
     <path className="icon-hatch" d="m14.1 19.2 1-3.1 3.3-.3" />
-    <path stroke="var(--leaf)" strokeWidth="2.75" d={taskTick} />
+    <path className="icon-detail" stroke="var(--leaf)" strokeWidth="2.75" d={taskTick} />
     <PenTrace d={taskTick} color="#d52c59" width={2.83} />
   </>,
   1.8,
@@ -149,7 +149,7 @@ export const CalendarDays = pen(
     <path d="m5 8.6 12.2-.2" stroke="var(--sky)" strokeWidth="2.8" />
     <path d="m8.4 2-.3 4.4m6.3-4.9-.2 4.7" stroke="var(--berry)" strokeWidth="2.7" />
     <path strokeWidth="2.2" d="m6.3 13.5.2.1m3.3-.3.1.1m-4.5 4h.3m3.5-.2h.3" />
-    <path stroke="var(--berry)" d={dayCircle} />
+    <path className="icon-detail" stroke="var(--berry)" d={dayCircle} />
     <PenTrace d={dayCircle} color="#065f90" width={2.06} />
   </>,
   1.8,

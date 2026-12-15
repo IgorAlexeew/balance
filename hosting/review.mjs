@@ -14,6 +14,7 @@ import {
 } from './review-details.mjs'
 import { coverFrames, pressFrames } from './review-motion.mjs'
 import { checkPalette } from './review-palette.mjs'
+import { checkClock } from './review-clock.mjs'
 import { checkExpiry, checkReceipt, checkTurns } from './review-turns.mjs'
 import { localDb } from './local-db.mjs'
 import worker from './dist/server/index.js'
@@ -152,6 +153,71 @@ const checks = {
   ],
 }
 
+// The new Today page has a 44px shortcut to the week on phones. Everything
+// below it keeps the demo geometry. Tablets use the extra room for two
+// columns. Compare those rows against each other and keep the raw v7 deltas.
+async function checkTodayLayout(page, width, delta) {
+  const shortcut = page.locator('.date-jump')
+  if (width > 910) {
+    assert.equal(await shortcut.isVisible(), false)
+  } else {
+    const jump = await shortcut.boundingBox()
+    const group = await page.locator('.nb-task').first().boundingBox()
+    // At fractional y Firefox reports 43.9999847 for a 44px button.
+    assert.ok(Number(jump.height.toFixed(3)) >= 44, 'Week shortcut too small at ' + width)
+    assert.ok(group.y - jump.y - jump.height >= 8, 'Week shortcut too close to the first task at ' + width)
+    if (width <= 390) {
+      delta.forEach((rect, i) => {
+        const [x, y, w, h, size] = rect
+        const shift = i >= 2 ? jump.height : 0
+        assert.ok(
+          Math.max(...[x, y - shift, w, h, size].map(Math.abs)) <= 1,
+          'Phone drawing moved at ' + width + ' > ' + checks.today[i][1],
+        )
+      })
+      return
+    }
+  }
+  const grid = await page
+    .locator('.nb-task')
+    .first()
+    .evaluate((panel) => {
+      const cards = [...panel.querySelectorAll('.step-card')].map((e) => e.getBoundingClientRect())
+      const [a, b, c, d] = cards
+      // The full-size group wash extends past the title on purpose. Inspect
+      // the actual label and time extents, independently of the paint.
+      const clipped = [
+        ...panel.querySelectorAll('.cover-title strong,.step-name strong,.step-action, .step-card small'),
+      ].some((label) => {
+        const bounds = label.closest('.step-card,.task-cover').getBoundingClientRect()
+        const text = document.createRange()
+        text.selectNodeContents(label)
+        const ink = text.getBoundingClientRect()
+        return (
+          ink.left < bounds.left ||
+          ink.right > bounds.right ||
+          ink.bottom > bounds.bottom ||
+          ink.top < bounds.top
+        )
+      })
+      return {
+        columns:
+          Math.abs(a.top - b.top) < 1 &&
+          Math.abs(c.top - d.top) < 1 &&
+          Math.abs(a.left - c.left) < 1 &&
+          Math.abs(b.left - d.left) < 1 &&
+          Math.abs(a.width - b.width) < 1,
+        room: b.left - a.right >= 12 && c.top - a.bottom >= 6 && a.width > 200 && a.height >= 90,
+        clipped,
+      }
+    })
+  assert.deepEqual(
+    grid,
+    { columns: true, room: true, clipped: false },
+    'Four steps on the wide page at ' + width,
+  )
+}
+
 async function compare(ref, app, name, measurements) {
   const pairs = checks[name]
   for (const width of widths) {
@@ -179,8 +245,8 @@ async function compare(ref, app, name, measurements) {
     const max = Math.max(...delta.flat().map(Math.abs))
     measurements.push({ name, width, pairs, original, result, delta, max })
     console.log(name, width, 'max delta', max)
-    // Wide screens also contain navigation and a diary. Save their offsets separately.
-    if (width <= 768 && max > 1) errors.push(name + ' ' + width + ' changed by ' + max + 'px')
+    if (name === 'today') await checkTodayLayout(app, width, delta)
+    else if (width <= 768 && max > 1) errors.push(name + ' ' + width + ' changed by ' + max + 'px')
   }
 }
 
@@ -371,6 +437,7 @@ async function checkNotebook() {
     await app.locator('[data-slot=skeleton]').first().waitFor({ state: 'hidden' })
     for (const w of widths) await capture(app, path, w)
   }
+  await checkClock(app, origin, dir)
   await checkExpiry(app, origin, post)
   await checkJournal(app, origin, post)
   await checkTaskInk(app, origin, post)

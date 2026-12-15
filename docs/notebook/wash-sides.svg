@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="173" viewBox="0 0 480 173" preserveAspectRatio="none">
+  <title>Боковые штрихи для фона задачи</title>
+  <filter id="edge" x="0" y="0" width="480" height="173" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".043 .16" numOctaves="3" seed="9" stitchTiles="stitch" result="grain"/>
+    <feDisplacementMap in="SourceGraphic" in2="grain" scale="3.7" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <rect x="1.5" y="-6" width="477" height="185" filter="url(#edge)"/>
+</svg>

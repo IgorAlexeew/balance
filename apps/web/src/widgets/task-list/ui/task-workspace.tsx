@@ -5,7 +5,8 @@ import { useMediaQuery } from '@/shared/lib/use-media-query'
 import { MAX_STEPS, type TaskDTO, type StepDTO } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
 import { useTasks, planSteps, stepPhase, stepLabel, duration } from '@/entities/task'
-import { Sparks, PaperCorners } from '@/shared/ui/notebook'
+import { Sparks } from '@/shared/ui/notebook'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 import { Check, Clock3, Plus, Pencil, ArrowRight, Pause } from '@/shared/ui/pen-icons'
 import { PenTrace } from '@/shared/ui/pen-trace'
 import { InkText } from '@/shared/ui/ink-text'
@@ -15,6 +16,7 @@ import { Button } from '@/shared/ui/button'
 import { useListInk } from './use-list-ink'
 import { BookTitle } from './book-title'
 import { BookBar } from './book-bar'
+import { FirstStep } from './first-step'
 import { EmptyTimer, StepTimer } from './step-timer'
 import { LoadingTasks, TaskPlaceholder } from './task-placeholder'
 import { StepEditor } from './step-editor'
@@ -66,7 +68,7 @@ function TaskView({ taskId, ...props }: ViewProps & { taskId: string }) {
   if (task) return <Spread task={task} {...props} />
   return (
     <div className="book-page task-notice">
-      <PaperCorners />
+      <PaperEdges page="list" />
       <BookBar back={props.close} />
       {query.isPending ? (
         <LoadingTasks title="Открываем задачу…" />
@@ -216,7 +218,7 @@ function TaskSheet({
   const expired = useElapsedStep(task.steps)
   return (
     <section className="book-page task-sheet" aria-label="Подзадачи">
-      <PaperCorners />
+      <PaperEdges page="list" />
       <BookBar
         back={close}
         actions={[
@@ -225,14 +227,19 @@ function TaskSheet({
         ]}
       />
       <BookTitle title={task.title} />
-      <h2>Подзадачи {task.steps.length > 0 && <Sparks />}</h2>
-      {task.steps.length === 0 && (
-        <div className="empty-steps">
-          <Sparks />
-          <p>Начнём с маленького шага</p>
-          <span>Добавьте первую подзадачу ниже.</span>
-        </div>
-      )}
+      <h2>
+        Подзадачи{' '}
+        {task.steps.length > 0 && (
+          <>
+            <Sparks />
+            <span className="page-count">
+              <span className="sr-only">Готово </span>
+              <InkText>{plan.done.length.toString()}</InkText> из {task.steps.length}
+            </span>
+          </>
+        )}
+      </h2>
+      {!task.steps.length && <FirstStep />}
       <ul
         ref={rows}
         className="step-rows"
@@ -291,7 +298,7 @@ function TaskSheet({
       <button type="button" className="add-step" disabled={!canAdd} onClick={() => edit('new')}>
         <PaperSurface seed="add-step" />
         <Plus />
-        Подзадача
+        {task.steps.length ? 'Подзадача' : 'Добавить подзадачу'}
       </button>
       <button type="button" className="book-return" onClick={close}>
         <PaperSurface seed="return" />К задачам

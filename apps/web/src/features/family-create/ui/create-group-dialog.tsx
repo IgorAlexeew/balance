@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { familyCreateSchema, type FamilyCreateInput } from '@balance/contracts'
-import { familyApi, familyKeys, useActiveGroupStore } from '@/entities/family-group'
+import { FamilyHouse, familyApi, familyKeys, useActiveGroupStore } from '@/entities/family-group'
 import { Button, SubmitButton } from '@/shared/ui/button'
 import {
   Dialog,
@@ -42,7 +42,7 @@ export function CreateGroupDialog() {
     onSuccess: (group) => {
       setOpen(false)
       setActiveGroupId(group.id)
-      toast.success('Группа создана! Поделитесь кодом приглашения')
+      toast.success('Группа создана')
       void queryClient.invalidateQueries({ queryKey: familyKeys.all })
     },
     onError: failure.onError,
@@ -65,11 +65,12 @@ export function CreateGroupDialog() {
           </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="family-write sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Новая группа</DialogTitle>
           <DialogDescription>
-            Когда группа будет готова, вы сможете пригласить близких по коду.
+            <FamilyHouse />
+            После создания группы вы получите код для близких.
           </DialogDescription>
         </DialogHeader>
         <form

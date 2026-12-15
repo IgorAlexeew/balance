@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CoverContext, couple, findCover, type Cover } from '@/shared/lib/cover'
-import { Characters, PaperCorners } from '@/shared/ui/notebook'
+import { CoverContext, findCover, findCoverStyle } from '@/shared/lib/cover'
+import { BrandMark } from '@/shared/ui/brand-mark'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useViewer } from '@/entities/session'
 import { routes } from '@/shared/config'
@@ -10,8 +11,8 @@ import { RotateCcw } from '@/shared/ui/pen-icons'
 export function SplashScreen() {
   return (
     <main className="turning-page" role="status">
-      <Characters />
-      <p>Открываем блокнот…</p>
+      <BrandMark />
+      <p>Открываем Баланс…</p>
       <svg viewBox="0 0 236 20" fill="none" strokeLinecap="round" aria-hidden="true">
         <path pathLength="1" stroke="#f1748c" strokeWidth="5.7" d="M6 13Q74 2 157 7T230 10" />
         <path pathLength="1" stroke="#f8a5be" strokeWidth="1.8" d="M22 16Q116 4 216 15" />
@@ -34,8 +35,8 @@ function PageFailure({
   return (
     <main className="entrance">
       <section className="error-leaf" role="alert">
-        <PaperCorners />
-        <Characters />
+        <PaperEdges page="error" />
+        <BrandMark />
         <h1>{title}</h1>
         <p>{hint}</p>
         <Button variant="outline" onClick={retry} disabled={pending}>
@@ -75,18 +76,16 @@ export function RequireAuth() {
   return <PersonalNotebook key={viewer.id} owner={viewer.id} />
 }
 
-/** Only an authenticated reader's pages carry their personal drawing. */
-function PersonalNotebook({ owner }: { owner: string }) {
-  const key = 'balance:cover:' + owner
-  const [cover, setCover] = useState(() => {
+function useCoverChoice<T extends { id: string }>(key: string, resolve: (id: string | null) => T) {
+  const [value, setValue] = useState(() => {
     try {
-      return findCover(localStorage.getItem(key))
+      return resolve(localStorage.getItem(key))
     } catch {
-      return couple
+      return resolve(null)
     }
   })
-  function select(next: Cover) {
-    setCover(next)
+  function select(next: T) {
+    setValue(next)
     try {
       localStorage.setItem(key, next.id)
     } catch {
@@ -94,8 +93,15 @@ function PersonalNotebook({ owner }: { owner: string }) {
     }
   }
 
+  return [value, select] as const
+}
+
+/** The original per-reader key still identifies the people, independently of the drawing style. */
+function PersonalNotebook({ owner }: { owner: string }) {
+  const [cover, select] = useCoverChoice('balance:cover:' + owner, findCover)
+  const [style, selectStyle] = useCoverChoice('balance:cover-style:' + owner, findCoverStyle)
   return (
-    <CoverContext.Provider value={{ cover, select }}>
+    <CoverContext.Provider value={{ cover, select, style, selectStyle }}>
       <Outlet />
     </CoverContext.Provider>
   )

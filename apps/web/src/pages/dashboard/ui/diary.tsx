@@ -1,3 +1,5 @@
+import { drawOnView } from '@/shared/lib/motion'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 import { useState } from 'react'
 import { addDays, endOfDay, isSameDay, format, startOfDay, startOfWeek } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -29,7 +31,8 @@ export function Diary({ groupId }: { groupId: string | null }) {
     ? (days.find((row) => isSameDay(row.date, selected))?.events ?? [])
     : entries.filter((e) => Date.parse(e.end) > todayStart).slice(0, 3)
   return (
-    <section className="paper diary" aria-label="Неделя">
+    <section id="my-week" ref={drawOnView} className="paper diary" aria-label="Неделя">
+      <PaperEdges page="diary" />
       <PageLink
         to={calendarLink(day)}
         className="diary-heading"

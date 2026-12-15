@@ -1,6 +1,7 @@
 import { Disclosure } from '@/shared/ui/disclosure'
 import { useState } from 'react'
-import { isSameDay } from 'date-fns'
+import { format, isSameDay } from 'date-fns'
+import { ru } from 'date-fns/locale'
 import {
   Plus,
   DrawnPlus,
@@ -21,9 +22,20 @@ import { routes } from '@/shared/config'
 import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-state'
 import { Button } from '@/shared/ui/button'
 import { BrushLabel } from '@/shared/ui/paper-surface'
-import { Characters, PaperCorners } from '@/shared/ui/notebook'
+import { Characters, CornerStroke } from '@/shared/ui/notebook'
+import { PaperEdges } from '@/shared/ui/paper-edge'
+import { PaperPlane } from './paper-plane'
 import { Diary } from './diary'
 import { MonthBudget } from './month-budget'
+
+function jumpToWeek() {
+  const week = document.getElementById('my-week')
+  week?.querySelector('a')?.focus({ preventScroll: true })
+  week?.scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    block: 'start',
+  })
+}
 
 export function DashboardPage() {
   const { groupId, group } = useActiveGroup()
@@ -43,8 +55,8 @@ export function DashboardPage() {
   const completed = tasks.filter((t) => t.completedAt && isSameDay(t.completedAt, now))
   return (
     <>
-      <section className="paper today">
-        <PaperCorners />
+      <section className="paper today" data-quiet={(!visible.length && query.isSuccess) || undefined}>
+        <PaperEdges page="today" />
         <div className="today-head">
           <button
             type="button"
@@ -54,12 +66,19 @@ export function DashboardPage() {
             title="Новая задача"
             onClick={() => dialog.openWith()}
           >
+            <CornerStroke />
             <DrawnPlus />
           </button>
           <Characters />
           <h1 tabIndex={-1}>
             <span>Сегодня</span>
           </h1>
+          {visible.length > 0 && (
+            <button type="button" className="date-jump" aria-controls="my-week" onClick={jumpToWeek}>
+              <BrushLabel>{format(now, 'EEEE, d MMMM', { locale: ru })}</BrushLabel>
+              <ChevronDown />
+            </button>
+          )}
           {groupId && (
             <p className="today-family">
               <Users />
@@ -76,15 +95,15 @@ export function DashboardPage() {
         ) : visible.length ? (
           <NotebookList key={groupId ?? 'personal'} tasks={visible} onEdit={dialog.openWith} focus />
         ) : (
-          <TaskPlaceholder
-            title={completed.length ? 'На сегодня всё!' : 'Свободный день'}
-            hint={
-              completed.length
-                ? 'Завершённые дела можно посмотреть ниже.'
-                : 'Здесь появятся задачи на сегодня и дела без срока.'
-            }
-            checked={!!completed.length}
-          />
+          <div className="day-break">
+            <PaperPlane finished={completed.length > 0} />
+            <h2>{completed.length ? 'На сегодня всё!' : 'Свободный день'}</h2>
+            <p>
+              {completed.length
+                ? 'Все намеченные дела сделаны.'
+                : 'Здесь появятся задачи на\u00a0сегодня и\u00a0дела без\u00a0срока.'}
+            </p>
+          </div>
         )}
         {agenda.length > limit && (
           <button

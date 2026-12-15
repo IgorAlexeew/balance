@@ -4,11 +4,15 @@
 @import './motion.css';
 @import './workspace.css';
 @import './controls.css';
+@import './clock.css';
+@import './receipts.css';
 @import './pages.css';
 @import './planner.css';
 @import './pocket.css';
 @import './entry.css';
 @import './turns.css';
+@import './paper-edge.css';
+@import './today.css';
 @import 'tw-animate-css';
 
 @theme inline {

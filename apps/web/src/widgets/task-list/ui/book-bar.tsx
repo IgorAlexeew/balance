@@ -2,6 +2,7 @@ import { useCallback, useState, useRef } from 'react'
 import { ArrowLeft, type PenIcon } from '@/shared/ui/pen-icons'
 import { PenTrace } from '@/shared/ui/pen-trace'
 import { Characters, MenuMark } from '@/shared/ui/notebook'
+import { Stopwatch } from './stopwatch'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -45,6 +46,7 @@ export function BookBar({
         </ArrowLeft>
       </button>
       <Characters />
+      {timer && <Stopwatch />}
       {actions && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -4,9 +4,9 @@ export function bindHatch(target: HTMLElement, circle: SVGCircleElement, paint: 
   const trigger = target.querySelector<HTMLElement>(':scope > .step-open') ?? target
   const lifetime = new AbortController()
   const opts = { passive: true, signal: lifetime.signal }
-  const duration = 560
   let frame = 0,
     release = 0,
+    duration = 0,
     progress = 0
   let width = 0,
     height = 0,
@@ -61,6 +61,8 @@ export function bindHatch(target: HTMLElement, circle: SVGCircleElement, paint: 
     cancelAnimationFrame(frame)
     const from = progress
     const begin = performance.now()
+    // On a small icon the pencil crosses the paper sooner than on a whole row.
+    duration = Math.min(560, 245 + Math.hypot(width, height) * 1.3)
     const reveal = (now: number) => {
       if (!target.isConnected || disabled()) {
         cancel()

@@ -21,4 +21,19 @@ export function findCover(id: string | null) {
   return covers.find((cover) => cover.id === id) ?? couple
 }
 
-export const CoverContext = createContext<{ cover: Cover; select: (cover: Cover) => void } | null>(null)
+export const coverStyles = [
+  { id: 'book', label: 'Разворот' },
+  { id: 'scarf', label: 'Платок' },
+] as const
+export type CoverStyle = (typeof coverStyles)[number]
+
+export function findCoverStyle(id: string | null) {
+  return coverStyles.find((style) => style.id === id) ?? coverStyles[0]
+}
+
+export const CoverContext = createContext<{
+  cover: Cover
+  select: (cover: Cover) => void
+  style: CoverStyle
+  selectStyle: (style: CoverStyle) => void
+} | null>(null)

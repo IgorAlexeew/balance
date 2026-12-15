@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/cn'
 import { DrawnCross, XIcon } from '@/shared/ui/pen-icons'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { toast } from 'sonner'
+import { dismissReceipts } from './sonner'
 
 import { Button } from '@/shared/ui/button'
 import { PaperSurface } from './paper-surface'
@@ -63,44 +64,41 @@ function revealDialogFocus(event: React.FocusEvent<HTMLDivElement>) {
   else revealFocus(event)
 }
 
-/** The painted corners live on the sheet. Scrolling the fields never moves or stretches them. */
+// Follow the expanding fields only until they fit. This keeps the summary
+// still on tall sheets and yields immediately to Tab or a manual scroll.
+function revealDialogOptions({ target, currentTarget }: React.MouseEvent<HTMLDivElement>) {
+  const summary = target instanceof Element ? target.closest('summary') : null
+  const panel = summary?.parentElement
+  const fields = summary?.nextElementSibling
+  if (!(panel instanceof HTMLDetailsElement) || panel.open || !fields || !currentTarget.contains(panel))
+    return
+
+  const interrupt = new AbortController()
+  function stop() {
+    resize.disconnect()
+    interrupt.abort()
+  }
+  const resize = new ResizeObserver(() => {
+    if (!panel.isConnected || !panel.open || fields.matches(':focus-within')) return stop()
+    panel.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+    if (fields.clientHeight >= fields.scrollHeight) stop()
+  })
+  for (const type of ['pointerdown', 'wheel', 'keydown']) {
+    currentTarget.addEventListener(type, stop, { passive: true, signal: interrupt.signal })
+  }
+  resize.observe(panel)
+}
+
+/** Only the contents scroll. The paper and the edge of the sheet stay in place. */
 export function DialogPaper({ children }: { children: React.ReactNode }) {
   const seed = React.useId()
   // A receipt from the preceding save must not cover the new sheet's close
   // button. Keep errors and any notification which still offers an action.
-  React.useEffect(() => {
-    for (const note of toast.getToasts()) {
-      if (
-        'type' in note &&
-        note.type === 'success' &&
-        !note.action &&
-        !note.cancel &&
-        note.dismissible !== false
-      ) {
-        toast.dismiss(note.id)
-      }
-    }
-  }, [])
+  React.useEffect(dismissReceipts, [])
   return (
     <>
-      <PaperSurface seed={seed} hover={false} />
-      <div aria-hidden="true" className="dialog-corners">
-        <svg viewBox="0 0 170 72">
-          <path
-            filter="url(#cover-grain)"
-            fill="#c4e8f8"
-            d="M-20-15H165c-8 15-30 22-55 21-31-2-54 5-76 21C15 39 5 60-17 67Z"
-          />
-        </svg>
-        <svg viewBox="350 292 150 68">
-          <path
-            filter="url(#cover-grain)"
-            fill="#ffd2de"
-            d="M524 308C492 312 474 336 450 340C412 346 385 340 353 363L350 380H522Z"
-          />
-        </svg>
-      </div>
-      <div className="dialog-scroll" onFocusCapture={revealDialogFocus}>
+      <PaperSurface seed={seed} shape="sheet" hover={false} />
+      <div className="dialog-scroll" onFocusCapture={revealDialogFocus} onClickCapture={revealDialogOptions}>
         {children}
       </div>
     </>
@@ -183,7 +181,19 @@ function DialogNotice({ ref }: { ref: React.Ref<ShowError> }) {
     [],
   )
   React.useLayoutEffect(() => {
-    if (error) note.current?.closest('[data-slot=dialog-footer]')?.scrollIntoView({ block: 'nearest' })
+    if (!error) return
+    const footer = note.current?.closest('[data-slot=dialog-footer]')
+    const scroller = footer?.closest('.dialog-scroll')
+    if (!footer || !scroller) return
+    const reveal = () => footer.scrollIntoView({ block: 'nearest' })
+    reveal()
+    // Rotation or the on-screen keyboard can leave the entire form
+    // scrollable. Keep retry beside the error until focus leaves the footer.
+    const observer = new ResizeObserver(() => {
+      if (footer.contains(document.activeElement)) reveal()
+    })
+    observer.observe(scroller)
+    return () => observer.disconnect()
   }, [error])
   if (!error) return <div ref={note} hidden />
   return (

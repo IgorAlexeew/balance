@@ -31,6 +31,8 @@ import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
+import { usePenStroke } from '@/shared/ui/use-pen-stroke'
+import { CashSketch } from './cash-sketch'
 
 const formSchema = z.object({
   type: z.enum(TRANSACTION_TYPES),
@@ -64,6 +66,15 @@ const TYPE_OPTIONS = [
     icon: TrendingUp,
   },
 ] as const
+
+function KindSwipe({ selected }: { selected: boolean }) {
+  const stroke = usePenStroke(selected)
+  return (
+    <svg className="kind-swipe" aria-hidden="true" viewBox="0 0 240 48" preserveAspectRatio="none">
+      <path {...stroke} transform="skewX(-11)" d="M0 25Q72 22 120 24T251 23" />
+    </svg>
+  )
+}
 
 export function TransactionDialog({
   open,
@@ -156,6 +167,7 @@ export function TransactionDialog({
                       data-type={o.value}
                     >
                       <PaperSurface seed={o.value} />
+                      <KindSwipe selected={field.value === o.value} />
                       <o.icon className="size-4" />
                       {o.label}
                       <Check className="size-4" />
@@ -169,22 +181,27 @@ export function TransactionDialog({
               <Controller
                 name="amount"
                 control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="tx-amount">Сумма, ₽</FieldLabel>
-                    <Input
-                      {...field}
-                      id="tx-amount"
-                      aria-describedby={fieldState.invalid ? 'tx-amount-error' : undefined}
-                      inputMode="decimal"
-                      placeholder="0"
-                      autoComplete="off"
-                      aria-invalid={fieldState.invalid}
-                      autoFocus
-                    />
-                    <FieldError id="tx-amount-error" errors={[fieldState.error]} />
-                  </Field>
-                )}
+                render={({ field, fieldState }) => {
+                  const value = parseRublesToKopecks(field.value)
+                  return (
+                    <Field className="entry-amount" data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="tx-amount">Сумма, ₽</FieldLabel>
+                      <CashSketch filled={value !== null && value <= MAX_AMOUNT_KOPECKS} />
+                      <Input
+                        {...field}
+                        id="tx-amount"
+                        data-long={field.value.length > 9}
+                        aria-describedby={fieldState.invalid ? 'tx-amount-error' : undefined}
+                        inputMode="decimal"
+                        placeholder="0"
+                        autoComplete="off"
+                        aria-invalid={fieldState.invalid}
+                        autoFocus
+                      />
+                      <FieldError id="tx-amount-error" errors={[fieldState.error]} />
+                    </Field>
+                  )
+                }}
               />
               <Controller
                 name="date"
@@ -204,44 +221,42 @@ export function TransactionDialog({
                   </Field>
                 )}
               />
-            </div>
-
-            <Controller
-              name="category"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="tx-category">Категория</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger
-                      id="tx-category"
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      aria-invalid={fieldState.invalid}
-                      aria-describedby={fieldState.invalid ? 'tx-category-error' : undefined}
-                    >
-                      <SelectValue placeholder="Выберите категорию" />
-                    </SelectTrigger>
-                    <SelectContent className="entry-categories" aria-label="Категория" align="start">
-                      {transaction &&
-                        transaction.type === type &&
-                        !categories.some((c) => c.name === transaction.category) && (
-                          <SelectItem value={transaction.category}>
-                            <CategoryChip category={transaction.category} />
+              <Controller
+                name="category"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="tx-category">Категория</FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger
+                        id="tx-category"
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={fieldState.invalid ? 'tx-category-error' : undefined}
+                      >
+                        <SelectValue placeholder="Выберите категорию" />
+                      </SelectTrigger>
+                      <SelectContent className="entry-categories" aria-label="Категория" align="start">
+                        {transaction &&
+                          transaction.type === type &&
+                          !categories.some((c) => c.name === transaction.category) && (
+                            <SelectItem value={transaction.category}>
+                              <CategoryChip category={transaction.category} />
+                            </SelectItem>
+                          )}
+                        {categories.map(({ name }) => (
+                          <SelectItem key={name} value={name} textValue={name}>
+                            <CategoryChip category={name} />
                           </SelectItem>
-                        )}
-                      {categories.map(({ name }) => (
-                        <SelectItem key={name} value={name} textValue={name}>
-                          <CategoryChip category={name} />
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError id="tx-category-error" errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError id="tx-category-error" errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
             <Controller
               name="description"
               control={form.control}

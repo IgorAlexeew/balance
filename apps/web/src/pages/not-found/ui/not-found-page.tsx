@@ -3,6 +3,7 @@ import { routes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 import { ArrowLeft } from '@/shared/ui/pen-icons'
 import { PaintedWash } from '@/shared/ui/paper-ink'
+import { Compass } from './compass'
 
 export function NotFoundPage() {
   return (
@@ -10,7 +11,7 @@ export function NotFoundPage() {
       <div className="lost-number" aria-hidden="true">
         <PaintedWash />
         <span>4</span>
-        <img src="/notebook/orb-v7.webp" width="454" height="578" alt="" />
+        <Compass />
         <span>4</span>
       </div>
       <h1>

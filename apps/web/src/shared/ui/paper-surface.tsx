@@ -16,7 +16,7 @@ export function PaperSurface({
   hover = true,
   trace = false,
 }: {
-  shape?: 'tag' | 'card' | 'slip'
+  shape?: 'tag' | 'card' | 'slip' | 'sheet'
   seed: string
   hover?: boolean
   trace?: boolean
@@ -52,7 +52,7 @@ export function PaperSurface({
           ? buildPaperTagPath(w, h, profile)
           : shape === 'card'
             ? buildTaskCardPath(w, h, radius, profile, geometry)
-            : buildOutlinePath(w, h, radius, profile)
+            : buildOutlinePath(w, h, radius, profile, shape === 'sheet')
       svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
       edge.setAttribute('d', outline)
       wave?.setAttribute('d', outline)
@@ -85,12 +85,14 @@ export function PaperSurface({
   return (
     <svg ref={ref} className="paper-surface" aria-hidden="true" focusable="false" preserveAspectRatio="none">
       <path
+        id={shape === 'sheet' ? mask + '-shape' : undefined}
         className="paper-face"
         pathLength="1"
         strokeDashoffset={trace ? brushOffset : undefined}
         strokeDasharray={trace ? brushDashes([]) : undefined}
         strokeLinecap={trace ? 'round' : undefined}
       />
+      {shape === 'sheet' && <SheetMarks id={mask} />}
       {hover && (
         <>
           <mask id={mask} style={{ maskType: 'alpha' }}>
@@ -106,6 +108,43 @@ export function PaperSurface({
         </>
       )}
     </svg>
+  )
+}
+
+// Short bands keep their depth while a form opens another row.
+// The clipping path is the same one that draws the frame on resize.
+function SheetMarks({ id }: { id: string }) {
+  return (
+    <>
+      <clipPath id={id + '-edges'}>
+        <use href={'#' + id + '-shape'} />
+      </clipPath>
+      <g className="note-edges" clipPath={'url(#' + id + '-edges)'}>
+        <svg viewBox="0 0 360 28" width="100%" height="20" preserveAspectRatio="none">
+          <path fill="currentColor" opacity=".54" d="M0 26C32 9 78 21 135 3L0 0Z" />
+          <path fill="currentColor" d="M0 21C22 10 54 16 83 9L75 12L122 1H0Z" />
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            d="M30 18Q44 15 60 15m6-.5 6-1"
+          />
+        </svg>
+        <g className="note-corner">
+          <svg viewBox="0 0 360 26" width="100%" height="18" preserveAspectRatio="none">
+            <path fill="currentColor" opacity=".65" d="M0 21Q19 22 42 13L38 15Q71 15 130 2L0 0Z" />
+            <path fill="currentColor" d="M0 17Q21 19 52 9Q83 10 109 1L0 0Z" />
+            <path
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              d="M20 22l6-6m2 6 6-7m1 5 5-6"
+            />
+          </svg>
+        </g>
+      </g>
+    </>
   )
 }
 

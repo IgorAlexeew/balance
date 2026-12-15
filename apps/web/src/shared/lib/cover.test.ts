@@ -1,10 +1,16 @@
 import { expect, it } from 'vitest'
-import { couple, covers, findCover } from './cover'
+import { couple, covers, coverStyles, findCover, findCoverStyle } from './cover'
 
 it('открывает рисунок пары, если выбор отсутствует или больше не поддерживается', () => {
   for (const id of [null, '', 'family-12', 'family-0', '../other']) {
     expect(findCover(id)).toBe(couple)
   }
+})
+
+it('выбирает стиль отдельно от сохранённого состава семьи', () => {
+  expect(coverStyles.map((style) => style.id)).toEqual(['book', 'scarf'])
+  for (const id of [null, '', 'family-3', '../scarf']) expect(findCoverStyle(id).id).toBe('book')
+  for (const style of coverStyles) expect(findCoverStyle(style.id)).toBe(style)
 })
 
 it('связывает каждый рисунок с одним названием в профиле', () => {

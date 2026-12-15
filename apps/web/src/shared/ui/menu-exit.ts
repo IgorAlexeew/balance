@@ -75,11 +75,12 @@ export function attachMenuExit(menu: HTMLDivElement | null) {
       translate: 'none',
       transform: 'none',
     })
+    // The copy goes on the page only after the original is gone. Keep SVG
+    // references intact so the moving edge, pen marks and icons stay clipped.
     for (const element of [copy, ...copy.querySelectorAll('[id],[role],[name],[autofocus]')]) {
+      if (element instanceof SVGElement) continue
       for (const key of ['id', 'role', 'name', 'autofocus']) element.removeAttribute(key)
     }
-    // Without their local ids these two hover masks would be painted solid.
-    for (const hover of copy.querySelectorAll('.brush-mark,.paper-hatch')) hover.remove()
     // A ref can also be detached and reattached in one React commit.
     queueMicrotask(() => {
       if (menu.isConnected || document.hidden) return

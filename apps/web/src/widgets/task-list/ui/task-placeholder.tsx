@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { TaskSketch, type TaskScene } from './task-sketch'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 export function LoadingTasks({ title }: { title?: string }) {
@@ -71,18 +72,24 @@ function BlankLeaf({ checked }: { checked: boolean }) {
 export function TaskPlaceholder({
   title,
   hint,
-  checked = false,
+  scene = 'error',
   children,
 }: {
   title: string
   hint: string
-  checked?: boolean
+  scene?: TaskScene | 'all'
   children?: ReactNode
 }) {
   return (
     <div className="blank-tasks">
-      <BlankLeaf checked={checked} />
-      <h2>{title}</h2>
+      {scene === 'all' || scene === 'done' ? (
+        <BlankLeaf checked={scene === 'done'} />
+      ) : (
+        <TaskSketch scene={scene} />
+      )}
+      <h2>
+        <span role={scene === 'missing' || scene === 'error' ? 'status' : undefined}>{title}</span>
+      </h2>
       <p>{hint}</p>
       {children}
     </div>

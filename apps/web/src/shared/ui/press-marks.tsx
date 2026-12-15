@@ -26,22 +26,25 @@ export function PressMarks() {
       const previous = surface.querySelector<HTMLElement>(':scope > .ink-rays:not([data-fading])')
       if (previous) {
         previous.dataset.fading = ''
-        const fade = previous.animate([{ opacity: getComputedStyle(previous).opacity }, { opacity: 0 }], {
-          duration: 100,
-          easing: 'ease-out',
-          fill: 'forwards',
-        })
+        const fade = previous.animate(
+          { opacity: 0 },
+          {
+            duration: 100,
+            easing: 'ease-out',
+            fill: 'forwards',
+          },
+        )
         fade.onfinish = () => previous.remove()
       }
       const mark = sample.current!.cloneNode(true) as HTMLSpanElement
-      surface.append(mark)
-      const animation = mark.getAnimations()[0]
-      if (!animation) {
-        mark.remove()
-        return
+      // Reading getAnimations() here would force a style pass between
+      // the press and the update it triggers. Only the wrapper owns cleanup.
+      const remove = (event: AnimationEvent) => {
+        if (event.target === mark) mark.remove()
       }
-      const remove = () => mark.remove()
-      animation.finished.then(remove, remove)
+      mark.addEventListener('animationend', remove)
+      mark.addEventListener('animationcancel', remove)
+      surface.append(mark)
     }
     const events = new AbortController()
     const options = { signal: events.signal, passive: true, capture: true }

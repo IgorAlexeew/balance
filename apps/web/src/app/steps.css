@@ -7,11 +7,9 @@
   --paper: #fff;
   --vpad: clamp(10px, 2.8cqw, 20px);
   --hpad: clamp(9px, 2.5cqw, 18px);
-  --group: url(#project-next-fill);
+  --tag-height: clamp(73px, 18cqw, 118px);
   --blue: #064977;
   --pencil: #62676d;
-  --paint: #c4e8f8;
-  --label: #31596b;
   --stroke: #ee738c;
   position: relative;
   min-width: 0;
@@ -29,143 +27,174 @@
 .step-wrap[data-tone='later'] .step-action {
   transition: color 220ms cubic-bezier(0.24, 0.58, 0.32, 1);
 }
-.nb-task[data-tone='later'] {
-  --group: url(#project-later-fill);
+.nb-task,
+.completion-ink {
+  --print: url('/notebook/wash-next.webp');
+  --ground: #c4e8f8;
+  --label: #174d69;
+  --grain: 0.05;
+  --tool-hatch: url(#hover-hatch);
+}
+:is(.nb-task, .completion-ink)[data-tone='active'] {
+  --print: url('/notebook/wash-active.webp');
+  --ground: #135780;
+  --label: #fff;
+  --grain: 0.68;
+  --tool-hatch: url(#hover-hatch-chalk);
+}
+:is(.nb-task, .completion-ink)[data-tone='later'] {
+  --print: url('/notebook/wash-later.webp');
+  --ground: #edf3f4;
+  --label: #31596b;
 }
 :is(.nb-task, .completion-ink)[data-tone='done'] {
-  --paint: #d5eee1;
-  --ground: var(--paint);
-  --group: url(#project-done-fill);
+  --print: url('/notebook/wash-done.webp');
+  --ground: #d5eee1;
   --label: #285f48;
-}
-.nb-task[data-tone='active'] {
-  --group: url(#project-active-fill);
-}
-:is(.nb-task, .completion-ink):not([data-tone='done']) {
-  --ground: #0d537e;
-  --label: white;
-}
-.cover-wash {
-  position: absolute;
-  inset: calc(-1 * var(--vpad)) calc(-1 * var(--hpad));
-  border-radius: clamp(29px, 8.6cqw, 59px);
-  pointer-events: none;
-  z-index: -2;
-  --paper: var(--group);
-}
-/* The printed washes use the same grain at 2x (704 × 140 + 4px bleed).
-   Keep the corners intact. Only the side edges have to span extra lines of text. */
-.cover-wash:empty {
-  border-image-slice: 106 350 fill;
-  border-image-width: min(max(7.53cqw, 35px), 42%) max(24.86cqw, 91px);
-  border-image-repeat: stretch round;
-  border-image-outset: 0.57cqw;
-}
-/* Keep the grain on the ink itself. Filtering the whole SVG forces
-   Gecko to composite the complete wash again as the page is uncovered. */
-.cover-wash .paper-face {
-  filter: url(#brushwash);
-}
-.group-paint,
-.cover-wash {
-  transition: opacity 190ms ease;
-}
-.nb-task[data-open='true'] .cover-wash,
-.nb-task[data-open='false'] .group-paint {
-  opacity: 0;
-}
-.nb-task[data-open='false'] .group-paint {
-  transition-delay: 110ms;
-}
-.nb-task[data-open='true'] .group-paint {
-  transition: opacity 65ms cubic-bezier(0, 0.84, 0.18, 1);
-}
-.task-tools [data-pen-button][data-variant='ghost'] {
-  color: inherit;
+  --tool-hatch: url(#hover-hatch-done);
 }
 
-/* Top stays anchored. Only the bottom edge travels when the paper opens. */
+/* Both ends use the closed print. Their size depends only on the list width.
+   Extra title lines and the opening rows extend the paper between them. */
 .group-paint {
-  pointer-events: none;
+  --cap: calc(var(--vpad) + var(--tag-height) / 2);
+  --bleed: 0.55cqw;
+  --texture: image-set(url('/notebook/paint.webp') 1x, url('/notebook/today-blue-paint.png') 2x);
   position: absolute;
+  pointer-events: none;
+  overflow-anchor: none;
   inset: 0;
   z-index: -1;
-  /* A slow or missing texture must leave white controls legible. Keep
-     the first coat inside the feathered edges of the original artwork. */
-  padding: 3cqw;
-  border-radius: 12cqw 10.5cqw 11.6cqw 10.75cqw;
-  background:
-    repeating-linear-gradient(
-      134deg,
-      #ffffff0d 0 1.35px,
-      transparent 1.8px 7.7px,
-      #ffffff0e 8px 9px,
-      transparent 9.5px 13px
-    ),
-    var(--ground);
-  background-clip: content-box;
-  --texture: url('/notebook/paint.webp');
-  --cap: min(11.9cqw, 50%);
-  --period: 125cqw;
-  --overlap: min(7cqw, 20%);
-  --bristles: url('/notebook/bristles.svg');
+  /* Keep the controls legible even before the paper has loaded. */
+  padding: max(3px, 1cqw);
+  border-radius: 10.4cqw / var(--cap);
+  background: var(--ground) content-box;
 }
-/* The inside of a closed group is invisible. Fetch its texture on first
-   opening and keep it through the closing stroke and any reversals. */
-.nb-task[data-open='false']:not([data-toggled]) .group-paint {
-  --texture: none;
-  background: none;
-}
-@media (min-resolution: 1.25dppx) {
-  .group-paint {
-    --texture: url('/notebook/today-blue-paint.png');
-  }
-}
-.group-paint::before,
-.group-paint::after {
+.group-paint::before {
   content: '';
   position: absolute;
-  inset: 0 0 var(--cap);
-  background:
-    var(--bristles) left top/100% auto no-repeat,
-    var(--paint);
-  mask: var(--texture) center top / 100% auto repeat-y;
+  inset: max(3px, 0.8cqw) -0.2cqw;
+  border-radius: 10cqw / calc(var(--cap) * 0.84);
+  background: linear-gradient(90deg, #ffffff25, transparent 1.5% 98.5%, #ffffff25), var(--ground);
+  mask: url('/notebook/wash-sides.png') center top / 100% 173px repeat-y;
 }
-.group-paint::after {
-  inset: auto 0 0;
-  height: calc(var(--cap) + 1px);
-  mask-position: center bottom;
-  background-position: center bottom;
+/* Split the print in the gaps between the diagonal pencil lines.
+   The same cut on both ends preserves the full drawing when closed. */
+.cover-wash {
+  --cut: 0 74%, 8.4% 46%, 16.8% 22%, 21% 15%, 71% 88%, 84% 58%, 95% 41%, 100% 37.5%;
 }
-.group-paint i {
+.cover-wash::before,
+.cover-wash::after {
+  --print-height: calc(2 * (var(--cap) + var(--bleed)));
+  content: '';
   position: absolute;
-  z-index: -1;
-  inset: 11.7cqw 0;
-  background: var(--paint);
-  mask: var(--texture) center -62.5cqw / 100% var(--period) repeat-y;
+  inset: calc(-1 * var(--bleed)) calc(-1 * var(--bleed)) auto;
+  height: var(--print-height);
+  background: var(--print) center / 100% 100% no-repeat;
+  clip-path: polygon(0 0, var(--cut), 100% 0);
 }
-/* Overlap the two fixed-scale impressions at each end of the source image.
-   The lower one covers the round corners at the repeat boundary of the upper one. */
-:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::before {
-  background: var(--texture) center top / 100% var(--period) repeat-y;
-  mask-image:
-    linear-gradient(black 17cqw, transparent 20cqw),
-    repeating-linear-gradient(
-      transparent 0 11cqw,
-      black 17cqw calc(var(--period) - 17cqw),
-      transparent calc(var(--period) - 11cqw) var(--period)
+/* Keep the same rows of bristles at fractional zoom on either end of the print. */
+@supports (height: round(1px, 1px)) {
+  .cover-wash::before,
+  .cover-wash::after {
+    height: round(var(--print-height), 1px);
+  }
+}
+.cover-wash::after {
+  top: auto;
+  bottom: calc(-1 * var(--bleed));
+  clip-path: polygon(0 100%, var(--cut), 100% 100%);
+}
+/* Keep fine bristles sharp as the lower edge crosses device pixels.
+   Untouched rows in a long list do not need a separate layer. */
+@media (resolution > 1dppx) {
+  .nb-task:is([data-open='true'], [data-toggled]) .cover-wash::after {
+    will-change: top;
+  }
+}
+
+/* Keep the edge masks on the window. Fading the masked element itself
+   stalls the first fold in a fresh Chromium process. */
+.wash-window {
+  --start: calc(var(--tag-height) / 2 - 6px);
+  position: absolute;
+  inset: calc(var(--cap) - 1cqw) 0.3cqw 1cqw;
+  clip-path: inset(0 round 0 0 10.4cqw 10.4cqw / 0 0 var(--cap) var(--cap));
+  mask:
+    linear-gradient(
+      transparent var(--start),
+      black calc(var(--start) + 4cqw),
+      black calc(100% - 6cqw),
+      transparent
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0.3cqw,
+      black 3cqw,
+      black calc(100% - 4.5cqw),
+      transparent calc(100% - 0.45cqw)
     );
+  mask-composite: intersect;
 }
-:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint::after {
-  height: calc(var(--cap) + var(--overlap) + 1px);
-  background: var(--texture) center bottom / 100% var(--period) no-repeat;
-  mask: linear-gradient(transparent, black var(--overlap));
+.wash-grain {
+  --period: 125cqw;
+  position: absolute;
+  inset: 0;
+  background: var(--texture) center -25cqw / 107% var(--period) repeat-y;
+  opacity: var(--grain);
+  transition: opacity 190ms ease;
 }
-:is(.nb-task, .completion-ink):not([data-tone='done']) > .group-paint i {
-  bottom: 9cqw;
-  background: var(--texture) center -62.5cqw / 100% var(--period) repeat-y;
-  mask: linear-gradient(transparent, black 5cqw, black calc(100% - 2.8cqw), transparent);
+/* Start the overlap just before the first seam at 100cqw.
+   The extra print has zero height on a short task. */
+.wash-grain::after {
+  content: '';
+  position: absolute;
+  inset: 84cqw 0 0;
+  background: inherit;
+  background-position: center -46.5cqw;
+  mask: repeating-linear-gradient(transparent 0, black 7cqw 25cqw, transparent 32cqw var(--period));
 }
+.nb-task[data-open='false'] .wash-grain {
+  opacity: 0;
+}
+.nb-task[data-open='false']:not([data-toggled]) .group-paint {
+  --texture: none;
+}
+
+.task-tools [data-pen-button][data-variant='ghost'] {
+  color: inherit;
+  --paper: transparent;
+  --hatch: var(--tool-hatch);
+  --hatch-opacity: 0.89;
+  border-radius: 17px 14px 18px 15px;
+}
+.task-tools [data-pen-button] .paper-hatch {
+  /* Keep the hatching off the rounded bottom of the wash. The mask
+     still uses the full button coordinates for its point of contact. */
+  clip-path: polygon(
+    15% 29%,
+    63% 14%,
+    58% 17%,
+    91% 12%,
+    86% 22%,
+    89% 19%,
+    83% 40%,
+    91% 37%,
+    83% 54%,
+    88% 52%,
+    81% 75%,
+    47% 79%,
+    51% 76%,
+    16% 85%,
+    20% 76%,
+    10% 78%,
+    17% 61%,
+    9% 62%,
+    17% 46%,
+    10% 49%
+  );
+}
+
 .ink-hit {
   position: relative;
   text-align: left;
@@ -179,17 +208,15 @@
   stroke: #b13c60;
   stroke-width: 3.6;
 }
-.task-cover:active {
-  translate: 0 1px;
-}
 .task-cover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(19px, 4.8cqw, 30px);
   align-items: center;
-  min-height: clamp(73px, 18cqw, 118px);
+  min-height: var(--tag-height);
   gap: 8px;
+  /* Clear the sloping end of the tag, even below a multiline title. */
   padding: clamp(12px, 2.9cqw, 20px) clamp(21px, 5.1cqw, 35px) clamp(12px, 2.9cqw, 20px)
-    clamp(24px, 6.5cqw, 45px);
+    clamp(24px, 7cqw + 6px, 45px);
   color: var(--blue);
 }
 .task-cover > .paper-surface {
@@ -210,10 +237,32 @@
   font-weight: 1000;
   letter-spacing: -0.033em;
 }
+.found-step {
+  display: block;
+  margin-block: 0.3em 0.16em;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.95rem, 3.8cqw, 1.14rem);
+  font-weight: 900;
+  color: #145374;
+  line-height: 1.32;
+}
+.found-step > span {
+  color: #476172;
+  font-size: 0.94em;
+  font-weight: 750;
+}
+.found-step > span::after {
+  content: ' —';
+}
+@media (prefers-reduced-motion: no-preference) {
+  .found-step {
+    animation: nib-pass 225ms ease-out;
+  }
+}
 .cover-meta {
   display: flex;
   align-items: center;
-  gap: 4px 13px;
+  gap: 4px clamp(8px, 3cqw, 13px);
   flex-wrap: wrap;
   font-size: clamp(15px, 4.35cqw, 27px);
   font-weight: 900;
@@ -243,8 +292,7 @@
   height: auto;
   stroke-width: 2.8;
 }
-.task-cover .nb-sparks,
-.cover-check {
+.task-cover .nb-sparks {
   position: absolute;
   width: clamp(27px, 7.4cqw, 48px);
   height: auto;
@@ -254,14 +302,15 @@
   stroke-width: 5.5;
   transform: rotate(-83deg);
 }
-.cover-check {
-  transform: none;
-  top: 50%;
-  left: clamp(2px, 0.7cqw, 5px);
-  width: clamp(18px, 4cqw, 26px);
-  translate: 0 -50%;
-  stroke-width: 3.3;
+.cover-meta > span:has(.cover-check) {
+  gap: 0.28em;
   color: var(--green);
+}
+.cover-meta .cover-check {
+  flex: none;
+  width: 1.13em;
+  height: 1.13em;
+  stroke-width: 3.3;
 }
 .nb-task[data-tone='done'] .task-cover {
   color: var(--green);
@@ -274,21 +323,28 @@
   display: grid;
   grid-template-rows: 0fr;
   overflow: clip;
-  mask-image: linear-gradient(black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(179.5deg, black calc(100% - 24px), transparent calc(100% - 7px));
   mask-size: 100% calc(100% + 24px);
   mask-repeat: no-repeat;
   mask-position: 0 -24px;
   transition:
     grid-template-rows 285ms cubic-bezier(0.25, 0.65, 0.25, 1),
-    mask-position 60ms;
+    mask-position 60ms ease var(--fold-delay, 0ms);
 }
 .unfold > div {
   min-height: 0;
 }
+/* The demo reserves 39px for its last line. Let the full 44px controls
+   use the first 5px of the sheet's bottom margin, inside the clipping area. */
+.unfold:has(.task-tools[data-steps='true']:last-child) {
+  padding-bottom: 5px;
+  margin-bottom: -5px;
+}
 .nb-task[data-open='true'] .unfold {
+  /* Keep the delay on the mask itself, including its prefixed copy in production. */
+  --fold-delay: 175ms;
   grid-template-rows: 1fr;
   mask-position: 0 0;
-  transition-delay: 0ms, 175ms;
 }
 .nb-inside {
   padding: clamp(5px, 1.2cqw, 9px) calc(clamp(9px, 2.5cqw, 18px) + clamp(2px, 1.5cqw, 10px)) 0;
@@ -385,19 +441,12 @@
   min-height: 44px;
   justify-content: center;
 }
-.task-tools > button[aria-label] {
-  width: 40px;
-  border-radius: 12px;
-}
 .open-subtasks {
   border-radius: 1.5em;
 }
 .task-tools > button:focus-visible {
   outline-color: currentColor;
   outline-offset: -5px;
-}
-.task-tools > button[aria-label]:hover {
-  background: #ffffff33;
 }
 .task-tools > button > .pen-icon {
   width: 18px;
@@ -447,18 +496,15 @@
 .nb-task:has(.completion-ink) .task-cover {
   z-index: 2;
 }
-.task-tools > button[aria-label] {
-  transition-property: background-color;
-}
 .task-tools[data-steps='true'] {
   margin-top: calc(3px - clamp(7px, 1.5cqw, 11px));
-  margin-bottom: -5px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 0;
 }
 /* Keep both small drawings clear of the lower corners on the last row. */
 .task-tools[data-steps='true']:last-child {
+  margin-bottom: -5px;
   padding-inline: max(0px, 10cqw - 35px);
 }
 .task-tools[data-steps='true'] > button:first-child {
@@ -476,9 +522,6 @@
 }
 .task-tools[data-steps='true'] > button:last-child {
   justify-self: end;
-}
-.task-tools button[aria-label] {
-  color: inherit;
 }
 .task-tools button[aria-label] .pen-icon {
   width: clamp(18px, 3.8cqw, 24px);
@@ -655,6 +698,82 @@
     font-size: 12px;
   }
 }
+/* A wider sheet changes the arrangement, not the scale of the pen and labels. */
+@container (min-width: 470px) {
+  .nb-task {
+    --vpad: clamp(16px, 3.15cqw, 24px);
+    --hpad: clamp(14px, 2.95cqw, 22px);
+    --tag-height: 84px;
+  }
+  .task-cover {
+    padding-block: 14px;
+    grid-template-columns: minmax(0, 1fr) 24px;
+  }
+  .cover-title strong {
+    font-size: clamp(23px, 4.6cqw, 29px);
+  }
+  .cover-meta {
+    font-size: clamp(16px, 3cqw, 18px);
+  }
+  .nb-task .nb-sparks {
+    width: 35px;
+  }
+  .nb-inside {
+    padding: 10px 19px 0;
+    gap: 10px;
+  }
+  .task-tools {
+    font-size: 18px;
+  }
+  .step-wrap {
+    --tab-height: 24px;
+  }
+  .step-name strong {
+    font-size: 21px;
+  }
+  .step-name svg {
+    width: 24px;
+  }
+  .step-action {
+    font-size: 16px;
+  }
+  .step-card small {
+    font-size: 14px;
+  }
+  .step-card {
+    gap: 4px 8px;
+    min-height: 96px;
+    padding: 31px 14px 12px;
+  }
+  .step-tab {
+    font-size: min(15px, var(--max-size, 15px));
+    width: 119px;
+    left: 11px;
+  }
+}
+@container (min-width: 558px) {
+  .step-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 15px;
+  }
+  .step-wrap:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .step-wrap {
+    container: step / inline-size;
+  }
+}
+@container step (max-width: 356px) {
+  .step-preview .step-name strong {
+    font-size: clamp(18px, 6.85cqw, 21px);
+  }
+  .step-preview .step-action {
+    font-size: clamp(14px, 5.25cqw, 16px);
+  }
+  .step-preview .step-card small {
+    font-size: clamp(12.5px, 4.65cqw, 14px);
+  }
+}
 /* Saved palettes change just the tabs. Keep every writing surface white. */
 [data-ink='paper'] {
   --done-tab: #c4efd6;
@@ -678,30 +797,80 @@
   --expired-tab: #ffb1c6;
 }
 
-/* Ink belongs to the selected word. Keep the whole column available for touch. */
+/* A pencilled index alongside a wide page and above a narrow one. */
 .task-index {
   container-type: inline-size;
 }
 .task-index [data-slot='tabs'] {
   display: grid;
+  align-items: start;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(16px, 3cqw, 26px);
-  margin-top: clamp(16px, 4cqw, 30px);
+  margin-top: clamp(14px, 3.8cqw, 28px);
+}
+.task-guide {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.task-search {
+  position: relative;
+  min-width: 0;
+  color: var(--primary);
+}
+.task-search .magnifier {
+  width: 25px;
+  height: 25px;
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  pointer-events: none;
+}
+.task-search input[role='searchbox'] {
+  padding-inline: 42px 44px;
+  font-size: 1rem;
+}
+.task-search button {
+  position: absolute;
+  transition: color 160ms ease;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  right: 0;
+  top: 0;
+  color: var(--primary);
+  border-radius: 50%;
+  font-size: 1.13rem;
+}
+.task-search button:is(:hover, :focus-visible) {
+  color: #a72952;
 }
 .task-index [data-slot='tabs-list'] {
   display: grid;
-  grid-template-columns: 0.73fr 1fr 1.25fr 1.36fr;
-  gap: 3px;
+  grid-template-columns: 0.76fr 1fr 1.22fr 1.29fr;
+  gap: 5px;
   padding-bottom: 4px;
 }
 .task-index [role='tab'] {
-  display: grid;
-  place-items: center;
-  padding: 8px 2px 11px;
-  font-size: clamp(0.98rem, 3.05cqw, 1.21rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  padding: 7px 3px 8px;
+  font-size: clamp(0.96rem, 2.4cqw, 1.15rem);
   line-height: 1.15;
-  letter-spacing: -0.017em;
+  letter-spacing: -0.021em;
   font-weight: 900;
+}
+.task-mark {
+  width: 1.55em;
+  height: 1.55em;
+  flex: none;
+  overflow: visible;
+}
+.task-index [role='tab'][aria-selected='true'] {
+  font-weight: 1000;
 }
 .task-index [role='tab']:nth-child(3)[aria-selected='true'] {
   --brush-ink: #35aa78;
@@ -711,8 +880,95 @@
   --brush-ink: #eb6689;
   color: #982949;
 }
-.task-index [role='tab'][aria-selected='true'] {
-  font-weight: 1000;
+@media (min-width: 965px) {
+  .task-index [data-slot='tabs'] {
+    grid-template-columns: clamp(226px, 26cqw, 264px) minmax(0, 1fr);
+    column-gap: clamp(45px, 6.6cqw, 68px);
+  }
+  .task-guide {
+    position: sticky;
+    top: 102px;
+    gap: 24px;
+  }
+  .task-guide::after {
+    content: '';
+    position: absolute;
+    inset: -4% -13% -10% auto;
+    width: 3px;
+    background: #c5e1eb;
+    clip-path: polygon(25% 0, 74% 14%, 55% 41%, 100% 75%, 58% 100%, 23% 86%, 32% 61%, 8% 37%);
+  }
+  .task-index [data-slot='tabs-list'] {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .task-index [role='tab'] {
+    justify-content: flex-start;
+    font-size: clamp(1.13rem, 2.05cqw, 1.25rem);
+    padding: 8px 6px 12px;
+    gap: 14px;
+  }
+}
+@media (height<520px) {
+  .task-guide {
+    position: relative;
+    top: auto;
+  }
+}
+@container (492px <= width <= 617px) {
+  .task-index [role='tab'] {
+    flex-direction: column;
+    gap: 6px;
+    font-size: clamp(0.9rem, 2.7cqw, 1rem);
+  }
+  .task-index .task-mark {
+    width: 27px;
+    height: 27px;
+  }
+}
+@container (max-width: 491px) {
+  .task-index [data-slot='tabs-list'] {
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 2px 6px;
+  }
+  .task-index [role='tab'] {
+    justify-content: flex-start;
+    gap: 6px;
+    padding-inline: 1px;
+  }
+}
+@container (max-width:325px) {
+  .task-index [role='tab'] {
+    font-size: clamp(0.84rem, 4.7cqw, 0.96rem);
+    gap: 4px;
+  }
+  .task-index .task-mark {
+    width: 1.45em;
+    height: 1.45em;
+  }
+  .task-guide {
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .task-index [role='tab'] .task-mark {
+    animation: nib-pass 225ms cubic-bezier(0.15, 0.55, 0.3, 1) var(--tab-start, 45ms) backwards;
+  }
+  .task-index [role='tab']:nth-child(2) {
+    --tab-start: 80ms;
+  }
+  .task-index [role='tab']:nth-child(3) {
+    --tab-start: 110ms;
+  }
+  .task-index [role='tab']:nth-child(4) {
+    --tab-start: 140ms;
+  }
+  .task-search:focus-within .magnifier path:last-child {
+    animation: nib-pass 288ms ease-out;
+  }
+  .task-search button {
+    animation: cut-across 187ms ease-out;
+  }
 }
 .task-results {
   position: relative;
@@ -803,10 +1059,10 @@
       > [inert]:not([hidden]) ~ [inert]:not([hidden])
     )
     [role='tabpanel'][inert]
-    :is(.cover-title, .cover-check, .cover-chevron, .unfold, .nb-sparks, .blank-tasks) {
+    :is(.cover-title, .cover-chevron, .unfold, .nb-sparks, .blank-tasks) {
     visibility: hidden;
   }
-  .task-results[data-from] [role='tabpanel']:not([inert]) .nb-task:nth-child(-n + 6) .cover-wash {
+  .task-results[data-from] [role='tabpanel']:not([inert]) .nb-task:nth-child(-n + 6) .group-paint {
     animation: nib-pass 275ms var(--wash-delay, 0ms) cubic-bezier(0.16, 0.71, 0.24, 1) backwards;
   }
   .task-results .nb-task:nth-child(2) {
@@ -873,14 +1129,11 @@
 .task-index .cover-meta {
   font-size: clamp(14px, 4.35cqw, 21px);
 }
-.task-index .task-cover {
-  min-height: clamp(70px, 16cqw, 100px);
+.task-index .nb-task {
+  --tag-height: clamp(70px, 16cqw, 100px);
 }
 .task-index .nb-task:not(:first-child) .nb-sparks {
   display: none;
-}
-.task-index .nb-task:not(:first-child) .task-cover {
-  padding-left: clamp(24px, 5cqw, 35px);
 }
 .task-index .nb-task .cover-meta .is-late {
   color: #ab2346;
@@ -923,14 +1176,6 @@
 .blank-tasks button {
   margin-top: 12px;
 }
-@media (max-width: 600px) and (min-height: 700px) {
-  .today > .blank-tasks > svg {
-    width: min(58cqw, 24svh, 213px);
-  }
-  .today > .blank-tasks h2 {
-    font-size: clamp(24px, 7.6cqw, 31px);
-  }
-}
 .loading-tasks {
   display: grid;
   gap: 14px;
@@ -944,10 +1189,6 @@
   .task-index .task-cover .nb-sparks {
     left: -3px;
     top: -7px;
-  }
-  .task-index [data-slot='tabs-list'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 8px;
   }
   .task-index .page-heading {
     gap: 7px;
