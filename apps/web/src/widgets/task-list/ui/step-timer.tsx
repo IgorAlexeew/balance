@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useSyncExternalStore } from 'react'
 import { Check, Play, Pause, RotateCcw, ArrowLeft, ListTodo, Plus } from '@/shared/ui/pen-icons'
 import type { StepDTO, StepCommand } from '@balance/contracts'
 import { clock, duration, remainingSeconds } from '@/entities/task'
-import { PaperCorners, Sparks } from '@/shared/ui/notebook'
+import { Sparks } from '@/shared/ui/notebook'
 import { PaintedWash } from '@/shared/ui/paper-ink'
 import { PaperSurface } from '@/shared/ui/paper-surface'
 import { InkText } from '@/shared/ui/ink-text'
@@ -10,6 +10,8 @@ import { Spinner } from '@/shared/ui/spinner'
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog'
 import { BookTitle } from './book-title'
 import { BookBar } from './book-bar'
+import { TimeScale } from './stopwatch'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 
 /** One timeout per displayed second, using the server timestamp even after backgrounding. */
 function useCountdown(step: StepDTO) {
@@ -40,7 +42,7 @@ function useCountdown(step: StepDTO) {
 export function EmptyTimer({ onAdd }: { onAdd: () => void }) {
   return (
     <section className="book-page timer-sheet timer-vacant" aria-label="Таймер">
-      <PaperCorners timer />
+      <PaperEdges page="timer" />
       <div>
         <img width="454" height="578" src="/notebook/orb-v7.webp" alt="" />
         <h2>Таймер</h2>
@@ -110,7 +112,7 @@ export function StepTimer({
   const Primary = state === 'running' ? Pause : state === 'expired' ? RotateCcw : Play
   return (
     <section className="book-page timer-sheet" aria-label="Таймер" data-state={state}>
-      <PaperCorners timer />
+      <PaperEdges page="timer" />
       <BookBar
         timer
         back={back}
@@ -138,7 +140,7 @@ export function StepTimer({
       </div>
       <div className="time-field">
         <PaintedWash />
-        <div className="timer-reading" data-long={left >= 6000}>
+        <div className="timer-reading" data-long={step.minutes >= 100}>
           <Sparks key={state} />
           <output role="timer" aria-label="Осталось" aria-live="off">
             {time.slice(0, -2)}
@@ -147,6 +149,7 @@ export function StepTimer({
           <p>
             Из <InkText>{duration(step.minutes)}</InkText>
           </p>
+          <TimeScale left={left} minutes={step.minutes} />
         </div>
         <img src="/notebook/orb-v7.webp" alt="" width="454" height="578" />
       </div>

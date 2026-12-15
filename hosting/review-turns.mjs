@@ -127,22 +127,30 @@ export async function checkTurns(page, origin) {
   await page.waitForFunction(() => !document.activeViewTransition)
 
   // A chapter link and the scroll-up bar occupy the same space on a
-  // phone. The previous logo must not fade out across the new portrait.
+  // phone. The previous index must not fade out across the new portrait.
   await page.goto(origin + '/tasks')
-  const brand = page.locator('.topline > a')
-  await brand.waitFor()
+  const home = page.locator('.topline > nav a[href="/"]')
+  await home.waitFor()
+  const items = await page.locator('.topline nav a').evaluateAll((links) =>
+    links.map((link) => {
+      const { x, right, width, height } = link.getBoundingClientRect()
+      const label = link.querySelector('.pencil-hover').getBoundingClientRect()
+      return width >= 44 && height >= 44 && label.left >= x - 1 && label.right <= right + 1
+    }),
+  )
+  assert.deepEqual(items, [true, true, true, true, true], 'Five readable touch targets at 320px')
   await page.evaluate(() => {
-    window.brandOverlap = false
+    window.indexOverlap = false
     const watch = () => {
       const portrait = document.querySelector('.today-head .nb-characters')
-      const link = document.querySelector('.topline > a')
-      if (portrait && link && getComputedStyle(link).visibility === 'visible') window.brandOverlap = true
-      window.brandFrame = requestAnimationFrame(watch)
+      const link = document.querySelector('.topline > nav')
+      if (portrait && link && getComputedStyle(link).visibility === 'visible') window.indexOverlap = true
+      window.indexFrame = requestAnimationFrame(watch)
     }
     watch()
   })
   await startTrace(page)
-  await brand.click()
+  await home.click()
   await page.locator('.today-head h1').waitFor()
   const welcome = await endTrace(page)
   assert.ok(
@@ -151,11 +159,11 @@ export async function checkTurns(page, origin) {
   )
   assert.equal(
     await page.evaluate(() => {
-      cancelAnimationFrame(window.brandFrame)
-      return window.brandOverlap
+      cancelAnimationFrame(window.indexFrame)
+      return window.indexOverlap
     }),
     false,
-    'Chapter logo over cover',
+    'Chapter index over cover',
   )
 
   // The same space belongs to the add button at the top of the cover.
@@ -164,23 +172,23 @@ export async function checkTurns(page, origin) {
   await page.locator('.topline[data-tucked]').waitFor({ state: 'attached' })
   await page.evaluate(() => window.scrollTo(0, 110))
   await page.waitForFunction(() => {
-    const link = document.querySelector('.topline[data-raised]:not([data-tucked]) > a')
+    const link = document.querySelector('.topline[data-raised]:not([data-tucked]) > nav')
     return link && getComputedStyle(link).visibility === 'visible' && link.getBoundingClientRect().top >= 0
   })
   // Following the focused sticky link used to move the viewport to the top
   // in Chrome, then leave a focusable link outside the viewport for 178 ms.
-  await brand.focus()
+  await home.focus()
   await page.evaluate(() => new Promise(requestAnimationFrame))
   assert.equal(await page.evaluate(() => window.scrollY), 110)
-  await brand.press('Enter')
+  await home.press('Enter')
   await page.locator('.topline[data-raised]').waitFor({ state: 'detached' })
   await page.locator('.pocket-trigger:focus').waitFor()
   await page.waitForFunction(() => {
-    const link = document.querySelector('.topline > a')
+    const link = document.querySelector('.topline > nav')
     const style = getComputedStyle(link)
-    if (!link.inert) throw new Error('Retiring logo can receive focus')
+    if (!link.inert) throw new Error('Retiring index can receive focus')
     if (style.visibility === 'hidden') return true
-    if (style.opacity !== '1') throw new Error('Logo fading across add button')
+    if (style.opacity !== '1') throw new Error('Index fading across add button')
     return false
   })
   await page.waitForFunction(() => window.scrollY === 0)
@@ -189,6 +197,45 @@ export async function checkTurns(page, origin) {
   await page.locator('#content:focus').waitFor()
   await page.keyboard.press('Tab')
   await page.locator('.quick-task:focus').waitFor()
+  await checkWeekShortcut(page, origin)
+}
+
+// A quick trip past a page should not leave it half drawn. The date leads
+// straight to the week, with a working focus target even without motion.
+async function checkWeekShortcut(page, origin) {
+  await page.setViewportSize({ width: 390, height: 568 })
+  await page.goto(origin)
+  const date = page.locator('.date-jump')
+  const edge = page.locator('.money .page-edge')
+  await date.waitFor()
+  await edge.waitFor({ state: 'attached' })
+  await page.evaluate(() => document.fonts.ready)
+  assert.ok(await edge.evaluate((el) => el.hasAttribute('data-awaiting-ink')), 'Drew below the fold')
+  const washes = edge.locator('.edge-wash path')
+  const layers = await washes.evaluateAll((paths) =>
+    paths.map((path) => {
+      const style = getComputedStyle(path)
+      return [parseFloat(style.animationDelay), style.animationPlayState]
+    }),
+  )
+  assert.equal(layers.length, 4)
+  assert.ok(
+    layers.every(([delay, state], i) => state === 'paused' && (!i || delay > layers[i - 1][0])),
+    'Paint the two corners in separate passes',
+  )
+  await date.press('Enter')
+  await page.locator('.diary-heading:focus').waitFor()
+  await page.waitForFunction(() => {
+    const week = document.querySelector('.diary')
+    return week.getBoundingClientRect().top < 95 && !week.hasAttribute('data-awaiting-ink')
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('[data-awaiting-ink]').first().waitFor({ state: 'detached' })
+  await edge.scrollIntoViewIfNeeded()
+  assert.ok(
+    await washes.evaluateAll((paths) => paths.every((path) => getComputedStyle(path).clipPath === 'none')),
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
 }
 
 // Bypass the minute-long wait, preserving the saved start timestamp and the
@@ -209,15 +256,27 @@ export async function checkExpiry(page, origin, post) {
   await orb.evaluate((el) => el.decode())
   await page.evaluate(() => document.fonts.ready)
   const bounds = await orb.boundingBox()
-  await page.clock.setFixedTime(new Date(Date.now() + 62000))
+  const scale = page.locator('.time-left')
+  const start = Date.now()
+  await page.clock.setFixedTime(new Date(start + 30000))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForFunction(
+    () => Number(document.querySelector('.time-left').getAttribute('stroke-dashoffset')) >= 0.5,
+  )
+  const seconds = Number((await time.innerText()).split(':')[1])
+  assert.ok(seconds > 25 && seconds <= 30)
+  assert.equal(Number(await scale.getAttribute('stroke-dashoffset')), 1 - seconds / 60)
+  await page.clock.setFixedTime(new Date(start + 62000))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await state('expired')
   assert.equal(await time.innerText(), '00:00')
+  assert.equal(await scale.getAttribute('stroke-dashoffset'), '1')
   assert.equal(await page.locator('.timer-status').innerText(), 'Время вышло')
   assert.deepEqual(await orb.boundingBox(), bounds)
   await toggle.press('Enter')
   await state('ready')
   assert.equal(await time.innerText(), '01:00')
+  assert.equal(await scale.getAttribute('stroke-dashoffset'), '0')
 }
 
 // A saved task gets the title line on a phone and the gutter on a desk.
@@ -259,4 +318,37 @@ export async function checkReceipt(page, origin) {
   await slip.locator('[data-close-button]').click()
   await slip.waitFor({ state: 'detached' })
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.today-head h1')).opacity === '1')
+
+  // The format must adapt while a note is visible. A stale container width
+  // once sent the last letter to a third line after rotation in Firefox.
+  await page.goto(origin + '/tasks')
+  const add = page.locator('.page-actions button').first()
+  await add.click()
+  await page.locator('#task-title').fill('Отдать книгу')
+  await page.locator('.task-editor [type=submit]').click()
+  await slip.waitFor()
+  await page.locator('.dialog-sheet').waitFor({ state: 'detached' })
+  if (await page.evaluate(() => CSS.supports('width: anchor-size(--title width)'))) {
+    for (const width of [1366, 350, 390, 320]) {
+      await page.setViewportSize({ width, height: 760 })
+      await page.waitForTimeout(185)
+      const measure = await slip.evaluate((note) => {
+        const caption = document.querySelector('.page-heading > div')
+        const box = note.getBoundingClientRect()
+        const slot = caption.getBoundingClientRect()
+        const text = note.querySelector('[data-title]')
+        const lines = text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)
+        return {
+          inside: box.left >= slot.left - 1 && box.right <= slot.right + 1 && box.height <= slot.height + 1,
+          readable: lines < 2.6 && getComputedStyle(caption).opacity === '0',
+        }
+      })
+      assert.deepEqual(measure, { inside: true, readable: true }, 'Title acknowledgement at ' + width)
+    }
+  }
+  await add.click()
+  await page.locator('#task-title').waitFor()
+  await slip.waitFor({ state: 'detached' })
+  await page.keyboard.press('Escape')
+  await page.locator('.dialog-sheet').waitFor({ state: 'detached' })
 }

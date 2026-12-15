@@ -1,7 +1,14 @@
-import { useLayoutEffect, useRef } from 'react'
+import { Fragment, useLayoutEffect, useRef } from 'react'
+import { PageBreak } from '@/shared/ui/paper-edge'
 import { toast } from 'sonner'
 import type { FamilyGroupDTO } from '@balance/contracts'
-import { InviteCode, MemberRow, useFamilyGroups, useActiveGroupStore } from '@/entities/family-group'
+import {
+  FamilyHouse,
+  InviteCode,
+  MemberRow,
+  useFamilyGroups,
+  useActiveGroupStore,
+} from '@/entities/family-group'
 import { useViewer } from '@/entities/session'
 import { CreateGroupDialog } from '@/features/family-create'
 import { JoinGroupDialog } from '@/features/family-join'
@@ -31,7 +38,11 @@ function FamilyChoice({ group }: { group: FamilyGroupDTO }) {
         onClick={(event) => {
           restoreFocus.current = event.detail === 0
           setActiveGroupId(group.id)
-          toast.success(`Переключено на «${group.name}»`)
+          toast.success(
+            <>
+              Активная группа <span className="receipt-subject">«{group.name}»</span>
+            </>,
+          )
         }}
       >
         Сделать активной
@@ -71,14 +82,19 @@ function Family({ group, viewerId }: { group: FamilyGroupDTO; viewerId: string |
   return (
     <article aria-labelledby={'family-' + group.id} className="family-entry">
       <section className="family-list">
-        <h2 id={'family-' + group.id}>{group.name}</h2>
-        <p className="family-info">
-          {count} {plural(count, 'участник', 'участника', 'участников')}
-          <span aria-hidden="true">·</span>
-          <time dateTime={group.createdAt}>создана {fmtDate(group.createdAt)}</time>
-        </p>
+        <header className="family-heading">
+          <FamilyHouse />
+          <div>
+            <h2 id={'family-' + group.id}>{group.name}</h2>
+            <p className="family-info">
+              {count} {plural(count, 'участник', 'участника', 'участников')}
+              <span aria-hidden="true">·</span>
+              <time dateTime={group.createdAt}>создана {fmtDate(group.createdAt)}</time>
+            </p>
+          </div>
+        </header>
         {group.description && <p className="family-about">{group.description}</p>}
-        <ul aria-label="Участники">
+        <ul className="family-album" aria-label="Участники">
           {members.map((member) => (
             <MemberRow key={member.id} member={member} isMe={member.userId === viewerId} />
           ))}
@@ -97,19 +113,17 @@ function Family({ group, viewerId }: { group: FamilyGroupDTO; viewerId: string |
 }
 
 function writeFamily(article: Element) {
-  const edges = article.querySelectorAll(
-    '.family-invite > .paper-surface .paper-face, .family-code > .paper-surface .paper-face',
-  )
-  edges.forEach((edge, i) =>
+  const address = article.querySelector('.ticket-ink')
+  if (address) {
     animateUnlessReduced(
-      edge,
+      address,
       {
         strokeDasharray: ['1.04 2', '1.04 2'],
         strokeDashoffset: [1.05, 0],
       },
-      { duration: 265, delay: i * 32, fill: 'backwards', easing: 'cubic-bezier(.17,.61,.26,1)' },
-    ),
-  )
+      { duration: 265, delay: 35, fill: 'backwards', easing: 'cubic-bezier(.17,.61,.26,1)' },
+    )
+  }
   article.querySelectorAll('.family-member:nth-child(-n+4) .portrait path:first-child').forEach((loop, i) => {
     animateUnlessReduced(
       loop,
@@ -122,6 +136,27 @@ function writeFamily(article: Element) {
       },
     )
   })
+}
+
+function FamilyCover() {
+  const thread = 'M4 82C59 85 48 28 18 42c-34 25 61 78 135 21 50-42 76-68 129-41'
+  return (
+    <div className="family-cover" aria-hidden="true">
+      <Characters />
+      <svg viewBox="0 0 410 120" fill="none" strokeLinecap="round">
+        <path stroke="#86bbd6" strokeWidth="2.4" strokeDasharray="5 6" d={thread} />
+        <path className="post-ink" pathLength="1" stroke="#1879a7" strokeWidth="2.6" d={thread} />
+        <path
+          fill="#ffc5d5"
+          stroke="#b3335c"
+          strokeWidth="3.2"
+          d="M289 17q8-11 20-5 10 5 4 22 17-11 24 1 11 20-42 29-10-33-6-47Z"
+        />
+        <path stroke="white" strokeWidth="3.8" d="M294 27q1-11 10-10" />
+        <path stroke="#e95c7f" strokeWidth="3.6" d="m340 18 9-9m4 23 14-1m-13 15 9 4" />
+      </svg>
+    </div>
+  )
 }
 
 export function FamilyPage() {
@@ -141,12 +176,12 @@ export function FamilyPage() {
 
   return (
     <div className="family-book" ref={book}>
-      {empty && <Characters />}
+      {empty && <FamilyCover />}
       <PageHeading
         title="Семейные группы"
         scope={
           empty
-            ? 'Пригласите близких по коду, чтобы вместе планировать дела, вести бюджет и делиться событиями.'
+            ? 'Планируйте дела, ведите бюджет и отмечайте важные даты вместе с близкими.'
             : 'Общие задачи, бюджет и календарь'
         }
       >
@@ -157,23 +192,26 @@ export function FamilyPage() {
       {isLoading && (
         <div className="family-loading" role="status">
           <span className="sr-only">Загружаем семейные группы</span>
-          <Skeleton className="h-10 w-1/2" />
-          <Skeleton className="h-6 w-2/3" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+          <FamilyHouse />
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-5 w-full" />
         </div>
       )}
       {isError && (
         <div className="family-error" role="alert">
+          <FamilyHouse />
           <p>Не удалось загрузить семейные группы</p>
-          <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+          <Button variant="ghost" disabled={isFetching} onClick={() => void refetch()}>
             <RefreshCw />
             Повторить
           </Button>
         </div>
       )}
-      {groups?.map((group) => (
-        <Family key={group.id} group={group} viewerId={viewer?.id ?? null} />
+      {groups?.map((group, i) => (
+        <Fragment key={group.id}>
+          {i > 0 && <PageBreak page="family" alternate={i % 2 === 0} />}
+          <Family group={group} viewerId={viewer?.id ?? null} />
+        </Fragment>
       ))}
     </div>
   )

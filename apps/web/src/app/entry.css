@@ -25,8 +25,6 @@
   place-items: center;
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
-  background: white;
-  box-shadow: var(--sheet-edge);
   min-height: clamp(530px, 74svh, 706px);
   padding: clamp(65px, 8vw, 109px) clamp(28px, 4.1vw, 56px);
 }
@@ -45,7 +43,7 @@
   padding-inline: clamp(22px, 3vw, 40px);
   text-align: center;
 }
-.book-cover .nb-characters {
+.book-cover .cover-print {
   width: 76cqw;
 }
 .book-cover h1,
@@ -72,11 +70,33 @@
   text-wrap: balance;
   max-width: 16em;
 }
-.entry-leaf .paper-corners svg {
-  transform: scaleX(-1);
+.entry-title {
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
-.entry-leaf .paper-corners svg:first-child {
-  height: clamp(112px, 32cqw, 158px);
+.door-key {
+  width: clamp(86px, 26cqw, 117px);
+}
+.entry-body:not(:has(.demo-login)) .entry-title {
+  flex-direction: column;
+  gap: clamp(4px, 2.1cqw, 12px);
+}
+.entry-body:not(:has(.demo-login)) .door-key {
+  width: clamp(145px, 53cqw, 226px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .key-tick,
+  .key-sparks path {
+    stroke-dasharray: 1 1.2;
+    animation: jot-down 195ms 147ms cubic-bezier(0.2, 0.6, 0.35, 1) backwards;
+  }
+  .key-sparks path {
+    animation-delay: 245ms;
+  }
+  .key-sparks path + path {
+    animation-delay: 298ms;
+  }
 }
 .entry-body {
   width: 100%;
@@ -184,9 +204,6 @@
   text-align: center;
   min-height: min(67svh, 615px);
 }
-.error-leaf .nb-characters {
-  width: 65cqw;
-}
 .error-leaf h1 {
   font-size: clamp(36px, 11cqw, 52px);
   letter-spacing: -0.045em;
@@ -201,27 +218,38 @@
   gap: 12px;
   background: white;
 }
-.turning-page .nb-characters {
-  width: min(68vw, 260px);
+:is(.turning-page, .error-leaf) .brand-stamp {
+  width: clamp(90px, 30vw, 136px);
 }
 .turning-page p {
   font-size: clamp(1.35rem, 6.5vw, 2rem);
   font-weight: 950;
   letter-spacing: -0.04em;
 }
-.turning-page svg {
+.turning-page > svg {
   width: min(48vw, 198px);
   margin-top: -10px;
   height: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .turning-page path {
-    animation: loading-line 1680ms cubic-bezier(0.15, 0.6, 0.28, 1) infinite;
+  .turning-page > * {
+    animation: open-cover 160ms 90ms ease-out backwards;
+  }
+  .turning-page > svg path,
+  .turning-page .brand-stamp svg > path:last-child {
+    animation: loading-line 1680ms cubic-bezier(0.15, 0.6, 0.28, 1) 90ms infinite backwards;
     stroke-dasharray: 1 2;
   }
-  .turning-page path + path {
-    animation-delay: 65ms;
-    animation-fill-mode: both;
+  .turning-page > svg path {
+    animation-delay: 225ms;
+  }
+  .turning-page > svg path + path {
+    animation-delay: 290ms;
+  }
+}
+@keyframes open-cover {
+  from {
+    opacity: 0;
   }
 }
 @keyframes loading-line {
@@ -235,6 +263,7 @@
   50%,
   65% {
     stroke-dashoffset: 0;
+    opacity: 1;
   }
   96%,
   100% {
@@ -277,10 +306,27 @@
 .lost-number span:last-child {
   rotate: 6deg;
 }
-.lost-number img {
-  width: 0.77em;
+.lost-compass {
+  width: 1.01em;
   height: auto;
-  margin: -0.14em 0.04em 0 0.11em;
+  margin: -0.12em 0.045em 0 0.1em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .compass-dial,
+  .compass-needle {
+    stroke-dasharray: 1 1.1;
+    animation: jot-down 420ms 63ms cubic-bezier(0.15, 0.55, 0.3, 1) backwards;
+  }
+  .compass-needle {
+    animation-duration: 256ms;
+    animation-delay: 220ms;
+  }
+  .lost-number span {
+    animation: nib-pass 212ms cubic-bezier(0.12, 0.55, 0.33, 1) backwards;
+  }
+  .lost-number span:last-child {
+    animation-delay: 140ms;
+  }
 }
 .lost-page h1 {
   font-size: clamp(32px, 8.2cqw, 49px);
@@ -293,9 +339,6 @@
   font-size: clamp(17px, 5.2cqw, 20px);
 }
 @media (max-width: 860px) {
-  body:has(.entrance) {
-    background: white;
-  }
   .entrance {
     padding: 0;
   }
@@ -320,14 +363,12 @@
     position: static;
     isolation: auto;
     min-height: 0;
-    box-shadow: none;
-    background: transparent;
     container-type: normal;
   }
   .book-cover {
     padding: clamp(16px, 5cqw, 34px) 5cqw 0;
   }
-  .book-cover .nb-characters {
+  .book-cover .cover-print {
     width: clamp(157px, 60cqw, 322px);
   }
   .book-cover h1 {
@@ -344,8 +385,14 @@
   .entry-leaf {
     padding: clamp(30px, 8cqw, 48px) clamp(16px, 7cqw, 55px) clamp(51px, 14cqw, 80px);
   }
-  .entry-leaf .paper-corners {
+  .entry-body:has(.demo-login) .door-key {
     display: none;
+  }
+  .entry-body:has(.demo-login) .entry-title {
+    position: absolute;
+  }
+  .entry-body:not(:has(.demo-login)) .door-key {
+    width: clamp(117px, 37cqw, 163px);
   }
   .entry-body {
     max-width: 438px;
@@ -373,7 +420,6 @@
   }
   .error-leaf {
     padding-inline: max(28px, 50% - 240px);
-    box-shadow: none;
   }
 }
 @media (max-width: 860px) and (max-height: 640px) {
@@ -383,7 +429,7 @@
   .book-cover {
     padding-top: 4px;
   }
-  .book-cover .nb-characters {
+  .book-cover .cover-print {
     width: min(52cqw, 182px);
   }
   .book-cover h1 {
@@ -393,7 +439,10 @@
     font-size: 18px;
   }
   .entry-leaf {
-    padding-block: 18px 34px;
+    padding-block: 18px calc(var(--edge-height) + 10px);
+  }
+  .entry-body:not(:has(.demo-login)) .door-key {
+    width: 108px;
   }
   .entry-body {
     gap: 12px;

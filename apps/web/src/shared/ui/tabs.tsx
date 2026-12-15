@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 import { BrushLabel } from './paper-surface'
 
@@ -13,9 +13,14 @@ export function TabsList({
   return <TabsPrimitive.List data-slot="tabs-list" data-variant={variant} {...props} />
 }
 
-export function TabsTrigger({ children, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
+export function TabsTrigger({
+  children,
+  mark,
+  ...props
+}: ComponentProps<typeof TabsPrimitive.Trigger> & { mark?: ReactNode }) {
   return (
     <TabsPrimitive.Trigger data-slot="tabs-trigger" {...props}>
+      {mark}
       <BrushLabel>{children}</BrushLabel>
     </TabsPrimitive.Trigger>
   )

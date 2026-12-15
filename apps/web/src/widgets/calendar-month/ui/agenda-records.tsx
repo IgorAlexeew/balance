@@ -5,7 +5,7 @@ const ease = 'cubic-bezier(.17,.61,.26,1)'
 const feather = 'linear-gradient(to bottom, black calc(100% - 32px), transparent)'
 
 function writeRow(row: Element, delay: number) {
-  const edge = row.querySelector('.paper-face')
+  const edge = row.querySelector('.wake')
   const mark = row.querySelector('.event-slash, .due-mark')
   if (edge) {
     animateUnlessReduced(

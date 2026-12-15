@@ -1,12 +1,12 @@
 import { useId, useState, type Ref } from 'react'
 import { format, parse } from 'date-fns'
 import { ru } from 'react-day-picker/locale'
-import { CalendarIcon, XIcon } from '@/shared/ui/pen-icons'
+import { CalendarIcon, ChevronDown, XIcon } from '@/shared/ui/pen-icons'
 import { cn } from '@/shared/lib/cn'
 import { Button } from './button'
 import { Calendar } from './calendar'
-import { Input } from './input'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
+import { TimePicker } from './time-picker'
 
 const DATE_FORMAT = 'yyyy-MM-dd'
 
@@ -82,7 +82,7 @@ export function DatePicker({
 
   return (
     <div className={cn('date-box flex min-w-0 items-center gap-1', className)}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id={triggerId}
@@ -97,6 +97,7 @@ export function DatePicker({
             <span className="full-date" id={dateId + '-value'}>
               {selected ? format(selected, 'd MMMM yyyy', { locale: ru }) : placeholder}
             </span>
+            {!selected && <ChevronDown className="empty-date" />}
             {selected && (
               <>
                 <span className="short-date" aria-hidden="true">
@@ -175,16 +176,14 @@ export function DateTimePicker({
         value={date}
         onChange={(d) => onChange(d ? `${d}T${time || defaultTime}` : '')}
       />
-      <Input
-        type="time"
+      <TimePicker
         aria-label={timeLabel}
         aria-invalid={rest.invalid || undefined}
         aria-describedby={rest.descriptionId}
-        className="w-full"
         value={time}
         inert={hideTime}
         disabled={hideTime || !date}
-        onChange={(e) => onChange(date && e.target.value ? `${date}T${e.target.value}` : value)}
+        onChange={(next) => onChange(`${date}T${next}`)}
       />
       {clearable && <ClearDate empty={!value} target={triggerId} onClear={() => onChange('')} />}
     </div>

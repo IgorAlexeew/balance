@@ -25,8 +25,7 @@ export function TaskDoneCheckbox({ task, className, withLabel }: Props) {
   const label = task.status === 'done' ? 'Вернуть' : 'Готово'
   const toggle = useToggleTask(task, (error) => {
     // A reply can arrive after the task has been folded or the page has changed.
-    if (!withLabel || !isMarkVisible(button.current))
-      toast.error(explainFailure(error), { id: receipt, position: 'bottom-center' })
+    if (!withLabel || !isMarkVisible(button.current)) toast.error(explainFailure(error), { id: receipt })
   })
   const error = withLabel && toggle.error
 

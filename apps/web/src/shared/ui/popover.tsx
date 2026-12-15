@@ -31,7 +31,7 @@ function PopoverContent({
         className={cn('w-72', className)}
         {...props}
       >
-        <PaperSurface seed="popover" hover={false} />
+        <PaperSurface seed="popover" shape="sheet" hover={false} />
         {props.children}
       </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>

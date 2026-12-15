@@ -23,9 +23,7 @@
   --desk: #eff6f7;
   --pink: #ea7993;
   --green: #237552;
-  /* The soft contact shadow follows the same curve as the ink. Offset white
-     copies leave a ledge at the bottom, especially at fractional zoom. */
-  --sheet-edge: 0 6px 12px -3px #10537322;
+  /* The two inner corners leave room for the space between the pages. */
   --left-page: 44px 21px 25px 49px / 39px 27px 22px 40px;
   --right-page: 25px 48px 45px 23px / 30px 42px 48px 21px;
   --chart-1: #10547d;
@@ -124,7 +122,7 @@ body {
     translate: -50% 0;
     width: max-content;
   }
-  .skip:focus ~ .spread .today-head .nb-characters {
+  .skip:focus ~ .spread .today-head .cover-print {
     opacity: 0;
     transition: none;
   }
@@ -191,17 +189,11 @@ html {
 }
 .brand-stamp {
   position: relative;
-  rotate: -6deg;
-  width: 38px;
+  width: 45px;
   flex: none;
 }
-.brand-stamp img {
-  width: 100%;
-  height: auto;
-}
 .brand-stamp svg {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -211,8 +203,7 @@ html {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .topline[data-raised]:not([data-tucked]) .brand-stamp svg > path:last-child,
-  .topline > a:is(:hover, :focus-visible) .brand-stamp svg > path:last-child {
+  .topline[data-raised]:not([data-tucked]) .brand-stamp svg > path:last-child {
     stroke-dasharray: 1 1.1;
     animation: draw-accent 245ms cubic-bezier(0.15, 0.55, 0.3, 1) forwards;
   }
@@ -225,6 +216,7 @@ html {
 }
 .topline nav a,
 .section-index nav a {
+  transition: color 175ms ease;
   border-radius: 12px 16px 13px 15px;
   position: relative;
   gap: 6px;
@@ -249,17 +241,16 @@ html {
   display: grid;
   place-items: center;
   position: absolute;
+  isolation: isolate;
   width: clamp(44px, 7vw, 56px);
   height: clamp(44px, 7vw, 56px);
   top: clamp(10px, 2.7vw, 25px);
   color: #161613;
   font-size: clamp(23px, 5vw, 32px);
-  border-radius: 51% 47% 54% 46%;
+  border-radius: 16px 19px 16px 18px;
   transition:
-    background 180ms ease,
     color 180ms ease,
-    top 230ms ease,
-    box-shadow 230ms ease;
+    top 230ms ease;
 }
 .pocket-trigger {
   right: 4%;
@@ -271,8 +262,26 @@ html {
 .pocket-trigger .pen-icon {
   rotate: -4deg;
 }
-.quick-task:focus-visible {
+.corner-stroke {
+  position: absolute;
+  width: 84%;
+  max-width: 46px;
+  height: auto;
+  pointer-events: none;
+  z-index: -1;
+  color: white;
+  opacity: 0.8;
+  transition: color 175ms ease;
+}
+.topline .pocket-trigger .corner-stroke {
+  color: #bde8fb;
+}
+[data-home='true'] .topline:not([data-raised]) .pocket-trigger .corner-stroke {
+  color: white;
+}
+:is(.pocket-trigger, .quick-task):focus-visible {
   outline-color: var(--ring);
+  outline-offset: -6px;
 }
 .quick-task .pen-icon {
   rotate: -6deg;
@@ -287,14 +296,6 @@ html {
   width: 9px;
   height: 9px;
   box-shadow: 0 0 0 2px #fff9;
-}
-:is(.pocket-trigger, .quick-task):is(:focus-visible, :active) {
-  background: #ffffffaf;
-}
-@media (hover: hover) {
-  :is(.pocket-trigger, .quick-task):hover {
-    background: #ffffffaf;
-  }
 }
 .section-index nav a {
   gap: 14px;
@@ -364,38 +365,32 @@ html {
 }
 .topline nav a,
 .section-index nav a {
+  --brush-ink: #72bada;
+}
+:is(.topline, .section-index) nav a[aria-current] {
   --brush-ink: var(--pink);
 }
 .topline nav .brush-mark,
 .section-index nav .brush-mark {
+  transition:
+    fill 180ms ease,
+    color 180ms ease;
   height: 7px;
   bottom: -0.22em;
 }
 .spread {
   display: grid;
-  grid-template-columns: min(700px, 60%) minmax(0, 1fr);
+  --rail-gap: clamp(16px, 2.25vw, 32px);
+  grid-template-columns: min(700px, 100% - clamp(340px, 33vw, 434px) - var(--rail-gap)) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(16px, 2.25vw, 32px);
+  gap: var(--rail-gap);
 }
 .paper,
 .page-paper {
   position: relative;
   min-width: 0;
-  background: var(--background);
   border-radius: 32px 28px 34px 30px;
-  box-shadow: var(--sheet-edge);
   isolation: isolate;
-}
-.chapter-wash {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: 0 0 auto;
-  width: 100%;
-  height: clamp(62px, 8.5vw, 116px);
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-  overflow: hidden;
 }
 .today {
   container-type: inline-size;
@@ -417,23 +412,10 @@ html {
   width: 100%;
   height: clamp(165px, 44cqw, 285px);
 }
-.paper-corners > svg + svg {
-  inset: auto 0 0;
-  height: clamp(60px, 18cqw, 118px);
-}
-@media (width > 910px) {
-  /* The desk has a separate menu. Keep the washes close to the paper's edge. */
-  .today .paper-corners > svg:first-child {
-    height: min(37cqw, 226px);
-  }
-  .today .paper-corners > svg:last-child {
-    height: min(14cqw, 101px);
-  }
-}
-.today .nb-characters {
+.today .cover-print {
   width: 58cqw;
 }
-.today .nb-characters[data-large='true'] {
+.today .cover-print[data-large='true'] {
   width: min(68cqw, 100cqw - 104px);
 }
 .today-head h1 {
@@ -462,7 +444,20 @@ html {
 .today-family .pen-icon {
   flex: none;
 }
-.nb-characters {
+.portrait-frame {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-width: 0;
+  /* The transparent part of the drawing spans the two corner controls. */
+  pointer-events: none;
+}
+.cover-print[data-loading] {
+  position: absolute;
+  visibility: hidden;
+}
+.cover-print {
+  grid-area: 1 / 1;
   width: clamp(145px, 49cqw, 246px);
   aspect-ratio: 520 /235;
   display: block;
@@ -486,6 +481,7 @@ html {
   padding-inline: 1.5cqw;
 }
 .ink-link {
+  transition: color 170ms ease;
   font-weight: 900;
   color: var(--primary);
   gap: 7px;
@@ -534,10 +530,9 @@ html {
 }
 .daily-rail {
   display: grid;
-  gap: 26px;
 }
 .daily-rail .paper {
-  padding: clamp(20px, 2.35vw, 32px);
+  padding-inline: clamp(20px, 2.35vw, 32px);
 }
 .daily-rail .diary {
   border-radius: 25px 42px 27px 32px / 32px 36px 34px 28px;
@@ -557,6 +552,7 @@ html {
 }
 .aside-title > a,
 .aside-title > button {
+  transition: background-color 185ms ease;
   width: 42px;
   height: 42px;
   display: grid;
@@ -572,7 +568,8 @@ html {
 }
 
 .page-paper {
-  padding: clamp(22px, 4vw, 48px);
+  --page-gutter: clamp(22px, 4vw, 48px);
+  padding: var(--page-gutter);
 }
 .page-paper h1 {
   filter: url(#ink-edge);
@@ -592,7 +589,7 @@ html {
   mask: url('./title-stroke.svg') center / 100% 100% no-repeat;
 }
 .page-paper:has(.task-index) {
-  max-width: 800px;
+  max-width: 1100px;
   margin-inline: auto;
 }
 .page-paper > div > div:first-child > div {
@@ -606,85 +603,172 @@ html {
 @media (max-width: 910px) {
   .notebook {
     width: calc(100% - 24px);
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    --bar-top: env(safe-area-inset-top, 0px);
+    --bar-height: calc(66px + var(--bar-top));
+    --bar-overhang: 12px;
+    --bar-side: max(5px, 50% - 365px);
+    --menu-size: clamp(44px, 7vw, 56px);
   }
-  .topline {
-    min-height: 66px;
-    padding: 0 14px;
-  }
-  .pocket-trigger {
-    display: grid;
-    right: 10px;
-    top: 50%;
-    translate: 0 -50%;
-  }
-  .brand-stamp {
-    width: 32px;
-  }
-  /* The paint reaches the edge of the screen. Only the writing has margins. */
+  /* The closed book keeps both corners clear for the plus and the menu.
+     Under it a single illustrated index returns with the reader's hand. */
   .notebook[data-home='true'] {
     width: 100%;
     --page-side: max(10px, 50% - 350px);
-    --page-top: max(9px, env(safe-area-inset-top));
+    --page-top: max(9px, var(--bar-top));
     --icon-edge: calc(var(--page-side) + (100% - 2 * var(--page-side)) * 0.04);
+    --bar-overhang: 0px;
+  }
+  .topline {
+    margin-inline: calc(-1 * var(--bar-overhang));
+    min-height: 0;
+    padding: var(--bar-top) calc(var(--bar-side) + var(--menu-size) + 2px) 0 var(--bar-side);
+    height: var(--bar-height);
+    gap: clamp(0px, 1.2vw, 14px);
+    pointer-events: none;
+    isolation: isolate;
+  }
+  .topline[data-raised] {
+    background: none;
+    box-shadow: none;
+  }
+  .topline::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -3px;
+    background: url('./index-edge.svg') center / 100% 100% no-repeat;
+    z-index: -1;
+    filter: drop-shadow(0 3px 4px #164c6410);
+    pointer-events: auto;
+  }
+  .topline > nav {
+    display: grid;
+    grid-template-columns: 1fr 0.95fr 1fr 1.28fr 0.88fr;
+    gap: 0;
+    width: 100%;
+    align-self: stretch;
+    pointer-events: auto;
+  }
+  .topline > nav a {
+    flex-direction: column;
+    justify-content: center;
+    font-size: clamp(0.6875rem, 3.08vw, 0.92rem);
+    line-height: 1.08;
+    gap: 3px;
+    padding-bottom: 3px;
+    color: #35556a;
+    min-width: 0;
+    border-radius: 12px;
+  }
+  .topline > nav a > .pen-icon {
+    width: clamp(24px, 6.7vw, 30px);
+    height: clamp(24px, 6.7vw, 30px);
+  }
+  /* Warm up the five small SVGs separately while off screen. Let them
+     return to the text layer for a crisp contour at fractional zoom. */
+  .topline > nav[inert] .pen-icon,
+  .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) > nav .pen-icon {
+    transform: translateZ(0);
+  }
+  .topline > nav .brush-mark {
+    height: 5px;
+    bottom: -0.37em;
+  }
+  .topline > nav a:focus-visible {
+    outline-offset: -3px;
+  }
+  .topline .pocket-trigger {
+    display: grid;
+    position: absolute;
+    top: calc(var(--bar-top) + (66px - var(--menu-size)) / 2);
+    right: var(--bar-side);
+    transition:
+      right 200ms ease,
+      top 200ms ease,
+      color 180ms ease;
+    pointer-events: auto;
+    color: var(--primary);
   }
   [data-home='true'] .topline {
-    /* The cover has no header in the page flow. A sticky link would make
-       Chrome scroll back to the top when Shift+Tab reaches the logo. */
     position: fixed;
     inset-inline: 0;
-    min-height: 0;
-    height: 0;
   }
-  [data-home='true'] .topline > a {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    padding-left: var(--icon-edge);
-    inset: 0 0 auto;
-    min-height: calc(16px + clamp(44px, 7vw, 56px));
-    background: #fff;
-    box-shadow: 0 4px 11px -6px #0e3c5a68;
-    /* Lift the strip in one piece so the plus and the logo never mix. */
-    visibility: hidden;
-    translate: 0 -122%;
-    transition:
-      translate 178ms cubic-bezier(0.19, 0.5, 0.34, 1),
-      visibility 178ms;
-  }
-  [data-home='true'] .topline[data-raised] > a {
-    visibility: visible;
-    translate: 0 0;
-  }
-  [data-home='true'] .topline[data-raised][data-tucked] > a {
-    transition-delay: 180ms;
-  }
-  [data-home='true'] .pocket-trigger,
+  [data-home='true'] .topline:not([data-raised]) .pocket-trigger,
   .quick-task {
+    position: absolute;
     top: calc(var(--page-top) + clamp(10px, 2.7vw, 25px));
+    color: #151410;
   }
-  [data-home='true'] .pocket-trigger {
+  [data-home='true'] .topline:not([data-raised]) .pocket-trigger {
     right: var(--icon-edge);
-    translate: none;
   }
   .quick-task {
     left: var(--icon-edge);
   }
+  [data-home='true'] .topline > nav,
+  [data-home='true'] .topline::before {
+    transition:
+      translate 214ms cubic-bezier(0.18, 0.56, 0.25, 1),
+      visibility 214ms;
+  }
+  [data-home='true'] .topline:not([data-raised]) > nav,
+  [data-home='true'] .topline:not([data-raised])::before {
+    visibility: hidden;
+    pointer-events: none;
+    translate: 0 -130%;
+  }
+  [data-home='true'] .topline[data-raised][data-tucked] > nav,
+  [data-home='true'] .topline[data-raised][data-tucked]::before {
+    transition-delay: 198ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Keep the little silhouettes whole on a short reversal. While the
+       index is off paper, lift the colour and rewind the pencil details. */
+    .topline > nav a {
+      --colour-delay: 22ms;
+    }
+    .topline > nav a:nth-child(2) {
+      --colour-delay: 44ms;
+    }
+    .topline > nav a:nth-child(3) {
+      --colour-delay: 66ms;
+    }
+    .topline > nav a:nth-child(4) {
+      --colour-delay: 88ms;
+    }
+    .topline > nav a:nth-child(5) {
+      --colour-delay: 110ms;
+    }
+    .topline > nav .pen-icon > path[fill^='var('] {
+      transition: fill 248ms var(--colour-delay) ease-out;
+    }
+    .topline > nav .pen-icon > :is(.icon-hatch, .icon-detail) {
+      stroke-dasharray: 24;
+      transition: stroke-dashoffset 265ms var(--colour-delay) cubic-bezier(0.18, 0.55, 0.3, 1);
+    }
+    .topline[data-tucked]:not(:has(:focus-visible, [data-state='open']))
+      > nav
+      .pen-icon
+      > path[fill^='var('] {
+      fill: white;
+      transition-delay: 165ms;
+    }
+    .topline[data-tucked]:not(:has(:focus-visible, [data-state='open']))
+      > nav
+      .pen-icon
+      > :is(.icon-hatch, .icon-detail) {
+      stroke-dashoffset: 24;
+      transition-delay: 165ms;
+    }
+  }
   /* The menu would cut through the faces and repeat the drawing in its preview.
      Keep the portrait's place so the page stays still when the menu closes. */
-  .today-head .nb-characters {
+  .today-head .cover-print {
     transition: opacity 160ms 106ms ease-out;
   }
-  .topline:has(.pocket-trigger[data-state='open']) + .spread .today-head .nb-characters {
+  .topline:has(.pocket-trigger[data-state='open']) + .spread .today-head .cover-print {
     opacity: 0;
     transition: opacity 95ms ease-out;
-  }
-  [data-home='true'] .topline[data-raised] .pocket-trigger {
-    top: 8px;
-    color: var(--primary);
-  }
-  [data-home='true'] .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) {
-    transform: translateY(-76px);
   }
   .spread {
     display: block;
@@ -710,27 +794,13 @@ html {
     pointer-events: auto;
     transition-delay: 0s;
   }
-  .daily-rail {
-    margin: 20px var(--page-side) 0;
-    gap: 18px;
-  }
-  .daily-rail .paper {
-    padding: clamp(17px, 5vw, 30px);
+  .page-paper {
+    margin-top: clamp(10px, 2.4vw, 16px);
+    padding-top: max(31px, var(--page-gutter));
   }
   .today {
-    display: flex;
-    flex-direction: column;
-    min-height: 100svh;
-    padding-bottom: max(clamp(32px, 7vw, 50px), env(safe-area-inset-bottom) + 12px);
+    padding-bottom: clamp(53px, 12vw, 82px);
     border-radius: 0;
-    box-shadow: none;
-  }
-  .today > :is(.blank-tasks, .loading-tasks) {
-    flex-grow: 1;
-  }
-  .today-actions {
-    margin-top: auto;
-    padding-top: 1.35rem;
   }
   html {
     scroll-padding-top: 74px;
@@ -739,6 +809,7 @@ html {
 @media (max-width: 600px) {
   .notebook {
     width: calc(100% - 14px);
+    --bar-overhang: 7px;
   }
   .notebook[data-home='true'] {
     --page-side: 7px;
@@ -752,15 +823,12 @@ html {
     flex: none;
   }
   .page-paper {
-    padding: 24px clamp(14px, 4.75vw, 24px);
+    --page-gutter: clamp(14px, 4.75vw, 24px);
     border-radius: 22px 19px 24px 20px;
-  }
-  .daily-rail .paper {
-    border-radius: 21px 25px 23px 22px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .topline[data-tucked] {
-    transform: none !important;
+    transition: none;
   }
 }

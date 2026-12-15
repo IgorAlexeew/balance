@@ -1,0 +1,165 @@
+/* Compact, handwritten time on the form. Keep the whole rule clickable. */
+.clock-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  width: 100%;
+  padding: 0 12px;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: var(--ink);
+  border-radius: inherit;
+  transition: color 160ms ease;
+}
+.clock-trigger .pen-clock {
+  width: 19px;
+  height: 19px;
+  color: var(--navy);
+  transition: color 160ms ease;
+}
+.clock-trigger:disabled,
+.clock-trigger:disabled .pen-clock {
+  color: #637680;
+}
+.clock-trigger:is(:hover:enabled, :focus-visible, [aria-expanded='true']) {
+  color: var(--navy);
+}
+.clock-trigger:focus-visible {
+  outline-offset: -1px;
+}
+.pen-field:has(> .clock-trigger[aria-expanded='true']) .written-line {
+  mask-position: 0 0;
+}
+.clock-picker[data-slot='popover-content'] {
+  width: min(17.5rem, 100vw - 20px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 20px);
+  padding: 10px 12px 14px;
+}
+.clock-controls {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  padding: 2px 6px 6px;
+  row-gap: 6px;
+  scrollbar-width: thin;
+}
+.clock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 0.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.clock-note {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.clock-note > * {
+  grid-area: 1 / 1;
+}
+.clock-face {
+  width: 94%;
+  transition: opacity 140ms ease;
+}
+.clock-note:has(.clock-error:not(:empty)) .clock-face {
+  opacity: 0;
+}
+.clock-hand {
+  transform-origin: center;
+  transition: transform 230ms cubic-bezier(0.16, 0.68, 0.26, 1);
+}
+.clock-column {
+  display: grid;
+  justify-items: center;
+  grid-template-rows: auto auto auto;
+}
+.clock-column [data-pen-button][data-size] {
+  width: 100%;
+  height: 40px;
+}
+.clock-column [data-pen-button] .pen-icon {
+  width: 24px;
+  height: 24px;
+}
+.clock-column .pen-field input,
+.clock-colon {
+  font-size: 1.85rem;
+  text-align: center;
+  font-weight: 1000;
+  padding: 0;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+}
+.clock-colon {
+  align-self: center;
+  justify-self: center;
+  padding-bottom: 0.18em;
+  color: var(--navy);
+}
+.clock-quarters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.clock-quarters [data-pen-button][data-size] {
+  --paper: transparent;
+  --paper-outline: transparent;
+  padding: 0;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.clock-quarters [data-pen-button][aria-pressed='true'] {
+  --paper: #cef0fb;
+  --paper-outline: var(--pencil-blue);
+}
+.clock-error {
+  color: var(--raspberry);
+  font-size: 0.94rem;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.28;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: opacity 160ms ease 70ms;
+}
+.clock-error:empty {
+  opacity: 0;
+}
+.clock-actions {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 6px;
+}
+.clock-actions [data-pen-button][data-size] {
+  padding-inline: 5px;
+}
+/* The minute sheet has no spare margin outside the confirm button. */
+.clock-actions .ink-rays {
+  inset-inline: 16px;
+  --ray-width: 7px;
+  --ray-height: 22px;
+  --weight: 5.3;
+  --travel: 1.5px;
+  color: #b6ecff;
+}
+@container (width < 14.5rem) {
+  .clock-actions .ink-rays > svg {
+    display: none;
+  }
+}
+@media (max-height: 360px) {
+  .clock-row .clock-column [data-pen-button] {
+    height: 34px;
+  }
+  .clock-controls {
+    row-gap: 3px;
+  }
+}

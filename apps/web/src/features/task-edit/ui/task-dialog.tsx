@@ -21,14 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from '@/shared/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/shared/ui/field'
 import { Input } from '@/shared/ui/input'
 import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
@@ -44,6 +37,7 @@ import {
 
 import { TaskReminder } from './task-reminder'
 import { TaskSteps } from './task-steps'
+import { TaskSketch } from './task-sketch'
 
 const priorityHatch = {
   low: 'm9 10 2.4-4.1',
@@ -130,13 +124,15 @@ export function TaskDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="task-editor">
-        <DialogHeader>
-          <DialogTitle>{task ? 'Редактирование' : 'Новая задача'}</DialogTitle>
+        <DialogHeader className="task-heading">
+          <TaskSketch />
+          <DialogTitle>{task ? 'Правка задачи' : 'Новая задача'}</DialogTitle>
           <DialogDescription className="task-scope">
             {groupId ? (
               <>
                 <Users />
-                <span>Видна всем участникам группы{group && ' «' + group.name + '»'}</span>
+                <span>Видна всей группе</span>
+                {group && <span className="task-group-name">«{group.name}»</span>}
               </>
             ) : (
               <>
@@ -194,7 +190,7 @@ export function TaskDialog({
                     descriptionId={fieldState.invalid ? 'task-deadline-error' : undefined}
                     value={field.value}
                     onChange={field.onChange}
-                    placeholder="Без срока"
+                    placeholder="Выбрать дату"
                     defaultTime="18:00"
                     invalid={fieldState.invalid}
                     clearable
@@ -289,7 +285,6 @@ export function TaskDialog({
                   )}
                 </div>
 
-                <FieldSeparator />
                 <TaskReminder form={form} />
               </FieldGroup>
             </Disclosure>

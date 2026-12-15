@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { familyJoinSchema, INVITE_CODE_LENGTH } from '@balance/contracts'
-import { familyApi, familyKeys, useActiveGroupStore } from '@/entities/family-group'
+import { InviteLetter, familyApi, familyKeys, useActiveGroupStore } from '@/entities/family-group'
 import { Button, SubmitButton } from '@/shared/ui/button'
 import {
   Dialog,
@@ -30,7 +30,11 @@ export function JoinGroupDialog() {
     onSuccess: (group) => {
       setOpen(false)
       setActiveGroupId(group.id)
-      toast.success(`Вы вступили в группу «${group.name}»`)
+      toast.success(
+        <>
+          Вы вступили в группу <span className="receipt-subject">«{group.name}»</span>
+        </>,
+      )
       void queryClient.invalidateQueries({ queryKey: familyKeys.all })
     },
   })
@@ -60,10 +64,13 @@ export function JoinGroupDialog() {
           </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="family-reply sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Вступить в группу</DialogTitle>
-          <DialogDescription>Попросите код у одного из участников группы.</DialogDescription>
+          <DialogDescription>
+            <InviteLetter copied={valid} />
+            Попросите код у одного из участников группы.
+          </DialogDescription>
         </DialogHeader>
         <form
           noValidate

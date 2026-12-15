@@ -1,53 +1,11 @@
+import { printHatch } from '@/shared/lib/motion'
+import hatchFront from './hatch-front.png?inline'
+
 // Reuse the demo's actual pencil paths, including the unequal distances between the strokes.
 export function PaperInk() {
   return (
     <svg className="paper-ink" width="0" height="0" aria-hidden="true">
       <defs>
-        <g id="project-bristles" fill="none" stroke="currentColor" strokeLinecap="round">
-          <path
-            strokeWidth="3.5"
-            d="M-8 48Q27 18 68 1M-4 71Q47 27 104-1M2 87Q48 45 135-2M-5 108Q57 53 153 6M447 129Q510 85 606 61M477 134Q535 95 609 80M512 132Q565 105 610 99"
-          />
-          <path
-            strokeWidth="1.5"
-            d="M-6 37Q33 8 48-1M-4 83Q61 25 111 2M14 113Q61 66 103 47M425 132Q522 64 607 51M471 119Q544 77 605 68M537 133Q569 116 608 109"
-          />
-        </g>
-        <pattern
-          id="project-active-fill"
-          width="1"
-          height="1"
-          viewBox="0 0 600 130"
-          preserveAspectRatio="none"
-        >
-          <rect width="600" height="130" fill="#135780" />
-          <use href="#project-bristles" color="#acdff1" opacity=".27" />
-        </pattern>
-        <pattern id="project-next-fill" width="1" height="1" viewBox="0 0 600 130" preserveAspectRatio="none">
-          <rect width="600" height="130" fill="#c4e8f8" />
-          <use href="#project-bristles" color="#468aa8" opacity=".27" />
-        </pattern>
-        <pattern
-          id="project-later-fill"
-          width="1"
-          height="1"
-          viewBox="0 0 600 130"
-          preserveAspectRatio="none"
-        >
-          <rect width="600" height="130" fill="#edf3f4" />
-          <use href="#project-bristles" color="#759aa8" opacity=".23" />
-        </pattern>
-        <pattern id="project-done-fill" width="1" height="1" viewBox="0 0 600 130" preserveAspectRatio="none">
-          <rect width="600" height="130" fill="#d5eee1" />
-          <use href="#project-bristles" color="#57927b" opacity=".25" />
-        </pattern>
-        <linearGradient id="menu-pencil" x2="95%" y2="60%">
-          <stop stopColor="#6f9fb4" />
-          <stop offset=".23" stopColor="#b6d6e0" />
-          <stop offset=".51" stopColor="#8cb7c8" />
-          <stop offset=".84" stopColor="#b2d2df" />
-          <stop offset="1" stopColor="#6996a8" />
-        </linearGradient>
         <g id="hover-hatch-lines">
           <g fill="currentColor">
             <path opacity=".5" d="M4 1C2.5 20 3.4 41 5.2 60q1.2 13-.2 21C5.4 64 2.2 50 1.7 31Q1.2 12 4 1Z" />
@@ -98,6 +56,10 @@ export function PaperInk() {
         <pattern id="hover-hatch-light" href="#hover-hatch">
           <use href="#hover-hatch-strokes" color="#fff" opacity=".32" />
         </pattern>
+        <pattern id="hover-hatch-chalk" href="#hover-hatch">
+          <use href="#hover-hatch-ground" fill="#ffffff" opacity=".18" />
+          <use href="#hover-hatch-strokes" color="#fff" opacity=".33" />
+        </pattern>
         <pattern id="hover-hatch-running" href="#hover-hatch">
           <use href="#hover-hatch-ground" fill="#135780" />
           <use href="#hover-hatch-strokes" color="#fff" opacity=".32" />
@@ -110,10 +72,18 @@ export function PaperInk() {
           <use href="#hover-hatch-ground" fill="#e7f8ef" />
           <use href="#hover-hatch-strokes" color="#6b9882" />
         </pattern>
-        <radialGradient id="hover-hatch-front">
-          <stop offset=".86" stopColor="#fff" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
+        {/* Only the soft edge is precomputed. At each pixel centre of the 256px
+            disc, alpha = clamp((1 - radius) / .14, 0, 1). The pencil stays vector. */}
+        {printHatch ? (
+          <pattern id="hover-hatch-front" width="1" height="1" patternContentUnits="objectBoundingBox">
+            <image width="1" height="1" href={hatchFront} />
+          </pattern>
+        ) : (
+          <radialGradient id="hover-hatch-front">
+            <stop offset=".86" stopColor="#fff" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+        )}
         <filter id="ink-edge" x="-10%" y="-20%" width="120%" height="140%" colorInterpolationFilters="sRGB">
           <feTurbulence
             type="fractalNoise"
@@ -143,6 +113,12 @@ export function PaperInk() {
         </pattern>
         <pattern id="add-hatch" href="#hover-hatch">
           <use href="#hover-hatch-strokes" color="#68b4cd" />
+        </pattern>
+        <pattern id="income-hatch" href="#hover-hatch">
+          <use href="#hover-hatch-strokes" color="#46a68a" />
+        </pattern>
+        <pattern id="expense-hatch" href="#hover-hatch">
+          <use href="#hover-hatch-strokes" color="#dc7393" />
         </pattern>
         <radialGradient id="add-hatch-fade">
           <stop offset=".18" stopColor="#fff" />

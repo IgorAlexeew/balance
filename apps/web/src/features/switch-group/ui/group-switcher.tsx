@@ -1,6 +1,6 @@
 import { captureMotion } from '@/shared/lib/motion'
 import { useState, type ComponentProps } from 'react'
-import { ChevronDown, Plus, User, Users, Check, RotateCcw } from '@/shared/ui/pen-icons'
+import { ChevronDown, ChevronRight, Plus, User, Users, Check, RotateCcw } from '@/shared/ui/pen-icons'
 import { useNavigate } from 'react-router'
 import { useActiveGroup } from '@/entities/family-group'
 import { routes } from '@/shared/config'
@@ -9,7 +9,7 @@ import { PaperSurface } from '@/shared/ui/paper-surface'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
 /** The chosen family remains the current scope while the list of names is loading. */
-export function GroupButton(props: ComponentProps<'button'>) {
+export function GroupButton({ inMenu, ...props }: ComponentProps<'button'> & { inMenu?: boolean }) {
   const { group, groupId } = useActiveGroup()
   const name = groupId ? (group?.name ?? 'Семья') : 'Личное'
   const Icon = groupId ? Users : User
@@ -18,7 +18,7 @@ export function GroupButton(props: ComponentProps<'button'>) {
       <PaperSurface seed="scope" />
       <Icon />
       <InkText>{name}</InkText>
-      <ChevronDown />
+      {inMenu ? <ChevronRight /> : <ChevronDown />}
     </button>
   )
 }

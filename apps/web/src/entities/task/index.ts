@@ -10,3 +10,4 @@ export {
 } from './lib/labels'
 export { PriorityChip } from './ui/priority-chip'
 export { clock, duration, remainingSeconds, planSteps, stepPhase, stepLabel } from './lib/steps'
+export { findTasks } from './lib/search'

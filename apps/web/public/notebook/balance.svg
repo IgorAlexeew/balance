@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#fff" d="M0 0H100V100H0Z"/>
+  <path fill="#cff1ff" d="M0 0H44C33 7 20 4 0 25Z"/>
+  <path fill="#afe4f8" d="M0 0H32Q17 5 0 19"/>
+  <path fill="#ffdfeb" d="M100 0H61C73 9 87 7 100 24"/>
+  <path fill="#ffcddd" d="M100 0H73Q90 5 100 17"/>
+  <path fill="none" d="M8 13Q13 9 19 8M22 7 24 6" stroke="#94cee4" stroke-width=".66"/>
+  <path d="M88 13Q94 16 99 21m-7-8 3 2" stroke="#ef9caf" stroke-width=".7"/>
+  <path fill="#ffe1ea" d="M0 77C7 80 22 94 52 93C29 98 18 91 0 90"/>
+  <path fill="#ffc3d5" d="M0 83C9 89 22 92 32 92L0 97Z"/>
+  <path fill="#cbf0fd" d="M100 74C89 80 78 91 51 93L100 97Z"/>
+  <path fill="#98d9f6" d="M100 81Q85 91 68 92L100 100Z"/>
+  <path d="M-1 90Q22 94 49 93T101 89V102H-1Z" fill="#eaf4f5" stroke="#93c2da" stroke-width=".52"/>
+  <path fill="none" d="M12 93q5 1 10 1m3 0h3m49 0q8 0 11-2" stroke="#80c2d8" stroke-width=".66"/>
+  <g transform="translate(13.46 18.5) scale(1.26)">
+    <g id="sunrise" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path fill="#b9e8fa" d="M1 34Q7 24 24 28Q45 21 55 31C61 46 31 52 10 46Q0 42 1 34Z"/>
+      <path d="M15 28C11 5 45 4 43 29" fill="#ff839b" stroke="#164766" stroke-width="2.8"/>
+      <path d="m21 19q2-4 8-4" stroke="white" stroke-width="2.8"/>
+      <path d="m31 25 6-7m-2 8 4-5" stroke="#bc3957" stroke-width="1.7"/>
+      <path d="M8 21Q3 19 2 17M15 12 11 7M27 6l-.3-4M39 10l4-6M48 18l6-3" stroke="#ec5275" stroke-width="3.2"/>
+      <path d="M4 33Q12 23 29 28Q43 33 54 25Q52 36 42 41Q24 47 4 42Z" fill="#43b4e7"/>
+      <path d="M3 32C20 16 31 41 54 25M7 39C23 27 33 50 51 35M17 46C26 43 29 51 42 45" stroke="#144c6b" stroke-width="3.8"/>
+    </g>
+  </g>
+</svg>

@@ -1,9 +1,9 @@
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
-import { taskKeys, useTasks } from '@/entities/task'
+import { findTasks, taskKeys, useTasks } from '@/entities/task'
 import { TaskDialog } from '@/features/task-edit'
 import { LoadingTasks, NotebookList, TaskPlaceholder, TaskWorkspace } from '@/widgets/task-list'
 import { animateUnlessReduced } from '@/shared/lib/motion'
@@ -11,7 +11,12 @@ import { dialogTriggerProps, useDialogState } from '@/shared/lib/use-dialog-stat
 import { Button } from '@/shared/ui/button'
 import { PageHeading } from '@/shared/ui/notebook'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { useMediaQuery } from '@/shared/lib/use-media-query'
+import { TaskMark } from './task-mark'
+import { TaskSearch } from './task-search'
 import { useTaskFilter } from './use-task-filter'
+
+const wideIndex = window.matchMedia('(min-width: 965px)')
 
 const filters: Record<TaskFilter, { label: string; title: string; hint: string }> = {
   all: {
@@ -39,7 +44,11 @@ function TaskResults({
   groupId,
   onEdit,
   onReady,
+  search,
+  clearSearch,
 }: {
+  search: string
+  clearSearch: () => void
   onReady?: () => void
   filter: TaskFilter
   groupId: string | null
@@ -59,11 +68,38 @@ function TaskResults({
       </TaskPlaceholder>
     )
   if (query.isPending) return <LoadingTasks />
-  if (query.data.length)
-    return <NotebookList key={groupId ?? 'personal'} tasks={query.data} onEdit={onEdit} />
+  const { tasks, matchingSteps } = findTasks(query.data, search)
+  if (tasks.length) {
+    return (
+      <>
+        {search && (
+          <p className="sr-only" role="status">
+            Найдено задач — {tasks.length}
+          </p>
+        )}
+        <NotebookList tasks={tasks} matchingSteps={matchingSteps} onEdit={onEdit} />
+      </>
+    )
+  }
+  if (search)
+    return (
+      <TaskPlaceholder
+        scene="missing"
+        title="Совпадений нет"
+        hint={
+          filter === 'all'
+            ? 'Проверьте название задачи или подзадачи.'
+            : 'Попробуйте другое слово или выберите «Все».'
+        }
+      >
+        <Button variant="outline" onClick={clearSearch}>
+          Очистить поиск
+        </Button>
+      </TaskPlaceholder>
+    )
 
   return (
-    <TaskPlaceholder {...filters[filter]} checked={filter === 'overdue'}>
+    <TaskPlaceholder {...filters[filter]} scene={filter}>
       {(filter === 'all' || filter === 'todo') && (
         <Button {...dialogTriggerProps} variant="outline" onClick={() => onEdit()}>
           <Plus />
@@ -75,8 +111,24 @@ function TaskResults({
 }
 
 export function TasksPage() {
-  const { filter, select } = useTaskFilter()
   const { groupId, group } = useActiveGroup()
+  return (
+    <TaskIndex
+      key={groupId}
+      groupId={groupId}
+      scope={groupId ? (group?.name ?? 'Задачи семьи') : 'Личные задачи'}
+    />
+  )
+}
+
+function TaskIndex({ groupId, scope }: { groupId: string | null; scope: string }) {
+  const { filter, select } = useTaskFilter()
+  const wide = useMediaQuery(wideIndex)
+  const [search, setSearch] = useState('')
+  const clearSearch = () => {
+    setSearch('')
+    document.getElementById('find-task')?.focus()
+  }
   const busy = useIsFetching({ queryKey: taskKeys.list(filter, groupId ?? 'personal') }) > 0
   const dialog = useDialogState<TaskDTO>()
   const create = () => dialog.openWith()
@@ -117,20 +169,23 @@ export function TasksPage() {
 
   return (
     <div className="task-index">
-      <PageHeading title="Задачи" scope={groupId ? (group?.name ?? 'Задачи семьи') : 'Личные задачи'}>
+      <PageHeading title="Задачи" scope={scope}>
         <Button {...dialogTriggerProps} onClick={create}>
           <Plus />
           Новая задача
         </Button>
       </PageHeading>
-      <Tabs value={filter} onValueChange={changeFilter}>
-        <TabsList aria-label="Статус задач">
-          {TASK_FILTERS.map((f) => (
-            <TabsTrigger key={f} value={f}>
-              {filters[f].label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <Tabs value={filter} onValueChange={changeFilter} orientation={wide ? 'vertical' : 'horizontal'}>
+        <div className="task-guide">
+          <TaskSearch value={search} change={setSearch} />
+          <TabsList aria-label="Статус задач">
+            {TASK_FILTERS.map((f) => (
+              <TabsTrigger key={f} value={f} mark={<TaskMark status={f} />}>
+                {filters[f].label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
         <div
           ref={results}
           className="task-results"
@@ -144,6 +199,8 @@ export function TasksPage() {
             <TabsContent key={f} value={f} inert={f !== filter} aria-busy={f === filter && busy}>
               <TaskResults
                 onReady={f === filter ? revealResults : undefined}
+                search={search.trim()}
+                clearSearch={clearSearch}
                 filter={f}
                 groupId={groupId}
                 onEdit={dialog.openWith}

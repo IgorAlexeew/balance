@@ -1,3 +1,5 @@
+import { drawOnView } from '@/shared/lib/motion'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 import { Disclosure } from '@/shared/ui/disclosure'
 import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
@@ -21,7 +23,8 @@ export function MonthBudget({ groupId }: { groupId: string | null }) {
   const dialog = useDialogState<TransactionDTO>()
   const data = summary.data
   return (
-    <section className="paper money" aria-label="Бюджет на месяц">
+    <section ref={drawOnView} className="paper money" aria-label="Бюджет на месяц">
+      <PaperEdges page="money" />
       <div className="money-heading">
         <h2>
           <PageLink to={routes.budget}>

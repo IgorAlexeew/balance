@@ -26,9 +26,12 @@ async function colors(page, image, points) {
 async function checkPencil(menu) {
   const page = menu.page()
   const { x, y, width } = await menu.boundingBox()
-  const clip = { x: x + width * 0.3, y: y - 3, width: width * 0.4, height: 9 }
+  // The new paper has its crest at 4.5 ± 3.6 CSS px. A compact listbox
+  // keeps the original 1.15 px inset. Sample the full stroke in either case.
+  const sheet = await menu.locator(':scope > .paper-surface .note-edges').count()
+  const clip = { x: x + width * 0.3, y: y - (sheet ? 0 : 3), width: width * 0.4, height: 10 }
   const points = Array.from({ length: 15 }, (_, i) =>
-    Array.from({ length: 18 }, (_, j) => [(i + 0.5) / 15, (j + 0.5) / 18]),
+    Array.from({ length: 20 }, (_, j) => [(i + 0.5) / 15, (j + 0.5) / 20]),
   )
   const pixels = await colors(page, await page.screenshot({ clip }), points.flat())
   const edge = points.map((column, i) => {
@@ -41,8 +44,65 @@ async function checkPencil(menu) {
   )
 }
 
+// Capture the temporary drawing before it is erased. Its HTML controls must
+// be inert, but the SVG still needs its local clipping path and outline.
+async function checkProfileExit(page) {
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const sheet = document.querySelector('.profile-menu[data-menu-exit]')
+      if (!sheet) return
+      observer.disconnect()
+      const corner = sheet.querySelector('.note-edges')
+      const mask = corner.parentElement.querySelector('clipPath')
+      const outline = corner.parentElement.querySelector('.paper-face')
+      const control = sheet.querySelector('.cover-choices [data-slot="select-trigger"]')
+      window.profileExit = {
+        inert: sheet.inert,
+        clipped: corner.getAttribute('clip-path') === 'url(#' + mask.id + ')',
+        linked: mask.querySelector('use').getAttribute('href') === '#' + outline.id,
+        border: getComputedStyle(control).getPropertyValue('--paper-outline').trim(),
+      }
+    })
+    observer.observe(document.body, { childList: true })
+  })
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => window.profileExit)
+  assert.deepEqual(await page.evaluate(() => window.profileExit), {
+    inert: true,
+    clipped: true,
+    linked: true,
+    border: 'transparent',
+  })
+}
+
+async function checkYearMenu(page) {
+  const date = page.locator('.task-editor .date-box button').first()
+  await date.click()
+  const year = page.getByRole('combobox', { name: 'Год' })
+  await year.click()
+  const chosen = page.locator('.calendar-options [data-state="checked"]:focus')
+  await chosen.waitFor()
+  const state = await chosen.evaluate((item) => {
+    const list = item.closest('[data-slot="select-viewport"]').getBoundingClientRect()
+    const box = item.getBoundingClientRect()
+    return { offset: box.y + box.height / 2 - list.y - list.height / 2, year: Number(item.textContent) }
+  })
+  assert.ok(Math.abs(state.offset) < 3, 'Years on both sides of the current selection are visible')
+  await page.keyboard.press('ArrowDown')
+  await page
+    .getByRole('option', { name: String(state.year + 1), exact: true })
+    .and(page.locator(':focus'))
+    .waitFor()
+  await page.keyboard.press('Escape')
+  await year.and(page.locator(':focus')).waitFor()
+  assert.equal(Number(await year.textContent()), state.year)
+  await page.keyboard.press('Escape')
+  await page.locator('.task-editor .date-box button:focus').waitFor()
+}
+
 export async function checkPalette(page) {
   await page.setViewportSize({ width: 1366, height: 900 })
+  await page.waitForFunction(() => document.querySelector('.nb-brand svg use')?.getBBox().width > 49)
   const button = (name) => page.getByRole('button', { name, exact: true })
   await page.mouse.move(1, 1)
   const week = page.getByRole('region', { name: 'Неделя' })
@@ -63,6 +123,18 @@ export async function checkPalette(page) {
   const add = button('Новая задача').first()
   await add.hover()
   await page.waitForTimeout(400)
+  const inside = await add.evaluate((el) => {
+    const sheet = el.closest('.today').getBoundingClientRect()
+    const mark = el.querySelector('.corner-stroke').getBoundingClientRect()
+    return (
+      mark.left > sheet.left &&
+      mark.top > sheet.top &&
+      mark.right < sheet.right &&
+      mark.bottom < sheet.bottom &&
+      getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'
+    )
+  })
+  assert.ok(inside, 'The plus uses only the clipped pencil strokes inside its page')
   const plus = await colors(page, await add.screenshot(), [
     [0.5, 0.39],
     [0.61, 0.5],
@@ -91,7 +163,7 @@ export async function checkPalette(page) {
   await page.waitForTimeout(360)
   await checkPencil(page.getByRole('listbox'))
   await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await checkProfileExit(page)
 
   assert.ok(
     plus.every(([r, , b]) => b - r > 40),
@@ -110,6 +182,7 @@ export async function checkPalette(page) {
   await add.click()
   const form = page.getByRole('dialog', { name: 'Новая задача' })
   await form.waitFor()
+  await checkYearMenu(page)
   await page.keyboard.press('Tab')
   await page.keyboard.press('Escape')
   await form.waitFor({ state: 'detached' })

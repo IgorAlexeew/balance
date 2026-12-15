@@ -5,14 +5,43 @@ import { REMINDER_TYPES } from '@balance/contracts'
 import { describeOffset, describeWeekdays, REMINDER_TYPE_LABELS } from '@/entities/task'
 import { fmtDateTime, WEEKDAY_FULL, WEEKDAY_SHORT } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
+import { DateCircle } from '@/shared/ui/calendar'
 import { DateTimePicker } from '@/shared/ui/date-picker'
 import { Field, FieldDescription, FieldError, FieldTitle, FieldLabel } from '@/shared/ui/field'
-import { Input } from '@/shared/ui/input'
-import { BellRing } from '@/shared/ui/pen-icons'
+import { TimePicker } from '@/shared/ui/time-picker'
+import { BellRing, CalendarDays, Clock, RefreshCw, Sun } from '@/shared/ui/pen-icons'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { DEFAULT_TIME, NO_REMINDER, type TaskFormValues } from '../model/task-form'
 
 const OFFSET_PRESETS = ['15', '30', '60', '120', '240', '1440', '2880', '10080']
+
+function ReminderIcon({ type }: { type: TaskFormValues['reminder']['type'] }) {
+  switch (type) {
+    case 'morning':
+      return <Sun />
+    case 'daily':
+      return <RefreshCw />
+    case 'weekly':
+      return <CalendarDays />
+    case 'at_deadline':
+      return <BellRing />
+    case 'once':
+      return <Clock />
+    case 'before':
+      return (
+        <Clock>
+          <path d="M3 5.7Q5 3 8 1.8M2.9 5.7l-.3-3.8M3 5.7l3.8.4" stroke="#cf3d62" strokeWidth="2.3" />
+        </Clock>
+      )
+    default:
+      return (
+        <BellRing>
+          <path d="M3 3.2l18 17.4" stroke="white" strokeWidth="4.3" />
+          <path d="M3 3.2l18 17.4" stroke="currentColor" strokeWidth="2.3" />
+        </BellRing>
+      )
+  }
+}
 
 function reminderHint(r: TaskFormValues['reminder']): string | null {
   switch (r.type) {
@@ -59,10 +88,7 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
         control={form.control}
         render={({ field }) => (
           <Field>
-            <FieldLabel htmlFor="task-reminder">
-              <BellRing className="size-4 text-primary" />
-              Напоминание
-            </FieldLabel>
+            <FieldLabel htmlFor="task-reminder">Напоминание</FieldLabel>
             <Select
               value={field.value}
               onValueChange={(v) => {
@@ -80,10 +106,14 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent aria-label="Напоминание">
-                <SelectItem value={NO_REMINDER}>Без напоминания</SelectItem>
+              <SelectContent className="reminder-menu" aria-label="Напоминание">
+                <SelectItem value={NO_REMINDER} textValue="Без напоминания">
+                  <ReminderIcon type={NO_REMINDER} />
+                  Без напоминания
+                </SelectItem>
                 {REMINDER_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
+                  <SelectItem key={t} value={t} textValue={REMINDER_TYPE_LABELS[t]}>
+                    <ReminderIcon type={t} />
                     {REMINDER_TYPE_LABELS[t]}
                   </SelectItem>
                 ))}
@@ -155,6 +185,7 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
                           if (!hint) revealOptions()
                         }}
                       >
+                        <DateCircle selected={active} />
                         {label}
                       </Button>
                     )
@@ -171,13 +202,12 @@ export function TaskReminder({ form }: { form: UseFormReturn<TaskFormValues> }) 
             name="reminder.time"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
+              <Field className="reminder-time" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="task-reminder-time">Время</FieldLabel>
-                <Input
+                <TimePicker
                   {...field}
                   id="task-reminder-time"
                   aria-describedby={fieldState.invalid ? 'task-time-error' : undefined}
-                  type="time"
                   aria-invalid={fieldState.invalid}
                 />
                 <FieldError id="task-time-error" errors={[fieldState.error]} />

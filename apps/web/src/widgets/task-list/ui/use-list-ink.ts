@@ -90,8 +90,8 @@ export function useListInk<T extends HTMLElement>(items: readonly { id: string }
   return ref
 }
 
-// The unpainted area grows from the real tick. The two sides of the
-// moving edge carry the same words, in white on blue and green on mint.
+// The unpainted area grows from the real tick. Keep the old paper and
+// lettering on the far side of the moving edge until the ink reaches it.
 const rim = Array.from({ length: 97 }, (_, index) => {
   const phase = ((index % 96) * Math.PI) / 48
   const spread = 1 + 0.038 * Math.sin(phase * 5) + 0.019 * Math.cos(phase * 13) + 0.014 * Math.sin(phase * 39)
@@ -105,11 +105,12 @@ function inkEdge(x: number, y: number, radius: number) {
   return `polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,${edge})`
 }
 
-export function useCompletionInk(article: RefObject<HTMLElement | null>, done: boolean, open: boolean) {
-  const last = useRef(done)
+export function useCompletionInk(article: RefObject<HTMLElement | null>, tone: string, open: boolean) {
+  const last = useRef(tone)
   useLayoutEffect(() => {
-    if (last.current === done) return
-    last.current = done
+    const previous = last.current
+    last.current = tone
+    if ((previous === 'done') === (tone === 'done')) return
     const task = article.current!
     if (!open || !pageMotion.matches || task.closest('[inert]') || task.querySelector('.step-editor')) return
     const tick = task.querySelector('[role="checkbox"]')
@@ -122,7 +123,7 @@ export function useCompletionInk(article: RefObject<HTMLElement | null>, done: b
     const radius = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y))
     const layer = document.createElement('div')
     layer.className = 'completion-ink'
-    layer.dataset.tone = done ? 'active' : 'done'
+    layer.dataset.tone = previous
     layer.inert = true
     layer.setAttribute('aria-hidden', 'true')
     layer.append(
@@ -154,5 +155,5 @@ export function useCompletionInk(article: RefObject<HTMLElement | null>, done: b
       wipe.cancel()
       erase()
     }
-  }, [article, done, open])
+  }, [article, tone, open])
 }

@@ -1,16 +1,16 @@
 import { lazy, Suspense, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Sparkles } from '@/shared/ui/pen-icons'
+import { RotateCcw, Sparkles } from '@/shared/ui/pen-icons'
 import { useAppConfig } from '@/entities/session'
 import { transactionApi } from '@/entities/transaction'
-import { monthTitle } from '@/shared/lib/format'
+import { formatMoney, monthTitle } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Spinner } from '@/shared/ui/spinner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 
 const Markdown = lazy(() => import('react-markdown'))
 
-function ReportDraft() {
+function ReportDraft({ interrupted = false }: { interrupted?: boolean }) {
   return (
     <svg
       className="analysis-draft"
@@ -30,13 +30,21 @@ function ReportDraft() {
       />
       <path fill="#fffdf8" d="M21 21Q19 13 30 12l71 1q8 1 7 11l1 45q0 8-7 8l-75 1q-7 0-7-8Z" />
       <path stroke="#b4d8e5" strokeWidth="1.6" d="m31 32 68 .3M30 49h68m-67 16 67-.7" />
-      <path
-        className="draft-line"
-        stroke="#a02f53"
-        strokeWidth="3.5"
-        pathLength="1"
-        d="M31 57L51 44 70 50 96 28"
-      />
+      {interrupted ? (
+        <g>
+          <path stroke="#a02f53" d="M31 57L48 46 56 50M78 40l18-12" />
+          <path fill="#ffda84" d="M65 39C53 41 45 68 65 70S89 38 65 39Z" />
+          <path pathLength="1" className="draft-warning" strokeWidth="3.5" d="M67 47 66 56M66 62l-.1.5" />
+        </g>
+      ) : (
+        <path
+          className="draft-line"
+          stroke="#a02f53"
+          strokeWidth="3.5"
+          pathLength="1"
+          d="M31 57L51 44 70 50 96 28"
+        />
+      )}
       <g className="draft-pencil">
         <g transform="translate(96 28) rotate(50)">
           <path fill="#c6f2de" d="m0 0-6-12v-28q0-7 6-7 6 0 6 7l.3 28Z" />
@@ -88,10 +96,12 @@ export function AiAnalysisButton({
   month,
   groupId,
   disabled,
+  spent,
 }: {
   month: string
   groupId: string | null
   disabled?: boolean
+  spent: number
 }) {
   const { data: config } = useAppConfig()
   const [open, setOpen] = useState(false)
@@ -120,7 +130,16 @@ export function AiAnalysisButton({
         <DialogContent className="budget-analysis sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>ИИ-анализ покупок</DialogTitle>
-            <DialogDescription>{monthTitle(month)} · В ответе могут быть неточности.</DialogDescription>
+            <DialogDescription>
+              <span className="analysis-period">
+                {monthTitle(month)}{' '}
+                <strong>
+                  <span className="sr-only">Расходы </span>
+                  {formatMoney(spent)}
+                </strong>
+              </span>
+              В ответе могут быть неточности.
+            </DialogDescription>
           </DialogHeader>
           {analysis.isPending ? (
             <ReportProgress />
@@ -130,9 +149,10 @@ export function AiAnalysisButton({
             </Suspense>
           ) : (
             <div className="analysis-progress">
+              <ReportDraft interrupted />
               <p role="alert">{analysis.error?.message ?? 'Не удалось получить анализ.'}</p>
               <Button variant="outline" onClick={() => analysis.mutate()}>
-                Повторить
+                <RotateCcw /> Повторить
               </Button>
             </div>
           )}

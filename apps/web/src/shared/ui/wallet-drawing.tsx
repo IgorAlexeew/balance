@@ -5,7 +5,7 @@ function Note() {
     <>
       <path d="M1 4Q1 1 4 1L41 2Q44 2 44 5L43 69H1Z" fill="#9debc5" stroke="#154969" strokeWidth="3" />
       <path d="M7 47 7 12Q12 11 12 7l19 .6q1 5 7 5L37 53" stroke="#2b9a78" strokeWidth="2" />
-      <path d="M10 26q.7-12.4 13-12C40 14 40 40 22 40 10 38 10 26" fill="#2caa80" />
+      <path d="M10 26q.7-12.4 13-12C40 14 40 40 22 40Q10 38 10 26Z" fill="#2caa80" />
       <path
         d="M20.1 34.6 20 19.3Q30.3 18 29.5 23.8Q29.4 27.1 16.8 27.1m.2 3.9h8.3"
         stroke="white"

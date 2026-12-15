@@ -1,6 +1,5 @@
-import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
-import { Disclosure } from '@/shared/ui/disclosure'
 import { Fragment, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { PageBreak } from '@/shared/ui/paper-edge'
 import {
   addDays,
   addMonths,
@@ -18,16 +17,19 @@ import { ru } from 'date-fns/locale'
 import type { CalendarEventDTO } from '@balance/contracts'
 import { EVENT_COLOR_CLASSES, useEvents } from '@/entities/event'
 import { useTasks } from '@/entities/task'
-import { fmtDate, fmtTime, fmtDayMonth, WEEKDAY_SHORT } from '@/shared/lib/format'
-import { animateUnlessReduced } from '@/shared/lib/motion'
-import { InkText } from '@/shared/ui/ink-text'
+import { fmtDate, fmtTime, WEEKDAY_SHORT } from '@/shared/lib/format'
+import { usePenStroke } from '@/shared/ui/use-pen-stroke'
+import { animateUnlessReduced, pageMotion } from '@/shared/lib/motion'
+import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
+import { Disclosure } from '@/shared/ui/disclosure'
 import { MonthSwitcher } from '@/shared/ui/month-switcher'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
-import { ChevronDown, Pencil, Plus } from '@/shared/ui/pen-icons'
+import { ChevronDown, Pencil, Plus, RefreshCw } from '@/shared/ui/pen-icons'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { buildAgenda, type AgendaDay } from '../model/agenda'
 import { AgendaRecords } from './agenda-records'
-import { Datebook, DayNumber, DayMarks } from './datebook'
+import { AgendaHeading, FreeDay } from './agenda-heading'
+import { DayNumber, DayMarks } from './datebook'
 
 const week = { weekStartsOn: 1 } as const
 const lastEventTime = Date.UTC(9999, 11, 31, 23, 59, 59, 999)
@@ -63,22 +65,31 @@ function timeRange(event: CalendarEventDTO, includeDate = false) {
   return when(event.start) + ' – ' + when(event.end)
 }
 
-function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () => void }) {
+function AgendaEvent({
+  event,
+  onOpen,
+  monthly = false,
+}: {
+  event: CalendarEventDTO
+  onOpen: () => void
+  monthly?: boolean
+}) {
   return (
     <button
       type="button"
       {...dialogTriggerProps}
-      className="agenda-event"
+      className={monthly ? 'month-event' : 'agenda-event'}
       data-color={event.color}
+      data-range={monthly || !isSameDay(event.start, event.end) || undefined}
       onClick={onOpen}
     >
       <PaperSurface seed={event.id} />
       <i className="event-slash" style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }} />
-      <span>
-        <span className="event-schedule">{timeRange(event)}</span>
+      <span className="event-name">
         <b>{event.title}</b>
-        {event.groupId && event.userName && <small>{event.userName}</small>}
+        {!monthly && event.groupId && event.userName && <small>{event.userName}</small>}
       </span>
+      <span className="event-schedule">{timeRange(event, monthly)}</span>
       <Pencil />
     </button>
   )
@@ -86,8 +97,8 @@ function AgendaEvent({ event, onOpen }: { event: CalendarEventDTO; onOpen: () =>
 
 // Ink runs along the printed rules. The dates themselves are already readable
 // and clickable, even if the next PageDown arrives before the brush lifts.
-function ruleMonth(grid: HTMLDivElement, reverse: boolean) {
-  grid.querySelectorAll('.week-rule i').forEach((rule, index) => {
+function ruleMonth(page: HTMLElement, reverse: boolean) {
+  page.querySelectorAll('.week-rule i').forEach((rule, index) => {
     const ink = rule.getAnimations()[0]
     if (ink?.playState === 'running') return
     const front = (x: number) => {
@@ -106,6 +117,19 @@ function ruleMonth(grid: HTMLDivElement, reverse: boolean) {
   })
 }
 
+function WeekdayTitle({ label, chosen }: { label: string; chosen: boolean }) {
+  const stroke = usePenStroke(chosen)
+
+  return (
+    <span>
+      {label}
+      <svg viewBox="0 0 62 12" fill="none" aria-hidden="true">
+        <path {...stroke} stroke="currentColor" strokeWidth="3" strokeLinecap="round" d="M6 7Q28 3 55 5" />
+      </svg>
+    </span>
+  )
+}
+
 function MonthGrid({
   anchor,
   records,
@@ -116,12 +140,12 @@ function MonthGrid({
   onSelect: (date: Date) => void
 }) {
   const moveFocus = useRef(false)
-  const grid = useRef<HTMLDivElement>(null)
+  const page = useRef<HTMLElement>(null)
   const month = format(anchor, 'yyyy-MM')
   const lastMonth = useRef(month)
   useLayoutEffect(() => {
     if (lastMonth.current !== month) {
-      ruleMonth(grid.current!, month < lastMonth.current)
+      ruleMonth(page.current!, month < lastMonth.current)
       lastMonth.current = month
     }
   }, [month])
@@ -132,16 +156,15 @@ function MonthGrid({
   }, [anchor])
 
   return (
-    <section className="month-page" aria-label="Дни месяца">
+    <section ref={page} className="month-page" aria-label="Дни месяца">
       <MonthSwitcher
         month={month}
         onChange={(value) => onSelect(parseISO(value + '-01'))}
         onToday={() => onSelect(new Date())}
       />
       <div className="week-heading" aria-hidden="true">
-        <PaperSurface seed="days" hover={false} />
-        {WEEKDAY_SHORT.map((label) => (
-          <span key={label}>{label}</span>
+        {WEEKDAY_SHORT.map((label, index) => (
+          <WeekdayTitle key={label} label={label} chosen={index === (anchor.getDay() + 6) % 7} />
         ))}
       </div>
       <p className="sr-only" id="day-navigation">
@@ -149,7 +172,6 @@ function MonthGrid({
       </p>
       <div
         className="month-dates"
-        ref={grid}
         data-weeks={records.length / 7}
         role="group"
         aria-label="Выберите день"
@@ -158,13 +180,14 @@ function MonthGrid({
         {records.map((row, i) => {
           const { date, events, tasks } = row
           const current = isSameDay(date, anchor)
+          const outside = !isSameMonth(date, anchor)
           const today = isToday(date)
           return (
             <Fragment key={row.key}>
               <button
                 type="button"
                 data-date={row.key}
-                data-outside={!isSameMonth(date, anchor) || undefined}
+                data-outside={outside || undefined}
                 ref={current ? selectedDay : undefined}
                 tabIndex={current ? 0 : -1}
                 aria-current={today ? 'date' : undefined}
@@ -175,7 +198,17 @@ function MonthGrid({
                   (tasks.length ? ', задач ' + tasks.length : '')
                 }
                 disabled={date.getFullYear() < 1 || date.getFullYear() > 9999}
-                onClick={() => onSelect(date)}
+                onClick={() => {
+                  onSelect(date)
+                  // A neighbouring date can move from the last row to the first.
+                  // Keep the month controls in reach without recentering a visible grid.
+                  if (outside) {
+                    page.current?.scrollIntoView({
+                      block: 'nearest',
+                      behavior: pageMotion.matches ? 'smooth' : 'instant',
+                    })
+                  }
+                }}
                 onKeyDown={(event) => {
                   if (event.altKey || event.metaKey || event.ctrlKey) return
                   const next = keyboardDate(event, date)
@@ -241,17 +274,9 @@ export function CalendarMonth({
   return (
     <div className="planner">
       <MonthGrid anchor={anchor} records={records} onSelect={onSelect} />
-
+      <PageBreak page="calendar" />
       <section className="day-page" aria-label="Планы на день">
-        <header className="agenda-heading">
-          <h2 aria-live="polite">
-            <InkText>{fmtDayMonth(anchor.toISOString())}</InkText>
-            <small>
-              <InkText>{format(anchor, 'EEEE', { locale: ru })}</InkText>
-            </small>
-          </h2>
-          <Datebook date={selected.key} />
-        </header>
+        <AgendaHeading day={selected} />
         <AgendaRecords key={groupId} className="agenda-records" loading={loading}>
           {loading && <Skeleton className="h-16" />}
           {error && (
@@ -271,17 +296,20 @@ export function CalendarMonth({
                   if (tasksQuery.isError) void tasksQuery.refetch()
                 }}
               >
+                <RefreshCw />
                 <BrushLabel>Повторить загрузку</BrushLabel>
               </button>
             </div>
           )}
-          {!error && !loading && !selected.events.length && !selected.tasks.length && (
-            <p className="agenda-empty">На этот день планов нет</p>
-          )}
+          {!error && !loading && !selected.events.length && !selected.tasks.length && <FreeDay />}
           {selected.events.map((event) => (
             <AgendaEvent key={event.id} event={event} onOpen={() => onEventClick(event)} />
           ))}
-          {!!selected.tasks.length && <h3>Сроки задач</h3>}
+          {!!selected.tasks.length && (
+            <h3>
+              <span>Сроки задач</span>
+            </h3>
+          )}
           {selected.tasks.map((task) => (
             <div className="agenda-deadline" key={task.id}>
               <i className="due-mark" aria-hidden="true" />
@@ -312,22 +340,7 @@ export function CalendarMonth({
             </summary>
             <div>
               {monthEvents.map((event) => (
-                <button
-                  type="button"
-                  {...dialogTriggerProps}
-                  key={event.id}
-                  onClick={() => onEventClick(event)}
-                >
-                  <i
-                    className="event-slash"
-                    style={{ backgroundColor: EVENT_COLOR_CLASSES[event.color].hex }}
-                  />
-                  <span>
-                    <b>{event.title}</b>
-                    <small>{timeRange(event, true)}</small>
-                  </span>
-                  <Pencil />
-                </button>
+                <AgendaEvent monthly key={event.id} event={event} onOpen={() => onEventClick(event)} />
               ))}
             </div>
           </Disclosure>

@@ -1,5 +1,6 @@
 import { dialogTriggerProps } from '@/shared/lib/use-dialog-state'
 import { PaperSurface, BrushLabel } from '@/shared/ui/paper-surface'
+import { Button } from '@/shared/ui/button'
 import { useId, useState, useLayoutEffect, useRef } from 'react'
 import { preload } from 'react-dom'
 import { useElapsedStep, useStepActions, useTaskPages } from './use-step-actions'
@@ -16,7 +17,6 @@ import {
 } from '@/entities/task'
 import { TaskDoneCheckbox } from '@/features/task-complete'
 import { DeleteTaskButton } from '@/features/task-delete'
-import { printTaskWashes } from '@/shared/lib/motion'
 import { fmtTime, relativeDay } from '@/shared/lib/format'
 import { Spinner } from '@/shared/ui/spinner'
 import { Sparks } from '@/shared/ui/notebook'
@@ -32,7 +32,9 @@ function NotebookTask({
   tone,
   defaultOpen,
   inAgenda,
+  match,
 }: TaskProps & {
+  match?: string
   tone: 'active' | 'next' | 'later'
   defaultOpen: boolean
   inAgenda: boolean
@@ -61,12 +63,10 @@ function NotebookTask({
   }
   const doneCount = task.steps.filter((s) => s.done).length
   const done = task.status === 'done'
-  useCompletionInk(article, done, expanded)
   const pigment = done ? 'done' : tone
-  const print = inAgenda && !printTaskWashes ? undefined : '/notebook/wash-' + pigment + '.webp'
-  // Keep the print available for resizes. WebKit can otherwise drop the
-  // decoded border between paints, leaving the white tag without its wash.
-  if (print) preload(print, { as: 'image' })
+  useCompletionInk(article, pigment, expanded)
+  // Keep the printed corners decoded in WebKit while resizing the list.
+  preload('/notebook/wash-' + pigment + '.webp', { as: 'image' })
   const deadline = task.deadline && relativeDay(task.deadline) + ', ' + fmtTime(task.deadline)
   return (
     <article
@@ -78,7 +78,10 @@ function NotebookTask({
       data-toggled={toggled || undefined}
     >
       <span className="group-paint" aria-hidden="true">
-        <i />
+        <i className="cover-wash" />
+        <span className="wash-window">
+          <i className="wash-grain" />
+        </span>
       </span>
       <button
         type="button"
@@ -87,24 +90,21 @@ function NotebookTask({
         aria-controls={id}
         onClick={toggle}
       >
-        <span
-          aria-hidden="true"
-          className="cover-wash"
-          style={print ? { borderImageSource: 'url(' + print + ')' } : undefined}
-        >
-          {!print && <PaperSurface seed={task.id + '-wash'} hover={false} />}
-        </span>
         <PaperSurface shape="tag" seed={task.id} />
         <span className="cover-title">
           <strong data-long={task.title.length > 55}>{task.title}</strong>
+          {match && (
+            <span className="found-step">
+              <span>Подзадача</span> {match}
+            </span>
+          )}
           <span className="cover-meta">
-            {task.steps.length > 0 ? (
+            {(task.steps.length > 0 || done) && (
               <span>
-                {doneCount} из {task.steps.length} готово
+                {done && <Check className="cover-check" />}
+                {task.steps.length ? `${doneCount} из ${task.steps.length} готово` : 'Готово'}
               </span>
-            ) : done ? (
-              'Готово'
-            ) : null}
+            )}
             {deadline && (!inAgenda || !task.steps.length) && (
               <span className={isOverdueTask(task) ? 'is-late' : ''}>
                 <Clock3 />
@@ -115,7 +115,7 @@ function NotebookTask({
           </span>
         </span>
         <ChevronDown className="cover-chevron" />
-        {done ? <Check className="cover-check" /> : <Sparks />}
+        {!done && <Sparks />}
       </button>
       <div className="unfold" id={id} inert={!expanded} aria-hidden={!expanded}>
         <div>
@@ -203,7 +203,10 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
             <BrushLabel>{task.steps.length ? 'Все подзадачи' : 'Подзадача'}</BrushLabel>
             {!!task.steps.length && <ArrowRight />}
           </button>
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             {...dialogTriggerProps}
             aria-label={'Редактировать задачу «' + task.title + '»'}
             onClick={() => onEdit(task)}
@@ -211,7 +214,7 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
             <Pencil>
               <PenTrace d="M6.5 21.3Q13 20.7 21 21" />
             </Pencil>
-          </button>
+          </Button>
           <DeleteTaskButton task={task} />
         </div>
         {(date || task.reminder || task.assigneeName || task.groupId || task.priority !== 'medium') && (
@@ -256,7 +259,9 @@ export function NotebookList({
   tasks,
   onEdit,
   focus = false,
+  matchingSteps,
 }: {
+  matchingSteps?: ReadonlyMap<string, string>
   tasks: TaskDTO[]
   onEdit: (task: TaskDTO) => void
   focus?: boolean
@@ -272,6 +277,7 @@ export function NotebookList({
           tone={i === 0 ? 'active' : i === 1 ? 'next' : 'later'}
           defaultOpen={focus && i === 0}
           inAgenda={focus}
+          match={matchingSteps?.get(task.id)}
         />
       ))}
     </div>

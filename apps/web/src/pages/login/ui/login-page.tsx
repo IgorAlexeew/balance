@@ -1,4 +1,5 @@
-import { Characters, PaperCorners } from '@/shared/ui/notebook'
+import { Characters } from '@/shared/ui/notebook'
+import { PaperEdges } from '@/shared/ui/paper-edge'
 import { Navigate, useSearchParams } from 'react-router'
 import { useAppConfig, useViewer } from '@/entities/session'
 import { DemoLoginForm, YandexLoginButton } from '@/features/auth'
@@ -6,6 +7,7 @@ import { routes } from '@/shared/config'
 import { Spinner } from '@/shared/ui/spinner'
 import { Button } from '@/shared/ui/button'
 import { RotateCcw } from '@/shared/ui/pen-icons'
+import { DoorKey } from './door-key'
 
 const ERRORS: Record<string, string> = {
   yandex_denied: 'Вход через Яндекс отменён',
@@ -26,16 +28,19 @@ export function LoginPage() {
     <main className="entrance">
       <div className="cover-spread">
         <header className="book-cover">
-          <PaperCorners />
+          <PaperEdges page="cover" />
           <Characters />
           <h1>Баланс</h1>
           <div className="book-swash" />
           <p>Задачи, календарь и&nbsp;бюджет семьи</p>
         </header>
         <section className="entry-leaf" aria-labelledby="access-title">
-          <PaperCorners />
+          <PaperEdges page="login" />
           <div className="entry-body">
-            <h2 id="access-title">Вход</h2>
+            <header className="entry-title">
+              <DoorKey />
+              <h2 id="access-title">Вход</h2>
+            </header>
             {error && <p role="alert">{ERRORS[error] ?? 'Не удалось войти'}</p>}
             {yandex && <YandexLoginButton />}
             {yandex && demo && <div className="entry-divider">или</div>}

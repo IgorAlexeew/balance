@@ -7,7 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { EVENT_COLORS, type CalendarEventDTO, type EventCreateInput } from '@balance/contracts'
-import { eventApi, eventKeys } from '@/entities/event'
+import { EVENT_COLOR_CLASSES, eventApi, eventKeys } from '@/entities/event'
 import { useActiveGroup } from '@/entities/family-group'
 import { BrushLabel } from '@/shared/ui/paper-surface'
 import { Button, SubmitButton } from '@/shared/ui/button'
@@ -100,6 +100,7 @@ export function EventDialog({
   })
   const allDay = useWatch({ control: form.control, name: 'allDay' })
 
+  const color = useWatch({ control: form.control, name: 'color' })
   const failure = useDialogError()
   const save = useMutation({
     mutationFn: ({ groupId: targetGroupId, ...input }: EventCreateInput) =>
@@ -150,7 +151,19 @@ export function EventDialog({
         }
         return (
           <Field className="event-range" data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={`event-${name}`}>{label}</FieldLabel>
+            <FieldLabel htmlFor={`event-${name}`}>
+              <svg
+                aria-hidden="true"
+                className="event-pin"
+                viewBox="0 0 20 20"
+                fill="none"
+                strokeLinecap="round"
+              >
+                <path d="M12 3.2C3 1 1 13 7 16c8 4 14-9 5-13L9 2.8" stroke="currentColor" strokeWidth="2.1" />
+                <path d="m10 10 .2 .1" stroke="currentColor" strokeWidth="5.1" />
+              </svg>
+              {label}
+            </FieldLabel>
             <DateTimePicker
               hideTime={allDay}
               id={`event-${name}`}
@@ -189,16 +202,23 @@ export function EventDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="event-title">Название</FieldLabel>
-                  <Input
-                    {...field}
-                    id="event-title"
-                    required
-                    maxLength={200}
-                    placeholder="Например, ужин с семьёй"
-                    aria-invalid={fieldState.invalid}
-                    aria-describedby={fieldState.invalid ? 'event-title-error' : undefined}
-                    autoFocus
-                  />
+                  <span className="event-title-line">
+                    <i
+                      className="event-slash"
+                      aria-hidden="true"
+                      style={{ backgroundColor: EVENT_COLOR_CLASSES[color].hex }}
+                    />
+                    <Input
+                      {...field}
+                      id="event-title"
+                      required
+                      maxLength={200}
+                      placeholder="Например, ужин с семьёй"
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={fieldState.invalid ? 'event-title-error' : undefined}
+                      autoFocus
+                    />
+                  </span>
                   <FieldError id="event-title-error" errors={[fieldState.error]} />
                 </Field>
               )}
@@ -210,6 +230,26 @@ export function EventDialog({
               render={({ field }) => (
                 <Field orientation="horizontal" className="event-length">
                   <FieldLabel htmlFor="event-all-day" className="flex-1 cursor-pointer">
+                    <svg
+                      className="event-sun"
+                      viewBox="0 0 34 31"
+                      fill="none"
+                      aria-hidden="true"
+                      stroke="#996112"
+                      strokeLinecap="round"
+                      strokeWidth="2.25"
+                    >
+                      <path stroke="#b17419" fill="#ffdd74" d="M8 22C6 3 28 6 26 22Z" />
+                      <path d="M4 23q12-.7 26-.2M11 27l9 .1" stroke="#155779" />
+                      <path d="M12 18q0-4 4-5" stroke="white" />
+                      <g className="daylight" stroke="#e89917">
+                        <path pathLength="1" d="M17 6V1.6" />
+                        <path pathLength="1" d="m10 8-3-3" />
+                        <path pathLength="1" d="m24 8 3-3" />
+                        <path pathLength="1" d="m5 15-3-1" />
+                        <path pathLength="1" d="m29 15 3-1" />
+                      </g>
+                    </svg>
                     Весь день
                   </FieldLabel>
                   <Switch
@@ -224,8 +264,10 @@ export function EventDialog({
               )}
             />
 
-            {dateField('start', 'Начало')}
-            {dateField('end', 'Окончание')}
+            <div className="event-hours">
+              {dateField('start', 'Начало')}
+              {dateField('end', 'Окончание')}
+            </div>
 
             <Controller
               name="color"

@@ -6,37 +6,29 @@ import { useViewer } from '@/entities/session'
 import { useLogout } from '@/features/auth'
 import { Portrait } from '@/shared/ui/avatar'
 import { BrushLabel } from '@/shared/ui/paper-surface'
-import { Check, LogOut } from '@/shared/ui/pen-icons'
+import { Check, ChevronRight, LogOut } from '@/shared/ui/pen-icons'
 import { Popover, PopoverTrigger, PopoverContent } from '@/shared/ui/popover'
 
 function PaletteSample() {
   return (
     <svg
-      viewBox="0 0 82 62"
+      viewBox="0 0 94 52"
       className="sample-leaves"
       aria-hidden="true"
-      stroke="#45718a"
-      strokeWidth="1.25"
+      strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path fill="white" d="m5 14 6-10 26-1 7 9 19-1q6 0 6 5l1 18q0 4-5 4l-55 2q-5 0-5-5Z" />
-      <path fill="var(--done-tab)" stroke="none" d="m6 15 6-10 24-1 8 10-10 1Z" />
+      <path fill="var(--done-tab)" d="M4 13Q7 6 18 7L61 1 57 4 65 3 62 8 66 8 61 14 9 23 11 20 3 20Z" />
+      <path fill="var(--next-tab)" d="M11 25Q63 10 84 13L80 15 85 16 81 20 83 21 78 27 9 37 13 34 8 35Z" />
       <path
-        d="m12 24 3 3 7-8m5 5 21-1"
-        fill="none"
-        stroke="#237552"
-        strokeWidth="2.6"
-        strokeLinecap="round"
+        fill="var(--expired-tab)"
+        d="M21 39L86 29 82 32 91 31 85 38 87 39 83 42Q56 43 15 50L19 46 14 46Z"
       />
-      <path fill="white" d="m14 36 6-9 28-.5 7 9 16-.5q6 0 6 6l-.6 13q0 5-5 5l-53-1q-5 0-5-5Z" />
-      <path fill="var(--next-tab)" stroke="none" d="m15 37 6-9 26-.5 8 10-31 1Z" />
-      <path
-        d="m23 44-.2 6 5-3-5-3Zm11 3h31"
-        fill="none"
-        stroke="#064977"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
+      <g fill="none" stroke="var(--running-tab)" strokeWidth="1.75">
+        <path d="M9 10Q32 5 54 3m-45 18 7-1M11 27l62-12m5 4-5 5M18 45l5-6 55-8" />
+        <path d="m25 15 4-6m1 6 6-7m0 6 3-4m-18 20 4-6m1 6 6-8m33 18 6-8m0 8 6-9m-1 9 4-6" />
+        <path className="sample-pencil" d="m41 13 4-6m2 5 4-5M31 29l4-7m2 6 5-7m12 20 6-8m0 7 4-6" />
+      </g>
     </svg>
   )
 }
@@ -59,18 +51,34 @@ function PortraitRing() {
   )
 }
 
-export function ProfileButton(props: ComponentProps<'button'>) {
+export function ProfileButton({ named, ...props }: ComponentProps<'button'> & { named?: boolean }) {
   const { data: user } = useViewer()
+  const portrait = (
+    <>
+      <Portrait name={user?.name} image={user?.image} />
+      <PortraitRing />
+    </>
+  )
   return (
     <button
       type="button"
       className="profile-button"
-      aria-label="Меню пользователя"
+      aria-label={named ? undefined : 'Меню пользователя'}
       title={user?.name ?? 'Профиль'}
       {...props}
     >
-      <Portrait name={user?.name} image={user?.image} />
-      <PortraitRing />
+      {named ? (
+        <>
+          <span className="owner-stamp">{portrait}</span>
+          <span className="profile-caption">
+            <strong>{user?.name ?? 'Пользователь'}</strong>
+            <BrushLabel>Профиль и обложка</BrushLabel>
+          </span>
+          <ChevronRight />
+        </>
+      ) : (
+        portrait
+      )}
     </button>
   )
 }
@@ -102,8 +110,9 @@ export function Profile({ ink, select }: ReturnType<typeof usePaperColor>) {
           {user?.email && <p>{user.email}</p>}
         </div>
       </div>
+      <CoverPicker />
       <fieldset className="palette-choices">
-        <legend>Палитра вкладок подзадач</legend>
+        <legend>Цвета подзадач</legend>
         <div>
           {(Object.keys(inks) as Ink[]).map((value) => (
             <label key={value} data-ink={value}>
@@ -117,14 +126,13 @@ export function Profile({ ink, select }: ReturnType<typeof usePaperColor>) {
               />
               <PaletteSample />
               <span>
-                {ink === value && <Check />}
+                <Check />
                 {inks[value]}
               </span>
             </label>
           ))}
         </div>
       </fieldset>
-      <CoverPicker />
       <button
         type="button"
         className="leave-profile"

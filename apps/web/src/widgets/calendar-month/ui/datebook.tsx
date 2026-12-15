@@ -86,14 +86,7 @@ export function Datebook({ date }: { date?: string }) {
         />
         <path stroke="#f2557d" strokeWidth="4.3" d={dateLoop} />
         {date ? (
-          <path
-            key={date}
-            pathLength="1"
-            className="agenda-loop"
-            d={dateLoop}
-            stroke="#bc234c"
-            strokeWidth="4.5"
-          />
+          <path pathLength="1" className="agenda-loop" d={dateLoop} stroke="#bc234c" strokeWidth="4.5" />
         ) : (
           <PenTrace d={dateLoop} color="#b82350" width={4.6} />
         )}

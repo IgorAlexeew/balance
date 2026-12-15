@@ -66,6 +66,9 @@ export function TaskSteps({ form }: { form: UseFormReturn<TaskFormValues> }) {
         const message = 'step-error-' + step.id
         return (
           <div key={step.id}>
+            <span className="step-index" aria-hidden="true">
+              {i + 1}
+            </span>
             <Input
               aria-label={'Подзадача ' + (i + 1)}
               placeholder="Что сделать?"
@@ -84,7 +87,7 @@ export function TaskSteps({ form }: { form: UseFormReturn<TaskFormValues> }) {
               aria-invalid={Boolean(error?.minutes)}
               aria-describedby={error?.minutes ? message : undefined}
             />
-            <span>мин</span>
+            <span className="step-unit">мин</span>
             <Button
               type="button"
               variant="ghost"
@@ -107,10 +110,9 @@ export function TaskSteps({ form }: { form: UseFormReturn<TaskFormValues> }) {
       })}
       {count < MAX_STEPS ? (
         <button ref={add} className="new-step" type="button" onClick={append}>
-          <svg aria-hidden="true" focusable="false">
-            <rect width="100%" height="100%" fill="url(#add-hatch)" mask="url(#add-hatch-center)" />
-          </svg>
-          <Plus />
+          <span className="step-plus" aria-hidden="true">
+            <Plus />
+          </span>
           Добавить подзадачу
         </button>
       ) : (

@@ -3,14 +3,14 @@ import type { useNotifications } from '@/entities/notification'
 import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features/notifications'
 import { fmtTime, relativeDay } from '@/shared/lib/format'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
-import { Bell, Check, CheckCheck, Clock3 } from '@/shared/ui/pen-icons'
+import { Bell, Check, CheckCheck, ChevronRight, Clock3 } from '@/shared/ui/pen-icons'
 import { PenTrace } from '@/shared/ui/pen-trace'
 import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 type Notices = { query: ReturnType<typeof useNotifications> }
-export function BellButton({ unread, ...props }: ComponentProps<'button'> & { unread: number }) {
+export function BellButton({ unread, children, ...props }: ComponentProps<'button'> & { unread: number }) {
   return (
     <button
       type="button"
@@ -23,11 +23,13 @@ export function BellButton({ unread, ...props }: ComponentProps<'button'> & { un
         <PenTrace d={['M2.4 10Q2 4.7 6.5 2', 'M-1.6 8.3Q-1.2 2.7 3.4-.7']} />
         <PenTrace d={['M21.5 10Q22 4.6 17.4 1.8', 'M25.4 8.4Q25.3 2.4 20.7-.7']} />
       </Bell>
+      {children}
       {unread > 0 && (
         <b key={unread} aria-hidden="true">
           {unread > 9 ? '9+' : unread}
         </b>
       )}
+      {children && <ChevronRight />}
     </button>
   )
 }
