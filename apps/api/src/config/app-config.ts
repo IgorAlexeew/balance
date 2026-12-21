@@ -19,10 +19,22 @@ const envSchema = z.object({
   DEFAULT_TIMEZONE: timeZoneSchema.default('Europe/Moscow'),
   YANDEX_CLIENT_ID: optional,
   YANDEX_CLIENT_SECRET: optional,
+  MAIL_ENCRYPTION_KEY: optional.pipe(
+    z
+      .string()
+      .regex(/^[A-Za-z0-9+/]{43}=$/, 'Ожидается 32 байта в Base64')
+      .optional(),
+  ),
+  MAIL_YANDEX_CLIENT_ID: optional,
+  MAIL_YANDEX_CLIENT_SECRET: optional,
+  MAIL_RU_CLIENT_ID: optional,
+  MAIL_RU_CLIENT_SECRET: optional,
+  MAIL_APP_PASSWORDS: flag,
   DEMO_LOGIN: flag,
-  AI_API_URL: optional,
+  AI_API_URL: optional.pipe(z.url().optional()),
   AI_API_KEY: optional,
   AI_MODEL: optional,
+  AI_IMAGES: optional.pipe(z.enum(['true', 'false']).optional()),
   /** Каталог со сборкой фронтенда: если задан, API раздаёт её сам (одна точка входа в проде) */
   WEB_DIST_DIR: optional,
 })
@@ -36,8 +48,14 @@ export interface AppConfig {
   secureCookies: boolean
   defaultTimezone: string
   yandex: { clientId: string; clientSecret: string } | null
+  mail: {
+    key: Buffer | null
+    appPasswords: boolean
+    yandex: { clientId: string; clientSecret: string } | null
+    mailru: { clientId: string; clientSecret: string } | null
+  }
   demoLogin: boolean
-  ai: { url: string; apiKey: string; model: string } | null
+  ai: { url: string; apiKey: string; model: string; images: boolean } | null
   webDistDir: string | null
   /** Фоновые задачи (напоминания, очистка сессий); в тестах выключены */
   schedulerEnabled: boolean
@@ -54,12 +72,25 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const e = parsed.data
   const appUrl = new URL(e.APP_URL)
+  const model = e.AI_MODEL ?? 'deepseek-v4.1-flash'
   return {
     env: e.NODE_ENV,
     port: e.PORT,
     appOrigin: appUrl.origin,
     appUrl: appUrl.origin + appUrl.pathname.replace(/\/$/, ''),
     secureCookies: appUrl.protocol === 'https:',
+    mail: {
+      key: e.MAIL_ENCRYPTION_KEY ? Buffer.from(e.MAIL_ENCRYPTION_KEY, 'base64') : null,
+      appPasswords: e.MAIL_APP_PASSWORDS,
+      yandex:
+        e.MAIL_YANDEX_CLIENT_ID && e.MAIL_YANDEX_CLIENT_SECRET
+          ? { clientId: e.MAIL_YANDEX_CLIENT_ID, clientSecret: e.MAIL_YANDEX_CLIENT_SECRET }
+          : null,
+      mailru:
+        e.MAIL_RU_CLIENT_ID && e.MAIL_RU_CLIENT_SECRET
+          ? { clientId: e.MAIL_RU_CLIENT_ID, clientSecret: e.MAIL_RU_CLIENT_SECRET }
+          : null,
+    },
     defaultTimezone: e.DEFAULT_TIMEZONE,
     yandex:
       e.YANDEX_CLIENT_ID && e.YANDEX_CLIENT_SECRET
@@ -67,10 +98,14 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
         : null,
     // Демо-вход без пароля в проде недоступен ни при каких настройках
     demoLogin: e.DEMO_LOGIN && e.NODE_ENV !== 'production',
-    ai:
-      e.AI_API_URL && e.AI_API_KEY && e.AI_MODEL
-        ? { url: e.AI_API_URL.replace(/\/$/, ''), apiKey: e.AI_API_KEY, model: e.AI_MODEL }
-        : null,
+    ai: e.AI_API_KEY
+      ? {
+          url: (e.AI_API_URL ?? 'https://opencode.ai/inference/go/openai/v1').replace(/\/+$/, ''),
+          apiKey: e.AI_API_KEY,
+          model,
+          images: e.AI_IMAGES === undefined ? model === 'deepseek-v4.1-flash' : e.AI_IMAGES === 'true',
+        }
+      : null,
     webDistDir: e.WEB_DIST_DIR ?? null,
     schedulerEnabled: e.NODE_ENV !== 'test',
   }

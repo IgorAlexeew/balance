@@ -81,13 +81,22 @@ export function TransactionDialog({
   onOpenChange,
   transaction,
   onSaved,
+  draft,
 }: {
+  draft?: {
+    groupId: string | null
+    values: FormValues
+    create: typeof transactionApi.create | null
+  }
   open: boolean
   onOpenChange: (open: boolean) => void
   transaction: TransactionDTO | null
   onSaved?: (saved: TransactionDTO) => void
 }) {
-  const { groupId, group } = useActiveGroup()
+  const { groupId: activeGroupId, groups } = useActiveGroup()
+  const groupId = transaction ? transaction.groupId : draft ? draft.groupId : activeGroupId
+  const group = groups.find((g) => g.id === groupId)
+  const preview = draft?.create === null
   const queryClient = useQueryClient()
 
   // Родитель пересоздаёт диалог через key при каждом открытии
@@ -99,6 +108,7 @@ export function TransactionDialog({
       category: transaction?.category ?? '',
       description: transaction?.description ?? '',
       date: transaction?.date ?? todayLocalDate(),
+      ...(!transaction && draft?.values),
     },
   })
   const type = useWatch({ control: form.control, name: 'type' })
@@ -116,7 +126,7 @@ export function TransactionDialog({
       }
       return transaction
         ? transactionApi.update(transaction.id, input)
-        : transactionApi.create({ ...input, groupId })
+        : (draft?.create ?? transactionApi.create)({ ...input, groupId })
     },
     onSuccess: (saved) => {
       toast.success(transaction ? 'Запись обновлена' : 'Запись добавлена')
@@ -141,7 +151,7 @@ export function TransactionDialog({
           noValidate
           aria-busy={save.isPending}
           onSubmit={form.handleSubmit((v) => {
-            if (!save.isPending) save.mutate(v)
+            if (!save.isPending && !preview) save.mutate(v)
           })}
           className="grid gap-4"
         >
@@ -288,9 +298,9 @@ export function TransactionDialog({
             >
               Отмена
             </Button>
-            <SubmitButton busy={save.isPending}>
+            <SubmitButton busy={save.isPending} disabled={preview}>
               {save.isPending && <Spinner aria-hidden="true" />}
-              {transaction ? 'Сохранить' : 'Добавить'}
+              {preview ? 'Только просмотр' : transaction ? 'Сохранить' : 'Добавить'}
             </SubmitButton>
           </DialogFooter>
         </form>

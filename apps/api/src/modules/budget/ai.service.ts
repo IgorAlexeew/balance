@@ -1,11 +1,7 @@
 import { Injectable } from '@nestjs/common'
+import { chatCompletion, type ChatMessage } from '../../common/chat-completions'
 import type { AppConfig } from '../../config/app-config'
 import { InjectConfig } from '../../config/inject-config'
-
-interface ChatMessage {
-  role: 'system' | 'user'
-  content: string
-}
 
 export const BUDGET_ANALYST_PROMPT = [
   'Ты — дружелюбный финансовый аналитик семейного бюджета. Тебе дают список операций за месяц',
@@ -31,14 +27,6 @@ export class AiService {
   async complete(messages: ChatMessage[]): Promise<string> {
     const ai = this.config.ai
     if (!ai) throw new Error('AI provider is not configured')
-    const res = await fetch(`${ai.url}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ai.apiKey}` },
-      body: JSON.stringify({ model: ai.model, messages, temperature: 0.4, max_tokens: 1500 }),
-      signal: AbortSignal.timeout(90_000),
-    })
-    if (!res.ok) throw new Error(`AI provider responded ${res.status}`)
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-    return data.choices?.[0]?.message?.content?.trim() ?? ''
+    return chatCompletion(ai, messages)
   }
 }

@@ -3,7 +3,16 @@ import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { animateUnlessReduced, captureMotion } from '@/shared/lib/motion'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
-import { ArrowLeft, CalendarDays, DrawnCross, Sun, ListTodo, Users, Wallet } from '@/shared/ui/pen-icons'
+import {
+  ArrowLeft,
+  CalendarDays,
+  DrawnCross,
+  Sun,
+  ListTodo,
+  Mail,
+  Users,
+  Wallet,
+} from '@/shared/ui/pen-icons'
 import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useNewNotificationsToaster } from '@/features/notifications'
 import { GroupSwitcher, GroupOptions, GroupButton } from '@/features/switch-group'
@@ -45,6 +54,11 @@ const NAV_ITEMS = [
     label: 'Семья',
     icon: Users,
   },
+  {
+    to: routes.mail,
+    label: 'Почта',
+    icon: Mail,
+  },
 ]
 
 /** Only announce a slow page download. A normal brush stroke already
@@ -74,6 +88,7 @@ const chapter: Record<string, PaperPage> = {
   [routes.calendar]: 'calendar',
   [routes.budget]: 'budget',
   [routes.family]: 'family',
+  [routes.mail]: 'mail',
 }
 function returnToCover(event: React.MouseEvent<HTMLAnchorElement>) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return

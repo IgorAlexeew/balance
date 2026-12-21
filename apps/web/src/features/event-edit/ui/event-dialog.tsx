@@ -83,7 +83,13 @@ export function EventDialog({
   onOpenChange,
   event,
   defaultDate,
+  draft,
 }: {
+  draft?: {
+    groupId: string | null
+    values: Pick<FormValues, 'title' | 'start' | 'end' | 'allDay'>
+    create: typeof eventApi.create | null
+  }
   open: boolean
   onOpenChange: (open: boolean) => void
   event: CalendarEventDTO | null
@@ -91,12 +97,13 @@ export function EventDialog({
 }) {
   const queryClient = useQueryClient()
   const { groupId: activeGroupId, groups } = useActiveGroup()
-  const groupId = event ? event.groupId : activeGroupId
+  const groupId = event ? event.groupId : draft ? draft.groupId : activeGroupId
+  const preview = draft?.create === null
   const group = groups.find((g) => g.id === groupId)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: defaults(event, defaultDate),
+    defaultValues: { ...defaults(event, defaultDate), ...(!event && draft?.values) },
   })
   const allDay = useWatch({ control: form.control, name: 'allDay' })
 
@@ -104,7 +111,9 @@ export function EventDialog({
   const failure = useDialogError()
   const save = useMutation({
     mutationFn: ({ groupId: targetGroupId, ...input }: EventCreateInput) =>
-      event ? eventApi.update(event.id, input) : eventApi.create({ ...input, groupId: targetGroupId }),
+      event
+        ? eventApi.update(event.id, input)
+        : (draft?.create ?? eventApi.create)({ ...input, groupId: targetGroupId }),
     onSuccess: () => {
       toast.success(event ? 'Событие обновлено' : 'Событие создано')
       onOpenChange(false)
@@ -127,7 +136,7 @@ export function EventDialog({
 
   const busy = save.isPending || remove.isPending
   const submit = (v: FormValues) => {
-    if (busy) return
+    if (busy || preview) return
     const { start, end } = toRange(v)
     save.mutate({
       title: v.title.trim(),
@@ -322,9 +331,9 @@ export function EventDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
               Отмена
             </Button>
-            <SubmitButton busy={busy}>
+            <SubmitButton busy={busy} disabled={preview}>
               {save.isPending && <Spinner />}
-              {event ? 'Сохранить' : 'Создать'}
+              {preview ? 'Только просмотр' : event ? 'Сохранить' : 'Создать'}
             </SubmitButton>
           </DialogFooter>
         </form>

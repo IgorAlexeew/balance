@@ -47,6 +47,8 @@ jobs:
       - name: Bundle
         run: |
           pnpm --filter @balance/api deploy --prod release
+          # У release свои node_modules. Генерируем клиент по той же схеме, что у миграций релиза.
+          (cd release && node_modules/.bin/prisma generate)
           rm -rf release/src release/test
           cp -r apps/web/dist release/web
           tar -czf release.tgz -C release .
@@ -64,6 +66,9 @@ jobs:
           # Секретные ключи интеграций — поимённо; остальные настройки — переменные окружения
           YANDEX_CLIENT_SECRET: ${{ secrets.YANDEX_CLIENT_SECRET }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          MAIL_ENCRYPTION_KEY: ${{ secrets.MAIL_ENCRYPTION_KEY }}
+          MAIL_YANDEX_CLIENT_SECRET: ${{ secrets.MAIL_YANDEX_CLIENT_SECRET }}
+          MAIL_RU_CLIENT_SECRET: ${{ secrets.MAIL_RU_CLIENT_SECRET }}
         run: |
           if [ -z "${TARGET#*@}" ] || [ -z "$SSH_KEY" ]; then
             echo "::error::Нет DEPLOY_HOST/DEPLOY_SSH_KEY в окружении GitHub «$ENV_NAME» (Settings → Environments)"
@@ -79,6 +84,9 @@ jobs:
             jq -r 'to_entries[] | select(.key | startswith("DEPLOY_") | not) | "\(.key)=\(.value)"' <<< "$VARS"
             echo "YANDEX_CLIENT_SECRET=$YANDEX_CLIENT_SECRET"
             echo "AI_API_KEY=$AI_API_KEY"
+            echo "MAIL_ENCRYPTION_KEY=$MAIL_ENCRYPTION_KEY"
+            echo "MAIL_YANDEX_CLIENT_SECRET=$MAIL_YANDEX_CLIENT_SECRET"
+            echo "MAIL_RU_CLIENT_SECRET=$MAIL_RU_CLIENT_SECRET"
             echo "NODE_ENV=production"
             echo "PORT=$PORT"
             echo "DATABASE_URL=file:/opt/$APP/shared/data/balance.db"

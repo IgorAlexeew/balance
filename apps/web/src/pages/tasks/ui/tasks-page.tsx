@@ -13,7 +13,7 @@ import { PageHeading } from '@/shared/ui/notebook'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
 import { TaskMark } from './task-mark'
-import { TaskSearch } from './task-search'
+import { NotebookSearch } from '@/shared/ui/notebook-search'
 import { useTaskFilter } from './use-task-filter'
 
 const wideIndex = window.matchMedia('(min-width: 965px)')
@@ -177,7 +177,13 @@ function TaskIndex({ groupId, scope }: { groupId: string | null; scope: string }
       </PageHeading>
       <Tabs value={filter} onValueChange={changeFilter} orientation={wide ? 'vertical' : 'horizontal'}>
         <div className="task-guide">
-          <TaskSearch value={search} change={setSearch} />
+          <NotebookSearch
+            id="find-task"
+            value={search}
+            change={setSearch}
+            placeholder="Поиск по задачам"
+            label="Поиск по задачам и подзадачам"
+          />
           <TabsList aria-label="Статус задач">
             {TASK_FILTERS.map((f) => (
               <TabsTrigger key={f} value={f} mark={<TaskMark status={f} />}>

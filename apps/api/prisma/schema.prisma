@@ -31,6 +31,7 @@ model User {
   memberships   FamilyMember[]
   groupsOwned   FamilyGroup[]      @relation("GroupOwner")
   notifications UserNotification[]
+  mailboxes     Mailbox[]
 }
 
 /// Привязка внешнего провайдера входа (Яндекс ID) к пользователю
@@ -48,15 +49,54 @@ model Account {
 
 /// Серверная сессия: в cookie хранится случайный токен, в БД — только его SHA-256
 model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+  /// Одно незавершённое подключение почты на сессию. Состояние погашается до обмена кода.
+  mailStateHash String?
+  mailVerifier  String?
+  mailExpiresAt DateTime?
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// Личный ящик. Секреты и снимок заголовков хранятся зашифрованными отдельно.
+model Mailbox {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String
+  email         String
+  authType      String
+  credentials   String
+  snapshot      String
+  lastScannedAt DateTime
+  lastError     String?
+  nextScanAt    DateTime?
+  scanUntil     DateTime?
+  aiEnabled     Boolean       @default(false)
+  insights      MailInsight[]
+
+  @@unique([userId, provider, email])
+  @@index([nextScanAt])
+}
+
+/// Очередь анализа и зашифрованные результаты для писем из текущего снимка INBOX.
+model MailInsight {
+  id         String    @id @default(cuid())
+  mailboxId  String
+  mailbox    Mailbox   @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  messageKey String
+  runAfter   DateTime?
+  attempts   Int       @default(0)
+  result     String?
+
+  @@unique([mailboxId, messageKey])
+  @@index([runAfter])
 }
 
 model FamilyGroup {

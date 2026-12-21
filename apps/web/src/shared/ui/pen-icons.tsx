@@ -154,6 +154,41 @@ export const CalendarDays = pen(
   </>,
   1.8,
 )
+const envelopeFold = 'M2.1 6.4Q7.9 12 11 13.8q1.2.7 2.5-.3 4.7-3.4 8.3-7.7'
+export const Mail = pen(
+  'mail',
+  <>
+    <path
+      fill="var(--sky)"
+      d="M1.9 6q.1-1.6 2.1-1.7L19.5 4q2.3 0 2.5 1.8l.3 11.6q0 2.1-2.2 2.2L4 20q-1.7 0-1.8-1.8Z"
+    />
+    <path className="icon-hatch" stroke="var(--sea)" d="m3.7 13.9 1.6-3.2m-.9 6 2.4-4.5m11.5 5.2 1.6-3.5" />
+    <path d="m2.8 18.8 7.1-5.7m4.5-.1 7 5.4" />
+    <path d={envelopeFold + 'Q22.3 3.9 19 4L4.1 4.3Q2 4.3 2.1 6.4Z'} fill="white" />
+    <path
+      d="M9.6 13.6c-.2-3.5 5-3.6 5.1-.6.2 3.6-4.8 3.8-5.1.6Z"
+      fill="var(--peach)"
+      stroke="var(--berry)"
+      strokeWidth="1.45"
+    />
+    <PenTrace d={envelopeFold} color="#1682b1" width={2} />
+  </>,
+  1.8,
+)
+export const Paperclip = pen(
+  'paperclip',
+  'M20.2 12.7 12 20.5C6 26-1.3 18 4 12.7l9.4-9.2c4.3-4.1 9.8 1.6 5.8 5.6l-9.4 9.2c-2.2 2.2-5.2-.8-3.2-3l8.4-8.1',
+  2,
+)
+export const Lock = pen(
+  'lock',
+  <>
+    <path d="M6.5 11Q6.3 2.2 12 2.2q5.7-.1 5.5 8" />
+    <path fill="var(--lemon)" d="M4.6 10q8.4-.7 14.8-.3 1.1 6.6.1 11-7.1 1-15.5.3-.5-5.5.6-11Z" />
+    <path d="m12 14 .1 3" strokeWidth="2.7" />
+  </>,
+  2,
+)
 export const Users = pen(
   'users',
   <>

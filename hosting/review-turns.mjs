@@ -135,10 +135,13 @@ export async function checkTurns(page, origin) {
     links.map((link) => {
       const { x, right, width, height } = link.getBoundingClientRect()
       const label = link.querySelector('.pencil-hover').getBoundingClientRect()
-      return width >= 44 && height >= 44 && label.left >= x - 1 && label.right <= right + 1
+      const menu = document.querySelector('.topline .pocket-trigger').getBoundingClientRect()
+      return (
+        width >= 44 && height >= 44 && label.left >= x - 1 && label.right <= right + 1 && right <= menu.left
+      )
     }),
   )
-  assert.deepEqual(items, [true, true, true, true, true], 'Five readable touch targets at 320px')
+  assert.deepEqual(items, [true, true, true, true, true, true], 'Six readable touch targets at 320px')
   await page.evaluate(() => {
     window.indexOverlap = false
     const watch = () => {

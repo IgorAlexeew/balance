@@ -5,6 +5,7 @@
     "builder": "swc",
     "typeCheck": false,
     "deleteOutDir": true,
+    "assets": ["modules/mail/pdf-reader.mjs"],
     "tsConfigPath": "tsconfig.build.json"
   }
 }

@@ -38,6 +38,10 @@ export const router = createBrowserRouter([
             lazy: lazyPage(() => import('@/pages/calendar').then((m) => ({ Component: m.CalendarPage }))),
           },
           {
+            path: routes.mail,
+            lazy: lazyPage(() => import('@/pages/mail').then((m) => ({ Component: m.MailPage }))),
+          },
+          {
             path: routes.family,
             lazy: lazyPage(() => import('@/pages/family').then((m) => ({ Component: m.FamilyPage }))),
           },

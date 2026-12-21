@@ -73,16 +73,22 @@ export function TaskDialog({
   onOpenChange,
   task,
   today = false,
+  draft,
 }: {
   today?: boolean
+  draft?: {
+    groupId: string | null
+    values: Pick<TaskFormValues, 'title' | 'deadline'>
+    create: typeof taskApi.create | null
+  }
   open: boolean
   onOpenChange: (open: boolean) => void
   task: TaskDTO | null
 }) {
   const queryClient = useQueryClient()
   const { groupId: activeGroupId, groups } = useActiveGroup()
-  // Группа задачи при редактировании, иначе — активный контекст
-  const groupId = task ? task.groupId : activeGroupId
+  const groupId = task ? task.groupId : draft ? draft.groupId : activeGroupId
+  const preview = draft?.create === null
   const group = groups.find((g) => g.id === groupId)
   const members = group?.members ?? []
 
@@ -91,6 +97,7 @@ export function TaskDialog({
     defaultValues: {
       ...taskFormDefaults(task),
       ...(!task && today ? { deadline: todayLocalDate() + 'T23:59' } : {}),
+      ...(!task && draft?.values),
     },
   })
 
@@ -99,7 +106,8 @@ export function TaskDialog({
 
   const failure = useDialogError()
   const save = useMutation({
-    mutationFn: (input: TaskCreateInput) => (task ? taskApi.update(task.id, input) : taskApi.create(input)),
+    mutationFn: (input: TaskCreateInput) =>
+      task ? taskApi.update(task.id, input) : (draft?.create ?? taskApi.create)(input),
     onSuccess: () => {
       // A receipt written on the cover should scroll away with its title.
       // An edit made further down the list still needs a visible confirmation.
@@ -147,7 +155,7 @@ export function TaskDialog({
           noValidate
           onSubmit={form.handleSubmit(
             (v) => {
-              if (!save.isPending) save.mutate(toTaskInput(v, groupId))
+              if (!save.isPending && !preview) save.mutate(toTaskInput(v, groupId))
             },
             (errors) => {
               if (errors.reminder || errors.description) setShowOptions(true)
@@ -300,9 +308,9 @@ export function TaskDialog({
             >
               Отмена
             </Button>
-            <SubmitButton busy={save.isPending}>
+            <SubmitButton busy={save.isPending} disabled={preview}>
               {save.isPending && <Spinner />}
-              {task ? 'Сохранить' : 'Создать'}
+              {preview ? 'Только просмотр' : task ? 'Сохранить' : 'Создать'}
             </SubmitButton>
           </DialogFooter>
         </form>

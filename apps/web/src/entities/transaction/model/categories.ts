@@ -1,28 +1,33 @@
-export const EXPENSE_CATEGORIES = [
-  { name: 'Продукты', symbol: 'groceries' },
-  { name: 'Кафе и рестораны', symbol: 'coffee' },
-  { name: 'Транспорт', symbol: 'car' },
-  { name: 'Жильё и ЖКХ', symbol: 'house' },
-  { name: 'Здоровье', symbol: 'health' },
-  { name: 'Развлечения', symbol: 'film' },
-  { name: 'Одежда', symbol: 'shirt' },
-  { name: 'Связь и интернет', symbol: 'phone' },
-  { name: 'Образование', symbol: 'book' },
-  { name: 'Спорт', symbol: 'ball' },
-  { name: 'Подарки', symbol: 'gift' },
-  { name: 'Дом и быт', symbol: 'home' },
-  { name: 'Прочие расходы', symbol: 'box' },
-] as const
+import { BUDGET_CATEGORIES } from '@balance/contracts'
 
-export const INCOME_CATEGORIES = [
-  { name: 'Зарплата', symbol: 'salary' },
-  { name: 'Фриланс', symbol: 'freelance' },
-  { name: 'Подработка', symbol: 'tools' },
-  { name: 'Подарки и переводы', symbol: 'transfer' },
-  { name: 'Инвестиции', symbol: 'investment' },
-  { name: 'Прочие доходы', symbol: 'coin' },
-] as const
+const symbols = {
+  Продукты: 'groceries',
+  'Кафе и рестораны': 'coffee',
+  Транспорт: 'car',
+  'Жильё и ЖКХ': 'house',
+  Здоровье: 'health',
+  Развлечения: 'film',
+  Одежда: 'shirt',
+  'Связь и интернет': 'phone',
+  Образование: 'book',
+  Спорт: 'ball',
+  Подарки: 'gift',
+  'Дом и быт': 'home',
+  'Прочие расходы': 'box',
+  Зарплата: 'salary',
+  Фриланс: 'freelance',
+  Подработка: 'tools',
+  'Подарки и переводы': 'transfer',
+  Инвестиции: 'investment',
+  'Прочие доходы': 'coin',
+} as const
 
+function category(name: (typeof BUDGET_CATEGORIES)[keyof typeof BUDGET_CATEGORIES][number]) {
+  return { name, symbol: symbols[name] }
+}
+
+export const EXPENSE_CATEGORIES = BUDGET_CATEGORIES.expense.map(category)
+export const INCOME_CATEGORIES = BUDGET_CATEGORIES.income.map(category)
 export const ALL_CATEGORIES = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
 
 export interface CategoryDef {

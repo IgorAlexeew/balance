@@ -129,8 +129,8 @@ async function checkCoverMargin(cover) {
 }
 
 async function checkInkLinks(page) {
-  // At 911 px all five drawings must still fit. The full wordmark returns at 1010 px.
-  for (const width of [911, 1009, 1010, 1366]) {
+  // All six drawings must fit on both sides of the wordmark breakpoint.
+  for (const width of [911, 969, 970, 1129, 1130, 1366, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const nav = page.locator('.topline nav')
     await nav.waitFor()
@@ -140,13 +140,14 @@ async function checkInkLinks(page) {
       const left = header.querySelector('a').getBoundingClientRect().right
       const right = header.querySelector('.scope-button').getBoundingClientRect().left
       const drawings = [...row.querySelectorAll('a > svg')]
-      return box.left >= left && box.right <= right && drawings.filter((d) => d.clientWidth > 0).length === 5
+      return box.left >= left && box.right <= right && drawings.filter((d) => d.clientWidth > 0).length === 6
     })
     assert.ok(fits, 'Menu drawings overlap or are missing at ' + width)
   }
 
   for (const [link, drawing] of [
     ['.topline nav a[href="/family"]', '.pen-icon'],
+    ['.topline nav a[href="/mail"]', '.pen-icon'],
     ['.diary-heading', '.datebook'],
     ['.wallet-balance', '.pocket-art'],
   ]) {
