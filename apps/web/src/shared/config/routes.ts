@@ -4,5 +4,6 @@ export const routes = {
   budget: '/budget',
   calendar: '/calendar',
   family: '/family',
+  mail: '/mail',
   login: '/login',
 } as const

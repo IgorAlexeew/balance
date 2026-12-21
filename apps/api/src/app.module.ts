@@ -11,6 +11,7 @@ import { SessionGuard } from './modules/auth/session.guard'
 import { BudgetModule } from './modules/budget/budget.module'
 import { EventsModule } from './modules/events/events.module'
 import { FamilyModule } from './modules/family/family.module'
+import { MailModule } from './modules/mail/mail.module'
 import { MeModule } from './modules/me/me.module'
 import { NotificationsModule } from './modules/notifications/notifications.module'
 import { RemindersModule } from './modules/reminders/reminders.module'
@@ -39,6 +40,7 @@ export class AppModule {
         BudgetModule,
         EventsModule,
         FamilyModule,
+        MailModule,
         NotificationsModule,
       ],
       providers: [

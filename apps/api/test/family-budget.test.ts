@@ -90,7 +90,7 @@ describe('budget', () => {
   })
 
   describe('ИИ-анализ с подменённым провайдером', () => {
-    const ai = { url: 'https://ai.test/v1', apiKey: 'k', model: 'm' }
+    const ai = { url: 'https://ai.test/v1', apiKey: 'k', model: 'm', images: false }
     afterEach(() => vi.unstubAllGlobals())
 
     it('отправляет операции месяца и возвращает ответ; без записей — 400; ошибка провайдера — 502', async () => {

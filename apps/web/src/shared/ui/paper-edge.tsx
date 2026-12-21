@@ -30,6 +30,7 @@ const pages = {
   budget,
   calendar,
   family: { head: 'petals', foot: 'fold', colors: ['iris', 'rose'], width: framed },
+  mail: { head: 'cover', foot: 'dip', colors: ['blue', 'rose'], width: framed },
   list: { head: 'dawn', foot: 'dip', colors: ['blue', 'rose'], width: onePage },
   timer: { head: 'stream', foot: 'hill', colors: ['blue', 'rose'], width: onePage },
   cover: { head: 'cover', foot: 'fold', colors: ['blue', 'rose'], width: oneCover },

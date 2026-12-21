@@ -236,6 +236,15 @@ export async function execute(db, method, path, query, body) {
     return ok
   }
   if (!u) throw new ApiError(401, 'Войдите в профиль')
+  // В онлайн-демо нет сервера IMAP. Подключать личную почту к общему демо-профилю нельзя.
+  if (path === 'mail' && get)
+    return {
+      disabled: 'demo',
+      oauth: { yandex: false, mailru: false },
+      appPasswords: false,
+      ai: null,
+      mailboxes: [],
+    }
   deliver(db)
   const groups = db.groups.filter((g) => g.members.some((m) => m.userId === u.id))
   const allowed = (groupId) => {

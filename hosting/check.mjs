@@ -61,6 +61,12 @@ assert.equal(
   403,
 )
 const tasks = '/api/tasks'
+const mail = await execute('/api/mail')
+assert.equal(mail.disabled, 'demo')
+assert.deepEqual(mail.mailboxes, [])
+assert.equal(mail.appPasswords, false)
+assert.deepEqual(mail.oauth, { yandex: false, mailru: false })
+assert.equal(mail.ai, null)
 const all = await execute(tasks)
 assert.equal(all[0].title, 'Разобрать кладовку')
 const t = await execute(tasks, 'POST', {

@@ -2,7 +2,15 @@ import { useRef } from 'react'
 import { DrawnCross } from '@/shared/ui/pen-icons'
 import { Input } from '@/shared/ui/input'
 
-export function TaskSearch({ value, change }: { value: string; change: (value: string) => void }) {
+interface SearchProps {
+  id: string
+  value: string
+  change: (value: string) => void
+  placeholder: string
+  label: string
+}
+
+export function NotebookSearch({ id, value, change, placeholder, label }: SearchProps) {
   const box = useRef<HTMLInputElement>(null)
   return (
     <div role="search" className="task-search">
@@ -22,7 +30,7 @@ export function TaskSearch({ value, change }: { value: string; change: (value: s
         <path d="m11 18 5-6m-1 5 3-4" stroke="#67bbd9" strokeWidth="1.4" />
       </svg>
       <Input
-        id="find-task"
+        id={id}
         ref={box}
         type="text"
         role="searchbox"
@@ -30,8 +38,8 @@ export function TaskSearch({ value, change }: { value: string; change: (value: s
         spellCheck={false}
         enterKeyHint="search"
         value={value}
-        placeholder="Поиск по задачам"
-        aria-label="Поиск по задачам и подзадачам"
+        placeholder={placeholder}
+        aria-label={label}
         autoComplete="off"
         onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {

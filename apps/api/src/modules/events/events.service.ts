@@ -52,9 +52,13 @@ export class EventsService {
     return events.map(eventToDTO)
   }
 
-  async create(userId: string, { groupId, start, end, ...input }: z.output<typeof eventCreateSchema>) {
+  async create(
+    userId: string,
+    { groupId, start, end, ...input }: z.output<typeof eventCreateSchema>,
+    tx: Prisma.TransactionClient = this.prisma,
+  ) {
     if (groupId) await this.access.assertMember(userId, groupId)
-    const created = await this.prisma.calendarEvent.create({
+    const created = await tx.calendarEvent.create({
       data: {
         ...input,
         description: input.description ?? null,

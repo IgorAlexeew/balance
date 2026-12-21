@@ -55,9 +55,13 @@ export class TransactionsService {
     return rows.map(transactionToDTO)
   }
 
-  async create(userId: string, { groupId, ...input }: z.output<typeof transactionCreateSchema>) {
+  async create(
+    userId: string,
+    { groupId, ...input }: z.output<typeof transactionCreateSchema>,
+    tx: Prisma.TransactionClient = this.prisma,
+  ) {
     if (groupId) await this.access.assertMember(userId, groupId)
-    const created = await this.prisma.transaction.create({
+    const created = await tx.transaction.create({
       data: { ...input, description: input.description ?? null, userId, groupId: groupId ?? null },
       include: { user: true },
     })

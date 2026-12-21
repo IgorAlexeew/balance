@@ -212,7 +212,7 @@ html {
   }
 }
 .topline nav {
-  gap: clamp(13px, 1.85vw, 33px);
+  gap: clamp(10px, 5vw - 37px, 18px);
 }
 .topline nav a,
 .section-index nav a {
@@ -308,9 +308,15 @@ html {
   height: 28px;
   color: #184560;
 }
-@media (width > 910px) and (width < 1010px) {
+@media (width > 910px) and (width < 1130px) {
   .topline .brand-name {
     display: none;
+  }
+}
+@media (width > 910px) and (width < 970px) {
+  .topline nav a {
+    font-size: 0.94rem;
+    gap: 4px;
   }
 }
 .paper-ink {
@@ -607,7 +613,7 @@ html {
     --bar-top: env(safe-area-inset-top, 0px);
     --bar-height: calc(66px + var(--bar-top));
     --bar-overhang: 12px;
-    --bar-side: max(5px, 50% - 365px);
+    --bar-side: max(clamp(0px, 50vw - 160px, 5px), 50% - 365px);
     --menu-size: clamp(44px, 7vw, 56px);
   }
   /* The closed book keeps both corners clear for the plus and the menu.
@@ -622,7 +628,7 @@ html {
   .topline {
     margin-inline: calc(-1 * var(--bar-overhang));
     min-height: 0;
-    padding: var(--bar-top) calc(var(--bar-side) + var(--menu-size) + 2px) 0 var(--bar-side);
+    padding: var(--bar-top) calc(var(--bar-side) + var(--menu-size)) 0 var(--bar-side);
     height: var(--bar-height);
     gap: clamp(0px, 1.2vw, 14px);
     pointer-events: none;
@@ -643,7 +649,9 @@ html {
   }
   .topline > nav {
     display: grid;
-    grid-template-columns: 1fr 0.95fr 1fr 1.28fr 0.88fr;
+    grid-template-columns:
+      minmax(44px, 1.03fr) minmax(44px, 0.95fr) minmax(44px, 1fr)
+      minmax(56px, 1.32fr) minmax(44px, 0.86fr) minmax(44px, 0.84fr);
     gap: 0;
     width: 100%;
     align-self: stretch;
@@ -652,7 +660,8 @@ html {
   .topline > nav a {
     flex-direction: column;
     justify-content: center;
-    font-size: clamp(0.6875rem, 3.08vw, 0.92rem);
+    font-size: clamp(0.625rem, 2.95vw, 0.92rem);
+    letter-spacing: -0.02em;
     line-height: 1.08;
     gap: 3px;
     padding-bottom: 3px;
@@ -664,7 +673,7 @@ html {
     width: clamp(24px, 6.7vw, 30px);
     height: clamp(24px, 6.7vw, 30px);
   }
-  /* Warm up the five small SVGs separately while off screen. Let them
+  /* Warm up the small SVGs separately while off screen. Let them
      return to the text layer for a crisp contour at fractional zoom. */
   .topline > nav[inert] .pen-icon,
   .topline[data-tucked]:not(:has(:focus-visible, [data-state='open'])) > nav .pen-icon {
@@ -738,6 +747,9 @@ html {
     }
     .topline > nav a:nth-child(5) {
       --colour-delay: 110ms;
+    }
+    .topline > nav a:nth-child(6) {
+      --colour-delay: 132ms;
     }
     .topline > nav .pen-icon > path[fill^='var('] {
       transition: fill 248ms var(--colour-delay) ease-out;

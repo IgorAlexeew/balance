@@ -42,7 +42,7 @@ export class TasksService {
     return tasks.sort(compareTasks).map(taskToDTO)
   }
 
-  async create(userId: string, input: CreateInput) {
+  async create(userId: string, input: CreateInput, transaction?: Prisma.TransactionClient) {
     const groupId = input.groupId ?? null
     const deadline = input.deadline ? new Date(input.deadline) : null
 
@@ -52,7 +52,7 @@ export class TasksService {
       throw badRequest('Для напоминания относительно срока укажите срок выполнения')
     }
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const save = async (tx: Prisma.TransactionClient) => {
       const task = await tx.task.create({
         data: {
           title: input.title,
@@ -74,7 +74,8 @@ export class TasksService {
       })
       await this.reminders.rescheduleTask(task.id, tx)
       return tx.task.findUniqueOrThrow({ where: { id: task.id }, include: TASK_INCLUDE })
-    })
+    }
+    const created = await (transaction ? save(transaction) : this.prisma.$transaction(save))
     return taskToDTO(created)
   }
 

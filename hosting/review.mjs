@@ -118,7 +118,7 @@ async function capture(p, name, width, selectors = []) {
     })
     const scrollAreas = [
       document.documentElement,
-      ...document.querySelectorAll('.book-workspace, .dialog-sheet'),
+      ...document.querySelectorAll('.book-workspace, .dialog-sheet, .mail-book'),
     ]
     const overflow = Math.max(...scrollAreas.map((area) => area.scrollWidth - area.clientWidth))
     return { overflow, boxes }
@@ -431,12 +431,66 @@ async function checkNotebook() {
   await click(app, '.demo-login button[type=submit]')
   await app.waitForURL(origin + '/tasks?filter=todo')
   await app.locator('.task-index').waitFor()
-  for (const path of ['tasks', 'budget', 'calendar', 'family', '404']) {
+  for (const path of ['tasks', 'budget', 'calendar', 'family', 'mail', '404']) {
     await app.goto(origin + '/' + path)
     await app.locator('main h1').first().waitFor()
     await app.locator('[data-slot=skeleton]').first().waitFor({ state: 'hidden' })
-    for (const w of widths) await capture(app, path, w)
+    if (path === 'mail') {
+      await app.getByRole('heading', { name: 'Почта', exact: true }).waitFor()
+      await app.getByText(/В демо-аккаунте/).waitFor()
+    }
+    for (const w of widths) {
+      await capture(app, path, w)
+      if (path === 'mail') {
+        const nav = app.getByRole('navigation', { name: 'Основная навигация' })
+        assert.equal(await nav.getByRole('link', { name: 'Почта' }).getAttribute('aria-current'), 'page')
+        const labels = await nav.getByRole('link').evaluateAll((links) =>
+          links.map((link) => {
+            const range = document.createRange()
+            range.selectNodeContents(document.createTreeWalker(link, NodeFilter.SHOW_TEXT).nextNode())
+            const rect = range.getBoundingClientRect()
+            return [rect.left, rect.right]
+          }),
+        )
+        assert.ok(
+          labels.every(([x], i) => !i || x >= labels[i - 1][1] - 1),
+          'Пункты меню перекрываются при ширине ' + w,
+        )
+      }
+    }
   }
+  await app.goto(origin + '/mail')
+  await app.getByRole('button', { name: 'Посмотреть пример' }).click()
+  await app.getByRole('tab', { name: /Важное/ }).waitFor()
+  for (const w of [1366, 390, 320]) await capture(app, 'mail-example', w)
+  await app.getByText('Изменилось время мастер-класса').click()
+  const letter = app.getByRole('dialog')
+  await letter.getByText('Текст письма').waitFor()
+  await capture(app, 'mail-reader', 390)
+  await app.getByRole('button', { name: /В календарь/ }).click()
+  await app.locator('#event-title').waitFor()
+  assert.equal(await app.locator('#event-title').inputValue(), 'Мастер-класс по керамике')
+  assert.ok(await app.getByRole('button', { name: 'Только просмотр' }).isDisabled())
+  await app.keyboard.press('Escape')
+  await app.locator('#event-title').waitFor({ state: 'hidden' })
+  await app.getByRole('button', { name: /Создать задачу/ }).click()
+  await app.locator('#task-title').waitFor()
+  assert.equal(await app.locator('#task-title').inputValue(), 'Подтвердить новое время мастер-класса')
+  await app.keyboard.press('Escape')
+  await app.locator('#task-title').waitFor({ state: 'hidden' })
+  await app.keyboard.press('Escape')
+  await letter.waitFor({ state: 'hidden' })
+  await app.getByText('Чек за завтрак').click()
+  await app.getByRole('button', { name: /Добавить расход/ }).click()
+  await app.locator('#tx-amount').waitFor()
+  assert.equal(await app.locator('#tx-amount').inputValue(), '680')
+  assert.ok(await app.getByRole('button', { name: 'Только просмотр' }).isDisabled())
+  await app.keyboard.press('Escape')
+  await app.locator('#tx-amount').waitFor({ state: 'hidden' })
+  await app.keyboard.press('Escape')
+  await letter.waitFor({ state: 'hidden' })
+  await app.getByRole('button', { name: 'Закрыть пример' }).click()
+  await app.getByRole('button', { name: 'Посмотреть пример' }).waitFor()
   await checkClock(app, origin, dir)
   await checkExpiry(app, origin, post)
   await checkJournal(app, origin, post)
