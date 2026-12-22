@@ -8,7 +8,11 @@ export const taskKeys = {
 }
 
 /** scope: id группы или 'personal' */
-export function useTasks(status: TaskFilter, groupId: string | null) {
+export function taskListQuery(status: TaskFilter, groupId: string | null) {
   const scope = groupId ?? 'personal'
-  return useQuery({ queryKey: taskKeys.list(status, scope), queryFn: () => taskApi.list({ status, scope }) })
+  return { queryKey: taskKeys.list(status, scope), queryFn: () => taskApi.list({ status, scope }) }
+}
+
+export function useTasks(status: TaskFilter, groupId: string | null) {
+  return useQuery(taskListQuery(status, groupId))
 }

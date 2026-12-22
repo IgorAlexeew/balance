@@ -329,6 +329,7 @@ export async function execute(db, method, path, query, body) {
       ? task(u, C.taskCreateSchema.parse(body))
       : db.tasks.find((t) => t.id === key && visible(t))
     if (!t) throw notFound()
+    if (get && !action) return t
     const previous = t.status
     if (create) db.tasks.unshift(t)
     else if (remove && !action) {

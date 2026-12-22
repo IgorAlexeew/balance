@@ -77,6 +77,8 @@ const t = await execute(tasks, 'POST', {
   ],
 })
 const url = tasks + '/' + t.id + '/steps'
+assert.deepEqual(await execute(tasks + '/' + t.id), t)
+assert.equal((await call(tasks + '/' + t.id, 'GET', undefined, 'second')).status, 404)
 const [a, b] = t.steps
 const step = (action, id) => execute(url, 'POST', { id, action })
 assert.ok((await step('start', a.id)).steps[0].startedAt)

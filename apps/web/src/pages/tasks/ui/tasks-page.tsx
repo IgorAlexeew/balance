@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
+import { useLocation, useSearchParams } from 'react-router'
 import { Plus } from '@/shared/ui/pen-icons'
 import { TASK_FILTERS, type TaskDTO, type TaskFilter } from '@balance/contracts'
 import { useActiveGroup } from '@/entities/family-group'
@@ -13,6 +14,7 @@ import { PageHeading } from '@/shared/ui/notebook'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { useMediaQuery } from '@/shared/lib/use-media-query'
 import { TaskMark } from './task-mark'
+import { OpenTask } from './open-task'
 import { NotebookSearch } from '@/shared/ui/notebook-search'
 import { useTaskFilter } from './use-task-filter'
 
@@ -55,9 +57,24 @@ function TaskResults({
   onEdit: (task?: TaskDTO) => void
 }) {
   const query = useTasks(filter, groupId)
+  const { state } = useLocation()
+  const [openTaskId, setOpenTaskId] = useState<string | undefined>(state?.openTaskId)
   useLayoutEffect(() => {
     if (!query.isPending) onReady?.()
   }, [onReady, query.isPending])
+  useLayoutEffect(() => {
+    if (!openTaskId || !query.isSuccess) return
+    // Дождаться прокрутки страницы при переходе. Поиск и возврат из таймера сохраняют свой фокус.
+    const frame = requestAnimationFrame(() => {
+      const cover = document.querySelector<HTMLButtonElement>(
+        '[data-task-id="' + CSS.escape(openTaskId) + '"] .task-cover',
+      )
+      cover?.focus({ preventScroll: true })
+      cover?.scrollIntoView({ block: 'center', behavior: 'instant' })
+      setOpenTaskId(undefined)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [openTaskId, query.isSuccess])
 
   if (query.isError)
     return (
@@ -77,7 +94,7 @@ function TaskResults({
             Найдено задач — {tasks.length}
           </p>
         )}
-        <NotebookList tasks={tasks} matchingSteps={matchingSteps} onEdit={onEdit} />
+        <NotebookList tasks={tasks} matchingSteps={matchingSteps} onEdit={onEdit} openTaskId={openTaskId} />
       </>
     )
   }
@@ -112,6 +129,9 @@ function TaskResults({
 
 export function TasksPage() {
   const { groupId, group } = useActiveGroup()
+  const [params] = useSearchParams()
+  const open = params.get('open')
+  if (open) return <OpenTask id={open} />
   return (
     <TaskIndex
       key={groupId}

@@ -258,10 +258,12 @@ function TaskDetails({ task, onEdit, date }: TaskProps & { date: string | null }
 export function NotebookList({
   tasks,
   onEdit,
+  openTaskId,
   focus = false,
   matchingSteps,
 }: {
   matchingSteps?: ReadonlyMap<string, string>
+  openTaskId?: string
   tasks: TaskDTO[]
   onEdit: (task: TaskDTO) => void
   focus?: boolean
@@ -275,7 +277,7 @@ export function NotebookList({
           task={task}
           onEdit={onEdit}
           tone={i === 0 ? 'active' : i === 1 ? 'next' : 'later'}
-          defaultOpen={focus && i === 0}
+          defaultOpen={focus ? i === 0 : task.id === openTaskId}
           inAgenda={focus}
           match={matchingSteps?.get(task.id)}
         />

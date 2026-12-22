@@ -14,6 +14,7 @@ import {
 } from './review-details.mjs'
 import { coverFrames, pressFrames } from './review-motion.mjs'
 import { checkPalette } from './review-palette.mjs'
+import { checkNotifications } from './review-notifications.mjs'
 import { checkClock } from './review-clock.mjs'
 import { checkExpiry, checkReceipt, checkTurns } from './review-turns.mjs'
 import { localDb } from './local-db.mjs'
@@ -495,6 +496,7 @@ async function checkNotebook() {
   await checkExpiry(app, origin, post)
   await checkJournal(app, origin, post)
   await checkTaskInk(app, origin, post)
+  await checkNotifications(app, origin, post)
   await app.close()
   assert.deepEqual(errors, [])
   console.log('Verified', engine, dir)

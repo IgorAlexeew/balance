@@ -30,10 +30,15 @@ export function useBrowserNotificationPermission() {
   return { permission, request }
 }
 
-export function showBrowserNotification(title: string, body: string) {
+export function showBrowserNotification(title: string, body: string, onOpen?: () => void) {
   if (getPermission() !== 'granted' || document.visibilityState === 'visible') return
   try {
-    new Notification(title, { body, icon: '/notebook/balance-192.png' })
+    const notice = new Notification(title, { body, icon: '/notebook/balance-192.png' })
+    notice.onclick = () => {
+      window.focus()
+      notice.close()
+      onOpen?.()
+    }
   } catch {
     // На некоторых мобильных браузерах конструктор Notification недоступен
   }

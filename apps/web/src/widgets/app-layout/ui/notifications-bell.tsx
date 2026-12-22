@@ -1,12 +1,16 @@
 import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import type { useNotifications } from '@/entities/notification'
-import { EnableBrowserNotifications, useMarkNotificationsRead } from '@/features/notifications'
+import {
+  EnableBrowserNotifications,
+  useMarkNotificationsRead,
+  useOpenNotificationTask,
+} from '@/features/notifications'
 import { fmtTime, relativeDay } from '@/shared/lib/format'
 import { BrushLabel, PaperSurface } from '@/shared/ui/paper-surface'
 import { Bell, Check, CheckCheck, ChevronRight, Clock3 } from '@/shared/ui/pen-icons'
 import { PenTrace } from '@/shared/ui/pen-trace'
 import { Button } from '@/shared/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 type Notices = { query: ReturnType<typeof useNotifications> }
@@ -51,6 +55,7 @@ export function NotificationsBell({ query }: Notices) {
 export function NoticeBook({ query }: Notices) {
   const notes = query.data ?? []
   const mark = useMarkNotificationsRead()
+  const openTask = useOpenNotificationTask()
   const unread = notes.filter((note) => !note.read).length
   const heading = useRef<HTMLHeadingElement>(null)
   // Wait for React to replace the button with the read note. A timer can run before that commit.
@@ -136,7 +141,10 @@ export function NoticeBook({ query }: Notices) {
               <>
                 {note.read ? <Check /> : <Clock3 />}
                 <span>
-                  <strong>{note.title}</strong>
+                  <strong>
+                    {note.title}
+                    {note.taskId && <ChevronRight />}
+                  </strong>
                   {note.body && <span>{note.body}</span>}
                   <time dateTime={note.createdAt}>
                     {relativeDay(note.createdAt)}, {fmtTime(note.createdAt)}
@@ -144,25 +152,29 @@ export function NoticeBook({ query }: Notices) {
                 </span>
               </>
             )
-            return (
-              <li key={note.id}>
-                {note.read ? (
+            if (note.read && !note.taskId) {
+              return (
+                <li key={note.id}>
                   <div tabIndex={-1} id={'note-' + note.id} className="read-note">
                     {message}
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    aria-disabled={mark.isPending}
-                    className="unread-note"
-                    onClick={() => read(note.id)}
-                  >
-                    <PaperSurface seed={note.id} />
-                    <span className="sr-only">Отметить прочитанным. </span>
-                    {message}
-                  </button>
-                )}
-              </li>
+                </li>
+              )
+            }
+            const button = (
+              <button
+                type="button"
+                aria-disabled={!note.taskId && mark.isPending}
+                className={note.read ? 'read-note' : 'unread-note'}
+                onClick={() => (note.taskId ? openTask(note) : read(note.id))}
+              >
+                {!note.read && <PaperSurface seed={note.id} />}
+                <span className="sr-only">{note.taskId ? 'Открыть задачу. ' : 'Отметить прочитанным. '}</span>
+                {message}
+              </button>
+            )
+            return (
+              <li key={note.id}>{note.taskId ? <PopoverClose asChild>{button}</PopoverClose> : button}</li>
             )
           })}
         </ul>

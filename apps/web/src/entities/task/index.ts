@@ -1,5 +1,5 @@
 export { taskApi } from './api/task-api'
-export { taskKeys, useTasks } from './model/queries'
+export { taskKeys, taskListQuery, useTasks } from './model/queries'
 export {
   describeOffset,
   describeWeekdays,

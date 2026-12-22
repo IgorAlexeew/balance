@@ -14,9 +14,38 @@ describe('tasks', () => {
     expect(created.status).toBe(201)
     const id = created.body.id
 
+    expect(await a.get(`/tasks/${id}`)).toEqual({ status: 200, body: created.body })
+    expect((await b.get(`/tasks/${id}`)).status).toBe(404)
     expect((await b.get('/tasks?scope=all')).body).toEqual([])
     expect((await b.patch(`/tasks/${id}`, { title: 'взлом' })).status).toBe(404)
     expect((await b.del(`/tasks/${id}`)).status).toBe(404)
+  })
+
+  it('переход по напоминанию учитывает текущее расположение задачи и права получателя', async () => {
+    const app = await testApp()
+    const [anna, boris] = await Promise.all([createUser('Anna'), createUser('Boris')])
+    const group = await createGroup(anna.id, [boris.id])
+    const a = await clientFor(app, anna.id)
+    const b = await clientFor(app, boris.id)
+    const { body: task } = await a.post('/tasks', {
+      title: 'Встреча',
+      groupId: group.id,
+      assigneeId: boris.id,
+      reminder: { type: 'daily', time: '18:00' },
+    })
+    await app.get(RemindersScheduler).processDue(new Date(task.reminder.nextFireAt))
+    const [notice] = (await b.get('/notifications')).body
+    expect(notice.taskId).toBe(task.id)
+    const url = '/tasks/' + notice.taskId
+    expect((await b.get(url)).body).toMatchObject({ id: task.id, groupId: group.id, status: 'todo' })
+    await a.patch(url, { status: 'done', title: 'Новый заголовок' })
+    expect((await b.get(url)).body).toMatchObject({ title: 'Новый заголовок', status: 'done' })
+    await a.patch(url, { groupId: null })
+    const inaccessible = await b.get(url)
+    expect(inaccessible.status).toBe(404)
+    expect((await a.get(url)).body.groupId).toBeNull()
+    await a.del(url)
+    expect(await a.get(url)).toEqual(inaccessible)
   })
 
   it('групповую задачу видят участники; исполнитель — только участник группы', async () => {
