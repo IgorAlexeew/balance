@@ -24,6 +24,11 @@ export class TasksController {
     return this.tasks.list(user.id, q.status, q.scope)
   }
 
+  @Get(':id')
+  get(@CurrentUser() user: User, @Param('id', new ZodPipe(idSchema)) id: string) {
+    return this.tasks.get(user.id, id)
+  }
+
   @Post()
   create(
     @CurrentUser() user: User,

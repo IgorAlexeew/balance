@@ -13,6 +13,8 @@ function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimiti
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
+const PopoverClose = PopoverPrimitive.Close
+
 function PopoverContent({
   className,
   align = 'center',
@@ -59,6 +61,7 @@ function PopoverDescription({ className, ...props }: React.ComponentProps<'p'>) 
 export {
   Popover,
   PopoverTrigger,
+  PopoverClose,
   PopoverContent,
   PopoverAnchor,
   PopoverHeader,

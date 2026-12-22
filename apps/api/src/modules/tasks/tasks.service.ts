@@ -42,6 +42,10 @@ export class TasksService {
     return tasks.sort(compareTasks).map(taskToDTO)
   }
 
+  async get(userId: string, id: string) {
+    return taskToDTO(await this.getAccessible(userId, id))
+  }
+
   async create(userId: string, input: CreateInput, transaction?: Prisma.TransactionClient) {
     const groupId = input.groupId ?? null
     const deadline = input.deadline ? new Date(input.deadline) : null

@@ -753,12 +753,17 @@
   border-radius: 4px;
 }
 .notes-list strong {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
   font-weight: 970;
   font-size: 1.08rem;
   line-height: 1.12;
 }
 .notes-list li > :is(button, div) > span:last-child {
   display: grid;
+  flex: 1;
+  min-width: 0;
   gap: 5px;
 }
 .notes-list .pen-icon {
@@ -768,9 +773,13 @@
   align-self: start;
   margin-top: 1px;
 }
-.read-note .pen-icon {
+.read-note .pen-check {
   color: #237552;
   margin-top: 2px;
+}
+button.read-note:is(:hover, :focus-visible) {
+  background: #e7f6fc;
+  color: var(--navy);
 }
 .notes-list time {
   font-weight: 800;
